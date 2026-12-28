@@ -5,7 +5,10 @@ import { createStudentApi } from '../student.api.js';
 import { PLATFORMS, fmtDate, fmtDateTime, fmtNum } from '../studentConstants.js';
 import RatingTrendChart from '../components/RatingTrendChart.jsx';
 import PlatformActiveCard, { buildPlatformCardData } from '../components/PlatformActiveCard.jsx';
+import PaginationBar from '../components/PaginationBar.jsx';
 import './student.css';
+
+const PLATFORM_CONTEST_PAGE_SIZE = 12;
 
 function StatusBadge({ status }) {
   const s = (status || 'NOT_CONNECTED').toUpperCase();
@@ -30,6 +33,7 @@ export default function PlatformsPage() {
     initialParam && PLATFORMS.some(p => p.key === initialParam) ? initialParam : null
   );
   const [profile, setProfile] = useState(null);
+  const [contestPage, setContestPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState('');
@@ -53,6 +57,7 @@ export default function PlatformsPage() {
   function toggleCard(key) {
     const next = selected === key ? null : key;
     setSelected(next);
+    setContestPage(1);
     setParams(next ? { platform: next } : {});
     if (next) {
       requestAnimationFrame(() => {
@@ -312,6 +317,7 @@ export default function PlatformsPage() {
               {activeContests.length === 0 ? (
                 <div className="sb-empty-inline sb-mt">No rated contests recorded yet for @{activeHandle}.</div>
               ) : (
+                <>
                 <div className="table-scroll">
                   <table>
                     <thead>
@@ -326,22 +332,35 @@ export default function PlatformsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {activeContests.map((c, idx) => (
-                        <tr key={c.contestId ? `${c.platform}-${c.contestId}-${idx}` : idx}>
-                          <td>{idx + 1}</td>
-                          <td>{c.contestName}</td>
-                          <td>{fmtDate(c.contestDate)}</td>
-                          <td>{c.rank > 0 ? '#' + c.rank : '—'}</td>
-                          <td>{c.rating > 0 ? c.rating : '—'}</td>
-                          <td className={c.ratingChange > 0 ? 'sb-pos' : c.ratingChange < 0 ? 'sb-neg' : ''}>
-                            {c.ratingChange > 0 ? '+' + c.ratingChange : c.ratingChange}
-                          </td>
-                          <td>{c.problemsSolved > 0 ? c.problemsSolved : '—'}</td>
-                        </tr>
-                      ))}
+                      {activeContests
+                        .slice((contestPage - 1) * PLATFORM_CONTEST_PAGE_SIZE, contestPage * PLATFORM_CONTEST_PAGE_SIZE)
+                        .map((c, idx) => {
+                          const absIdx = (contestPage - 1) * PLATFORM_CONTEST_PAGE_SIZE + idx;
+                          return (
+                            <tr key={c.contestId ? `${c.platform}-${c.contestId}-${absIdx}` : absIdx}>
+                              <td>{absIdx + 1}</td>
+                              <td>{c.contestName}</td>
+                              <td>{fmtDate(c.contestDate)}</td>
+                              <td>{c.rank > 0 ? '#' + c.rank : '—'}</td>
+                              <td>{c.rating > 0 ? c.rating : '—'}</td>
+                              <td className={c.ratingChange > 0 ? 'sb-pos' : c.ratingChange < 0 ? 'sb-neg' : ''}>
+                                {c.ratingChange > 0 ? '+' + c.ratingChange : c.ratingChange}
+                              </td>
+                              <td>{c.problemsSolved > 0 ? c.problemsSolved : '—'}</td>
+                            </tr>
+                          );
+                        })}
                     </tbody>
                   </table>
                 </div>
+                <PaginationBar
+                  page={contestPage}
+                  totalItems={activeContests.length}
+                  pageSize={PLATFORM_CONTEST_PAGE_SIZE}
+                  onPageChange={setContestPage}
+                  itemLabel="contests"
+                />
+                </>
               )}
             </>
           )}

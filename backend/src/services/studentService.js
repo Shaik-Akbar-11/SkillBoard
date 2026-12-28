@@ -33,6 +33,19 @@ function countForPlatform(profile, filter) {
   return statsOf(profile, filter).contestsAttended || 0;
 }
 
+function connectedPlatformsCount(profile) {
+  return ALL_PLATFORMS.filter(pl => Boolean(handleOf(profile, pl))).length;
+}
+
+function hasLinkedData(profile) {
+  return (
+    connectedPlatformsCount(profile) > 0 ||
+    (profile?.skillScore || 0) > 0 ||
+    (profile?.totalProblemsSolved || 0) > 0 ||
+    (profile?.totalContestsAttended || 0) > 0
+  );
+}
+
 function toSummary(profile, currentUserId) {
   return {
     userId: profile.userId,
@@ -49,6 +62,8 @@ function toSummary(profile, currentUserId) {
     codechefRating: ratingOf(profile, 'codechef'),
     codeforcesRating: ratingOf(profile, 'codeforces'),
     githubContributions: statsOf(profile, 'github').contributions || 0,
+    connectedCount: connectedPlatformsCount(profile),
+    hasLinkedData: hasLinkedData(profile),
     handles: Object.fromEntries(ALL_PLATFORMS.map(pl => [pl, profile[`${pl}Handle`] || ''])),
     isCurrentUser: Boolean(currentUserId && currentUserId === profile.userId),
   };
@@ -260,25 +275,68 @@ export function createStudentService({ ProfileModel, fetcher }) {
           .filter(p => !targetSection || (p.section || '').toUpperCase() === targetSection);
       }
 
-      filtered.sort(
-        (a, b) =>
-          (b.skillScore || 0) - (a.skillScore || 0) ||
-          (b.totalProblemsSolved || 0) - (a.totalProblemsSolved || 0) ||
-          String(a.fullName || '').localeCompare(String(b.fullName || ''), undefined, { sensitivity: 'base' })
-      );
+      const rankedProfiles = filtered
+        .filter(p => hasLinkedData(p))
+        .sort(
+          (a, b) =>
+            (b.skillScore || 0) - (a.skillScore || 0) ||
+            (b.totalProblemsSolved || 0) - (a.totalProblemsSolved || 0) ||
+            String(a.fullName || '').localeCompare(String(b.fullName || ''), undefined, { sensitivity: 'base' })
+        );
+
+      const unrankedProfiles = filtered
+        .filter(p => !hasLinkedData(p))
+        .sort(
+          (a, b) =>
+            String(a.rollNumber || '').localeCompare(String(b.rollNumber || ''), undefined, { sensitivity: 'base' }) ||
+            String(a.fullName || '').localeCompare(String(b.fullName || ''), undefined, { sensitivity: 'base' })
+        );
+
+      // Standard competition ranking (1, 1, 3) for tied skillScore values among linked students
+      const scoreCounts = new Map();
+      for (const p of rankedProfiles) {
+        const key = Number((p.skillScore || 0).toFixed(1));
+        scoreCounts.set(key, (scoreCounts.get(key) || 0) + 1);
+      }
 
       let myRank = null;
-      const entries = filtered.map((p, idx) => {
-        const rank = idx + 1;
-        if (p.userId === userId) myRank = rank;
-        return { rank, student: toSummary(p, userId) };
-      });
+      let prevScore = null;
+      let currentRank = 0;
+      const entries = [];
+
+      for (let i = 0; i < rankedProfiles.length; i += 1) {
+        const p = rankedProfiles[i];
+        const scoreKey = Number((p.skillScore || 0).toFixed(1));
+        if (prevScore === null || scoreKey !== prevScore) {
+          currentRank = i + 1;
+          prevScore = scoreKey;
+        }
+        const isTied = (scoreCounts.get(scoreKey) || 0) > 1;
+        if (p.userId === userId) myRank = currentRank;
+        entries.push({
+          rank: currentRank,
+          isRanked: true,
+          isTied,
+          student: toSummary(p, userId),
+        });
+      }
+
+      for (const p of unrankedProfiles) {
+        entries.push({
+          rank: null,
+          isRanked: false,
+          isTied: false,
+          student: toSummary(p, userId),
+        });
+      }
 
       return {
         scope,
         branch: targetBranch || null,
         section: targetSection || null,
         totalStudents: entries.length,
+        rankedStudents: rankedProfiles.length,
+        unrankedStudents: unrankedProfiles.length,
         myRank,
         entries,
         availableBranches,
@@ -356,27 +414,75 @@ export function createStudentService({ ProfileModel, fetcher }) {
         }));
       } else {
         selectedContestKey = 'overall';
-        const ranked = [...all].sort(
-          (a, b) => countForPlatform(b, platformFilter) - countForPlatform(a, platformFilter) || (b.skillScore || 0) - (a.skillScore || 0)
-        );
-        contestLeaderboard = ranked.map((p, idx) => ({
-          position: idx + 1,
-          userId: p.userId,
-          fullName: p.fullName,
-          rollNumber: p.rollNumber || null,
-          branch: p.branch || null,
-          section: p.section || null,
-          platform: platformFilter,
-          contestRank: 0,
-          rating:
-            platformFilter === 'all'
-              ? Math.max(ratingOf(p, 'leetcode'), ratingOf(p, 'codechef'), ratingOf(p, 'codeforces'))
-              : ratingOf(p, platformFilter),
-          ratingChange: 0,
-          problemsSolved: 0,
-          totalContestsWritten: countForPlatform(p, platformFilter),
-          isCurrentUser: p.userId === userId,
-        }));
+        const rankedContesters = all
+          .filter(p => countForPlatform(p, platformFilter) > 0)
+          .sort(
+            (a, b) =>
+              countForPlatform(b, platformFilter) - countForPlatform(a, platformFilter) ||
+              (b.skillScore || 0) - (a.skillScore || 0) ||
+              String(a.fullName || '').localeCompare(String(b.fullName || ''), undefined, { sensitivity: 'base' })
+          );
+        const unrankedContesters = all
+          .filter(p => countForPlatform(p, platformFilter) === 0)
+          .sort((a, b) => String(a.rollNumber || '').localeCompare(String(b.rollNumber || ''), undefined, { sensitivity: 'base' }));
+
+        const countFreq = new Map();
+        for (const p of rankedContesters) {
+          const c = countForPlatform(p, platformFilter);
+          countFreq.set(c, (countFreq.get(c) || 0) + 1);
+        }
+
+        let prevCount = null;
+        let currentPos = 0;
+        contestLeaderboard = [
+          ...rankedContesters.map((p, idx) => {
+            const written = countForPlatform(p, platformFilter);
+            if (prevCount === null || written !== prevCount) {
+              currentPos = idx + 1;
+              prevCount = written;
+            }
+            return {
+              position: currentPos,
+              isRanked: true,
+              isTied: (countFreq.get(written) || 0) > 1,
+              userId: p.userId,
+              fullName: p.fullName,
+              rollNumber: p.rollNumber || null,
+              branch: p.branch || null,
+              section: p.section || null,
+              platform: platformFilter,
+              contestRank: 0,
+              rating:
+                platformFilter === 'all'
+                  ? Math.max(ratingOf(p, 'leetcode'), ratingOf(p, 'codechef'), ratingOf(p, 'codeforces'), ratingOf(p, 'atcoder'))
+                  : ratingOf(p, platformFilter),
+              ratingChange: 0,
+              problemsSolved: 0,
+              totalContestsWritten: written,
+              isCurrentUser: p.userId === userId,
+            };
+          }),
+          ...unrankedContesters.map(p => ({
+            position: null,
+            isRanked: false,
+            isTied: false,
+            userId: p.userId,
+            fullName: p.fullName,
+            rollNumber: p.rollNumber || null,
+            branch: p.branch || null,
+            section: p.section || null,
+            platform: platformFilter,
+            contestRank: 0,
+            rating:
+              platformFilter === 'all'
+                ? Math.max(ratingOf(p, 'leetcode'), ratingOf(p, 'codechef'), ratingOf(p, 'codeforces'), ratingOf(p, 'atcoder'))
+                : ratingOf(p, platformFilter),
+            ratingChange: 0,
+            problemsSolved: 0,
+            totalContestsWritten: 0,
+            isCurrentUser: p.userId === userId,
+          })),
+        ];
       }
 
       return {

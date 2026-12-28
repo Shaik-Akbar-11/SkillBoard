@@ -103,7 +103,10 @@ export default function ProfilePage() {
           </div>
         </div>
         <div className="sb-hero-actions">
-          <Link className="secondary" to="/student/handles">Manage Handles ({connectedCount}/{PLATFORMS.length})</Link>
+          <Link className="secondary" to="/student/profile">My Profile</Link>
+          <Link className="secondary" to="/student/handles">
+            {connectedCount === 0 ? '+ Connect Handles' : `Manage Handles (${connectedCount}/${PLATFORMS.length})`}
+          </Link>
           <button type="button" className="primary" onClick={syncNow} disabled={syncing || connectedCount === 0}>
             {syncing ? 'Syncing…' : '↻ Sync Profiles'}
           </button>
@@ -115,6 +118,22 @@ export default function ProfilePage() {
 
       {error && <p role="alert" className="error sb-banner">{error}</p>}
       {notice && <p role="status" className="sb-notice sb-banner">{notice}</p>}
+
+      {connectedCount === 0 && (
+        <section className="sb-empty-cta" aria-label="No coding profiles connected">
+          <div className="sb-empty-cta-copy">
+            <span className="sb-eyebrow">Action Required</span>
+            <h2>No Coding Profiles Connected Yet</h2>
+            <p>
+              Connect your LeetCode, CodeChef, Codeforces, GeeksforGeeks, HackerRank, GitHub, or AtCoder handle to unlock your Skill Score, contest history, and leaderboard rank. You are currently listed as <b>Unranked</b>.
+            </p>
+          </div>
+          <div className="sb-empty-cta-actions">
+            <Link className="sb-cta-btn" to="/student/handles">+ Connect Coding Handles</Link>
+            <Link className="secondary" to="/student/profile">Open Profile View →</Link>
+          </div>
+        </section>
+      )}
 
       <div className="sb-kpi-grid">
         <article className="sb-kpi sb-kpi-dark">

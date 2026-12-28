@@ -352,3 +352,90 @@ test('validates platform handle formats strictly', () => {
   assert.equal(isValidHandle('../etc/passwd'), false);
   assert.equal(isValidHandle('bad handle'), false);
 });
+
+test('leaderboard ranks ties fairly (1, 1, 3) and marks unlinked students unranked', async () => {
+  const { UserModel, RefreshTokenModel, ProfileModel } = createInMemoryStore();
+  const jwtService = createJwtService('a-very-strong-test-jwt-secret-key-at-least-32-chars');
+  const authService = createAuthService({ UserModel, RefreshTokenModel, jwtService });
+  const sameStats = handle => ({
+    stats: {
+      platform: 'leetcode', handle, connected: true, status: 'SYNCED', errorMessage: null,
+      totalSolved: 100, easySolved: 50, mediumSolved: 40, hardSolved: 10,
+      currentRating: 1600, maxRating: 1620, rankLabel: '#30000', contestsAttended: 5,
+      currentStreak: 7, maxStreak: 14, activeDays: 40, repos: 0, stars: 0, followers: 0,
+      recentCommits: 0, contributions: 0, lastSyncedAt: new Date(),
+    },
+    contests: [],
+  });
+  const fetcher = {
+    async fetch(platform, handle) {
+      if (platform === 'leetcode' && (handle === 'tie_a' || handle === 'tie_b')) return sameStats(handle);
+      if (platform === 'leetcode' && handle === 'lower_c') {
+        return {
+          stats: { ...sameStats(handle).stats, totalSolved: 20, easySolved: 20, mediumSolved: 0, hardSolved: 0, currentRating: 1400, contestsAttended: 2 },
+          contests: [],
+        };
+      }
+      return { stats: { platform, handle, connected: true, status: 'ERROR', errorMessage: 'unmocked' }, contests: [] };
+    },
+  };
+  const studentService = createStudentService({ ProfileModel, fetcher });
+  const app = createApp({ authService, studentService, jwtService, UserModel, RefreshTokenModel, dbHealthFn: () => 'UP' });
+
+  async function signupAndLogin(fullName, email) {
+    await request(app).post('/api/v1/auth/register').set('X-SkillBoard-Request', '1').send({ fullName, email, password: 'StrongPassword#123' });
+    const res = await request(app).post('/api/v1/auth/login').set('X-SkillBoard-Request', '1').send({ email, password: 'StrongPassword#123' });
+    return res.body.accessToken;
+  }
+
+  const tokA = await signupAndLogin('Asha Tied', 'asha@college.edu');
+  const tokB = await signupAndLogin('Bala Tied', 'bala@college.edu');
+  const tokC = await signupAndLogin('Charan Lower', 'charan@college.edu');
+  const tokU = await signupAndLogin('Unlinked Student', 'unlinked@college.edu');
+
+  await request(app).put('/api/v1/student/profile').set('Authorization', `Bearer ${tokA}`).set('X-SkillBoard-Request', '1')
+    .send({ rollNumber: 'Y24CM001', branch: 'CSM', section: 'A', year: 3, leetcodeHandle: 'tie_a' });
+  await request(app).put('/api/v1/student/profile').set('Authorization', `Bearer ${tokB}`).set('X-SkillBoard-Request', '1')
+    .send({ rollNumber: 'Y24CM002', branch: 'CSM', section: 'A', year: 3, leetcodeHandle: 'tie_b' });
+  await request(app).put('/api/v1/student/profile').set('Authorization', `Bearer ${tokC}`).set('X-SkillBoard-Request', '1')
+    .send({ rollNumber: 'Y24CM003', branch: 'CSM', section: 'A', year: 3, leetcodeHandle: 'lower_c' });
+  await request(app).put('/api/v1/student/profile').set('Authorization', `Bearer ${tokU}`).set('X-SkillBoard-Request', '1')
+    .send({ rollNumber: 'Y24CM004', branch: 'CSM', section: 'A', year: 3 });
+
+  await request(app).post('/api/v1/student/profile/sync').set('Authorization', `Bearer ${tokA}`).set('X-SkillBoard-Request', '1');
+  await request(app).post('/api/v1/student/profile/sync').set('Authorization', `Bearer ${tokB}`).set('X-SkillBoard-Request', '1');
+  await request(app).post('/api/v1/student/profile/sync').set('Authorization', `Bearer ${tokC}`).set('X-SkillBoard-Request', '1');
+
+  const lb = await request(app).get('/api/v1/student/leaderboard?scope=college').set('Authorization', `Bearer ${tokU}`);
+  assert.equal(lb.status, 200);
+  assert.equal(lb.body.totalStudents, 4);
+  assert.equal(lb.body.rankedStudents, 3);
+  assert.equal(lb.body.unrankedStudents, 1);
+  assert.equal(lb.body.myRank, null);
+
+  const [e1, e2, e3, e4] = lb.body.entries;
+  assert.equal(e1.rank, 1);
+  assert.equal(e1.isTied, true);
+  assert.equal(e1.isRanked, true);
+  assert.equal(e2.rank, 1);
+  assert.equal(e2.isTied, true);
+  assert.equal(e2.isRanked, true);
+  assert.equal(e1.student.skillScore, e2.student.skillScore);
+  assert.equal(e3.rank, 3);
+  assert.equal(e3.isTied, false);
+  assert.equal(e3.isRanked, true);
+  assert.equal(e4.rank, null);
+  assert.equal(e4.isRanked, false);
+  assert.equal(e4.student.connectedCount, 0);
+  assert.equal(e4.student.hasLinkedData, false);
+
+  // Contest overall leaderboard also uses fair ties & unranked
+  const clb = await request(app).get('/api/v1/student/contests?platform=all').set('Authorization', `Bearer ${tokU}`);
+  assert.equal(clb.status, 200);
+  assert.equal(clb.body.contestLeaderboard[0].position, 1);
+  assert.equal(clb.body.contestLeaderboard[0].isTied, true);
+  assert.equal(clb.body.contestLeaderboard[1].position, 1);
+  assert.equal(clb.body.contestLeaderboard[2].position, 3);
+  assert.equal(clb.body.contestLeaderboard[3].position, null);
+  assert.equal(clb.body.contestLeaderboard[3].isRanked, false);
+});

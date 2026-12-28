@@ -5,7 +5,10 @@ import { createStudentApi } from '../student.api.js';
 import { CONTEST_PLATFORMS, fmtDate, fmtNum, platformMeta } from '../studentConstants.js';
 import RatingTrendChart from '../components/RatingTrendChart.jsx';
 import PlatformActiveCard, { buildPlatformCardData } from '../components/PlatformActiveCard.jsx';
+import PaginationBar from '../components/PaginationBar.jsx';
 import './student.css';
+
+const CONTEST_PAGE_SIZE = 12;
 
 export default function ContestsPage() {
   const { authorized } = useAuth();
@@ -18,6 +21,8 @@ export default function ContestsPage() {
   );
   const [contestKey, setContestKey] = useState('');
   const [subTab, setSubTab] = useState('history');
+  const [historyPage, setHistoryPage] = useState(1);
+  const [lbPage, setLbPage] = useState(1);
   const [data, setData] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -41,6 +46,7 @@ export default function ContestsPage() {
   }, [api, platform, contestKey]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setHistoryPage(1); setLbPage(1); }, [platform, contestKey, subTab]);
 
   function selectPlatform(key) {
     setPlatform(key);
@@ -52,6 +58,8 @@ export default function ContestsPage() {
   const myContests = data?.myContests || [];
   const available = data?.availableContests || [];
   const leaderboard = data?.contestLeaderboard || [];
+  const visibleContests = myContests.slice((historyPage - 1) * CONTEST_PAGE_SIZE, historyPage * CONTEST_PAGE_SIZE);
+  const visibleLeaderboard = leaderboard.slice((lbPage - 1) * CONTEST_PAGE_SIZE, lbPage * CONTEST_PAGE_SIZE);
   const isSpecificContest = data?.selectedContestKey && data.selectedContestKey !== 'overall';
   const activeColor = platform === 'all' ? '#126597' : platformMeta(platform).color;
 
@@ -144,6 +152,7 @@ export default function ContestsPage() {
               <Link className="primary sb-inline-btn" to="/student">Connect Handles</Link>
             </div>
           ) : (
+            <>
             <div className="table-scroll">
               <table>
                 <thead>
@@ -158,7 +167,7 @@ export default function ContestsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {myContests.map((c, idx) => {
+                  {visibleContests.map((c, idx) => {
                     const pm = platformMeta(c.platform);
                     return (
                       <tr key={c.contestId ? c.platform + c.contestId + idx : idx}>
@@ -188,6 +197,14 @@ export default function ContestsPage() {
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              page={historyPage}
+              totalItems={myContests.length}
+              pageSize={CONTEST_PAGE_SIZE}
+              onPageChange={setHistoryPage}
+              itemLabel="contests"
+            />
+          </>
           )}
         </section>
       ) : (
@@ -220,6 +237,7 @@ export default function ContestsPage() {
               <p className="sb-muted">Once students sync their profiles, contest participants will appear here automatically.</p>
             </div>
           ) : (
+            <>
             <div className="table-scroll">
               <table>
                 <thead>
@@ -244,9 +262,20 @@ export default function ContestsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {leaderboard.map(entry => (
-                    <tr key={entry.userId} className={entry.isCurrentUser ? 'sb-row-me' : ''}>
-                      <td><strong>#{entry.position}</strong></td>
+                  {visibleLeaderboard.map(entry => {
+                    const unranked = entry.isRanked === false || entry.position === null;
+                    return (
+                      <tr key={entry.userId} className={entry.isCurrentUser ? 'sb-row-me' : unranked ? 'sb-row-unranked' : ''}>
+                        <td>
+                          {unranked ? (
+                            <span className="sb-status sb-status-unranked">Unranked</span>
+                          ) : (
+                            <span className="sb-rank-cell">
+                              <strong>#{entry.position}</strong>
+                              {entry.isTied && <span className="sb-tied-badge">Tied</span>}
+                            </span>
+                          )}
+                        </td>
                       <td>
                         <div className="sb-table-person">
                           <b>{entry.fullName} {entry.isCurrentUser && <span className="sb-you-badge">You</span>}</b>
@@ -279,10 +308,19 @@ export default function ContestsPage() {
                         )}
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
+            <PaginationBar
+              page={lbPage}
+              totalItems={leaderboard.length}
+              pageSize={CONTEST_PAGE_SIZE}
+              onPageChange={setLbPage}
+              itemLabel="students"
+            />
+          </>
           )}
         </section>
       )}

@@ -9,6 +9,7 @@ import Login from './features/auth/pages/Login.jsx';
 import Register from './features/auth/pages/Register.jsx';
 import AccountSettings from './features/auth/pages/AccountSettings.jsx';
 import Dashboard from './features/student/pages/Dashboard.jsx';
+import StudentProfilePage from './features/student/pages/StudentProfilePage.jsx';
 import PlatformsPage from './features/student/pages/PlatformsPage.jsx';
 import HandlesPage from './features/student/pages/HandlesPage.jsx';
 import LeaderboardPage from './features/student/pages/LeaderboardPage.jsx';
@@ -72,6 +73,7 @@ function Shell() {
 
         <Route element={<ProtectedRoute role="STUDENT" />}>
           <Route path="/student" element={<Dashboard />} />
+          <Route path="/student/profile" element={<StudentProfilePage />} />
           <Route path="/student/platforms" element={<PlatformsPage />} />
           <Route path="/student/handles" element={<HandlesPage />} />
           <Route path="/student/leaderboard" element={<LeaderboardPage />} />

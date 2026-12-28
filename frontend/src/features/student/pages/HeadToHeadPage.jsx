@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { createStudentApi } from '../student.api.js';
 import { classTag, fmtDate, fmtNum, initialsOf, platformMeta } from '../studentConstants.js';
+import PaginationBar from '../components/PaginationBar.jsx';
 import './student.css';
 
 const COMPARE_TABS = [
@@ -10,6 +11,9 @@ const COMPARE_TABS = [
   { key: 'contest', label: 'Contest-wise Comparison' },
   { key: 'github', label: 'GitHub-wise Comparison' },
 ];
+
+const PEERS_PER_PAGE = 6;
+const SHARED_PER_PAGE = 8;
 
 function MetricBarRow({ metric, meName, oppName }) {
   const max = Math.max(1, metric.me, metric.opponent);
@@ -52,8 +56,12 @@ export default function HeadToHeadPage() {
   const initialOpponent = params.get('opponentId') || '';
 
   const [tab, setTab] = useState('platform');
+  const [selectedPlatform, setSelectedPlatform] = useState('leetcode');
+  const [contestView, setContestView] = useState('summary');
   const [query, setQuery] = useState('');
   const [peers, setPeers] = useState([]);
+  const [peerPage, setPeerPage] = useState(1);
+  const [sharedPage, setSharedPage] = useState(1);
   const [opponentId, setOpponentId] = useState(initialOpponent);
   const [comparison, setComparison] = useState(null);
   const [loadingPeers, setLoadingPeers] = useState(true);
@@ -65,6 +73,7 @@ export default function HeadToHeadPage() {
     try {
       const res = await api.searchPeers({ q });
       setPeers(res.peers || []);
+      setPeerPage(1);
     } catch (e) {
       setError(e.message || 'Could not load students.');
     } finally {
@@ -87,6 +96,10 @@ export default function HeadToHeadPage() {
     try {
       const res = await api.headToHead(id);
       setComparison(res);
+      setSharedPage(1);
+      // Auto-pick the first platform where either student has a handle linked
+      const firstLinked = (res.platformComparison || []).find(p => p.myHandle || p.opponentHandle);
+      setSelectedPlatform(firstLinked ? firstLinked.platform : (res.platformComparison?.[0]?.platform || 'leetcode'));
     } catch (e) {
       setError(e.message || 'Could not compare with selected student.');
       setComparison(null);
@@ -106,6 +119,15 @@ export default function HeadToHeadPage() {
 
   const me = comparison?.me;
   const opp = comparison?.opponent;
+  const visiblePeers = peers.slice((peerPage - 1) * PEERS_PER_PAGE, peerPage * PEERS_PER_PAGE);
+
+  const platformList = comparison?.platformComparison || [];
+  const activePlatformItem = platformList.find(p => p.platform === selectedPlatform) || platformList[0];
+  const activePm = activePlatformItem ? platformMeta(activePlatformItem.platform) : null;
+  const neitherLinked = activePlatformItem && !activePlatformItem.myHandle && !activePlatformItem.opponentHandle;
+
+  const sharedContests = comparison?.contestComparison?.sharedContests || [];
+  const visibleShared = sharedContests.slice((sharedPage - 1) * SHARED_PER_PAGE, sharedPage * SHARED_PER_PAGE);
 
   return (
     <main className="sb-page">
@@ -132,24 +154,33 @@ export default function HeadToHeadPage() {
           <span className="sb-muted">{loadingPeers ? 'Searching…' : `${peers.length} students available`}</span>
         </div>
         {peers.length === 0 && !loadingPeers ? (
-          <p className="sb-muted sb-mt">No other students found yet. Once classmates register, they will appear here.</p>
+          <p className="sb-muted sb-mt">No other students found yet. Try another search query.</p>
         ) : (
-          <div className="sb-peer-chips">
-            {peers.map(p => (
-              <button
-                key={p.userId}
-                type="button"
-                className={'sb-peer-chip' + (opponentId === p.userId ? ' active' : '')}
-                onClick={() => chooseOpponent(p.userId)}
-              >
-                <span className="sb-avatar sm">{initialsOf(p.fullName)}</span>
-                <span>
-                  <b>{p.fullName}</b>
-                  <small>{p.rollNumber || p.branch || 'Student'} · {fmtNum(p.skillScore)} pts</small>
-                </span>
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="sb-peer-grid">
+              {visiblePeers.map(p => (
+                <button
+                  key={p.userId}
+                  type="button"
+                  className={'sb-peer-chip' + (opponentId === p.userId ? ' active' : '')}
+                  onClick={() => chooseOpponent(p.userId)}
+                >
+                  <span className="sb-avatar sm">{initialsOf(p.fullName)}</span>
+                  <span className="sb-peer-copy">
+                    <b>{p.fullName}</b>
+                    <small>{p.rollNumber || p.branch || 'Student'} · {fmtNum(p.skillScore)} pts</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <PaginationBar
+              page={peerPage}
+              totalItems={peers.length}
+              pageSize={PEERS_PER_PAGE}
+              onPageChange={setPeerPage}
+              itemLabel="students"
+            />
+          </>
         )}
       </section>
 
@@ -160,7 +191,7 @@ export default function HeadToHeadPage() {
       {!loadingCompare && !comparison && (
         <section className="sb-card sb-empty-state">
           <h3>Pick a student above to start comparing</h3>
-          <p className="sb-muted">You’ll see 3 detailed comparison views: Platform-wise, Contest-wise, and GitHub-wise.</p>
+          <p className="sb-muted">Use the category and platform buttons to switch cleanly with no scrolling.</p>
         </section>
       )}
 
@@ -209,56 +240,87 @@ export default function HeadToHeadPage() {
           </section>
 
           {tab === 'platform' && (
-            <div className="sb-stack">
-              {comparison.platformComparison.map(item => {
-                const pm = platformMeta(item.platform);
-                return (
-                  <section className="sb-card" key={item.platform} style={{ borderTop: `4px solid ${pm.color}` }}>
-                    <div className="spread">
-                      <div>
-                        <h2>{pm.name}</h2>
-                        <small className="sb-muted">
-                          {item.myHandle ? '@' + item.myHandle : 'Not linked'} vs {item.opponentHandle ? '@' + item.opponentHandle : 'Not linked'}
-                        </small>
-                      </div>
-                      <WinnerPill winner={item.winner} oppName={opp.fullName} />
+            <section className="sb-stack">
+              <div className="sb-h2h-platform-btns" role="tablist" aria-label="Select platform to compare">
+                {platformList.map(item => {
+                  const pm = platformMeta(item.platform);
+                  const isActive = item.platform === activePlatformItem?.platform;
+                  const linkedAny = Boolean(item.myHandle || item.opponentHandle);
+                  return (
+                    <button
+                      key={item.platform}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      aria-pressed={isActive}
+                      className={'sb-h2h-plat-btn' + (isActive ? ' active' : '')}
+                      style={{ borderLeftColor: pm.color }}
+                      onClick={() => setSelectedPlatform(item.platform)}
+                    >
+                      <span className="sb-mono-logo sm" style={{ background: pm.color, color: '#fff' }}>{pm.short}</span>
+                      <span className="sb-h2h-plat-copy">
+                        <b>{pm.name}</b>
+                        <small>{linkedAny ? (item.winner === 'ME' ? 'You lead' : item.winner === 'OPPONENT' ? 'Peer leads' : 'Tied') : 'Not linked'}</small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activePlatformItem && (
+                <section className="sb-card" style={{ borderTop: `5px solid ${activePm.color}` }}>
+                  <div className="spread">
+                    <div>
+                      <h2>{activePm.name}</h2>
+                      <small className="sb-muted">
+                        {activePlatformItem.myHandle ? '@' + activePlatformItem.myHandle : 'Not linked'} vs{' '}
+                        {activePlatformItem.opponentHandle ? '@' + activePlatformItem.opponentHandle : 'Not linked'}
+                      </small>
                     </div>
+                    <WinnerPill winner={activePlatformItem.winner} oppName={opp.fullName} />
+                  </div>
+
+                  {neitherLinked ? (
+                    <div className="sb-empty-state">
+                      <h3>{activePm.name} is not linked by either student yet</h3>
+                      <p className="sb-muted">Choose another platform button above, or connect handles on the Handles tab to compare live stats.</p>
+                    </div>
+                  ) : (
                     <div className="sb-compare-list">
-                      {item.metrics.map(m => (
+                      {activePlatformItem.metrics.map(m => (
                         <MetricBarRow key={m.label} metric={m} meName={me.fullName} oppName={opp.fullName} />
                       ))}
                     </div>
-                  </section>
-                );
-              })}
-            </div>
+                  )}
+                </section>
+              )}
+            </section>
           )}
 
           {tab === 'contest' && (
-            <div className="sb-stack">
-              <section className="sb-card">
-                <div className="spread">
-                  <div>
-                    <h2>Contest Summary Comparison</h2>
-                    <p className="sb-muted">Total contests written and peak ratings across LeetCode, CodeChef, and Codeforces.</p>
-                  </div>
-                  <WinnerPill winner={comparison.contestComparison.winner} oppName={opp.fullName} />
+            <section className="sb-card">
+              <div className="spread sb-wrap-gap">
+                <div className="sb-segmented" role="tablist" aria-label="Contest comparison view">
+                  <button type="button" role="tab" aria-pressed={contestView === 'summary'} onClick={() => setContestView('summary')}>
+                    Summary Metrics
+                  </button>
+                  <button type="button" role="tab" aria-pressed={contestView === 'shared'} onClick={() => setContestView('shared')}>
+                    Shared Contests ({sharedContests.length})
+                  </button>
                 </div>
+                <WinnerPill winner={comparison.contestComparison.winner} oppName={opp.fullName} />
+              </div>
+
+              {contestView === 'summary' ? (
                 <div className="sb-compare-list">
                   {comparison.contestComparison.summary.map(m => (
                     <MetricBarRow key={m.label} metric={m} meName={me.fullName} oppName={opp.fullName} />
                   ))}
                 </div>
-              </section>
-
-              <section className="sb-card">
-                <div className="spread">
-                  <h2>Shared Contests ({comparison.contestComparison.sharedContests.length})</h2>
-                  <span className="sb-muted">Contests both of you competed in</span>
-                </div>
-                {comparison.contestComparison.sharedContests.length === 0 ? (
-                  <div className="sb-empty-inline sb-mt">No overlapping contests found yet between you and {opp.fullName}.</div>
-                ) : (
+              ) : sharedContests.length === 0 ? (
+                <div className="sb-empty-inline sb-mt">No overlapping contests found yet between you and {opp.fullName}.</div>
+              ) : (
+                <>
                   <div className="table-scroll">
                     <table>
                       <thead>
@@ -274,7 +336,7 @@ export default function HeadToHeadPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {comparison.contestComparison.sharedContests.map(sc => {
+                        {visibleShared.map(sc => {
                           const pm = platformMeta(sc.platform);
                           return (
                             <tr key={sc.contestKey}>
@@ -292,13 +354,20 @@ export default function HeadToHeadPage() {
                       </tbody>
                     </table>
                   </div>
-                )}
-              </section>
-            </div>
+                  <PaginationBar
+                    page={sharedPage}
+                    totalItems={sharedContests.length}
+                    pageSize={SHARED_PER_PAGE}
+                    onPageChange={setSharedPage}
+                    itemLabel="shared contests"
+                  />
+                </>
+              )}
+            </section>
           )}
 
           {tab === 'github' && (
-            <section className="sb-card" style={{ borderTop: '4px solid #181717' }}>
+            <section className="sb-card" style={{ borderTop: '5px solid #181717' }}>
               <div className="spread">
                 <div>
                   <h2>GitHub Comparison</h2>
@@ -308,11 +377,18 @@ export default function HeadToHeadPage() {
                 </div>
                 <span className="sb-score-chip">Repositories · Stars · Contributions · Streak</span>
               </div>
-              <div className="sb-compare-list">
-                {comparison.githubComparison.map(m => (
-                  <MetricBarRow key={m.label} metric={m} meName={me.fullName} oppName={opp.fullName} />
-                ))}
-              </div>
+              {!me.githubHandle && !opp.githubHandle ? (
+                <div className="sb-empty-state">
+                  <h3>GitHub is not linked by either student yet</h3>
+                  <p className="sb-muted">Connect GitHub usernames in the Handles tab to compare yearly contributions, repos, and streaks.</p>
+                </div>
+              ) : (
+                <div className="sb-compare-list">
+                  {comparison.githubComparison.map(m => (
+                    <MetricBarRow key={m.label} metric={m} meName={me.fullName} oppName={opp.fullName} />
+                  ))}
+                </div>
+              )}
             </section>
           )}
         </>
