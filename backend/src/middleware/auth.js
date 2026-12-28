@@ -133,11 +133,7 @@ export function errorHandler(err, _req, res, _next) {
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON request body.' });
   }
-  if (
-    err?.name === 'MongooseError' ||
-    err?.name === 'MongoServerSelectionError' ||
-    ['ECONNREFUSED', 'ENOTFOUND', '57P01', '08001', '08006', '08000'].includes(err?.code)
-  ) {
+  if (['ECONNREFUSED', 'ENOTFOUND', '57P01', '08001', '08006', '08000'].includes(err?.code)) {
     return res.status(503).json({ message: 'Database unavailable. Please retry.' });
   }
   console.error('[SkillBoard Error]', err);

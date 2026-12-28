@@ -36,7 +36,7 @@ export default function SystemStatus() {
         <div className="divide-y divide-slate-100">
           <Service name="Web app" detail="SkillBoard in this browser" state="online" />
           <Service name="Application server" detail="Sign-in and dashboard access" state={health.backend} />
-          <Service name="MongoDB" detail="Database connectivity" state={health.database} />
+          <Service name="PostgreSQL" detail="Supabase database connectivity" state={health.database} />
         </div>
         <button type="button" className="primary mt-4" onClick={check} disabled={health.backend === 'checking'}>Check connections</button>
         {health.backend === 'unavailable' && <p className="mt-4 text-sm text-slate-600">Check your connection and try again.</p>}
