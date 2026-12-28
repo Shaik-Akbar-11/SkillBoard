@@ -8,7 +8,7 @@ export default function Home(){
   return <main className="summit">
     <header>
       <Brand/>
-      <nav><a href="#guide">How it works</a><Link to="/status">System status</Link></nav>
+      <nav><a href="#guide">How it works</a></nav>
       <Link className="pill" to="/login">Sign in <span>↗</span></Link>
     </header>
     <div className="pitch">
@@ -27,7 +27,6 @@ export default function Home(){
         ['Department head','Use the branch HOD email your administrator created to monitor and shortlist your students.','/login','Sign in'],
         ['Administrator','Sign in to import student rosters, manage HOD accounts, and oversee college-wide rankings.','/login','Sign in']
       ].map(([title,copy,url,label],i)=><article key={title}><small>0{i+1}</small><h3>{title}</h3><p>{copy}</p><Link to={url}>{label} ↗</Link></article>)}</div>
-      <Link to="/status">Check system status →</Link>
     </section>
   </main>;
 }

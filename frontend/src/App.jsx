@@ -26,7 +26,6 @@ import AdminImportPage from './features/admin/pages/AdminImportPage.jsx';
 import AdminHodsPage from './features/admin/pages/AdminHodsPage.jsx';
 import AdminPasswordsPage from './features/admin/pages/AdminPasswordsPage.jsx';
 import RoleLeaderboardPage from './components/common/RoleLeaderboardPage.jsx';
-import SystemStatus from './pages/SystemStatus.jsx';
 
 function Shell() {
   const { user, status, logout } = useAuth();
@@ -72,7 +71,6 @@ function Shell() {
                 <NavLink to={roleHome(user.role) + '/settings'}>Settings</NavLink>
               </>
             )}
-            <NavLink to="/status">System status</NavLink>
             {user && <button className="secondary" onClick={signout} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button>}
             {status === 'anonymous' && path !== '/login' && <Link to="/login">Sign in</Link>}
           </nav>
@@ -83,7 +81,6 @@ function Shell() {
         <Route path="/" element={<SessionGate><Navigate to={user ? roleHome(user.role) : '/login'} replace /></SessionGate>} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Navigate to="/login" replace />} />
-        <Route path="/status" element={<SystemStatus />} />
 
         <Route element={<ProtectedRoute role="STUDENT" />}>
           <Route path="/student" element={<Dashboard />} />

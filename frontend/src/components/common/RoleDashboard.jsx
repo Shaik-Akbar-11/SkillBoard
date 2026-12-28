@@ -36,7 +36,6 @@ export default function RoleDashboard({role,children}){
      <section className="shortcuts">
        <p className="eyebrow">Quick links</p>
        <Link to={path}><span>Change password</span>↗</Link>
-       <Link to="/status"><span>Check system status</span>↗</Link>
      </section>
    </div>
    {children}

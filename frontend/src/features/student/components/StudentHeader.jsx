@@ -104,7 +104,6 @@ export default function StudentHeader() {
               </div>
               <Link role="menuitem" to="/student/profile" onClick={() => setMenuOpen(false)}>My Profile &amp; Sync</Link>
               <Link role="menuitem" to="/student/settings" onClick={() => setMenuOpen(false)}>Account Settings</Link>
-              <Link role="menuitem" to="/status" onClick={() => setMenuOpen(false)}>System status</Link>
               <button role="menuitem" type="button" onClick={signout} disabled={busy}>
                 {busy ? 'Signing out…' : 'Sign out'}
               </button>

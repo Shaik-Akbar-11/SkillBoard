@@ -101,7 +101,6 @@ export default function AdminHeader() {
                 <small>{user?.email}</small>
               </div>
               <Link role="menuitem" to="/admin/settings" onClick={() => setMenuOpen(false)}>Account Settings</Link>
-              <Link role="menuitem" to="/status" onClick={() => setMenuOpen(false)}>System status</Link>
               <button role="menuitem" type="button" onClick={signout} disabled={busy}>
                 {busy ? 'Signing out…' : 'Sign out'}
               </button>
