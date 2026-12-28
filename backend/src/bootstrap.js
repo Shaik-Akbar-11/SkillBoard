@@ -1,10 +1,7 @@
-import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { RefreshToken } from './models/RefreshToken.js';
-import { StudentProfile } from './models/StudentProfile.js';
-import { SystemSetting } from './models/SystemSetting.js';
-import { User } from './models/User.js';
+import { ensureSchema, getOrCreatePool, getPostgresHealth } from './db/postgres.js';
+import { createPostgresModels } from './models/postgresModels.js';
 import { createAdminStudentService } from './services/adminStudentService.js';
 import { createAuthService } from './services/authService.js';
 import { createJwtService } from './services/jwtService.js';
@@ -15,17 +12,14 @@ let initPromise = null;
 
 async function buildApp() {
   const jwtService = createJwtService(env.jwtSecret);
+  const pool = getOrCreatePool(env.databaseUrl, { sslOverride: env.databaseSsl });
+  await ensureSchema(pool);
 
-  if (mongoose.connection.readyState !== 1) {
-    await mongoose.connect(env.mongoUri, {
-      dbName: env.mongoDatabase,
-      serverSelectionTimeoutMS: 10_000,
-    });
-  }
+  const { UserModel, RefreshTokenModel, ProfileModel, SettingModel } = createPostgresModels(pool);
 
   const authService = createAuthService({
-    UserModel: User,
-    RefreshTokenModel: RefreshToken,
+    UserModel,
+    RefreshTokenModel,
     jwtService,
     allowedStudentDomain: env.studentEmailDomain,
   });
@@ -36,27 +30,28 @@ async function buildApp() {
   }
 
   const adminStudentService = createAdminStudentService({
-    UserModel: User,
-    ProfileModel: StudentProfile,
-    RefreshTokenModel: RefreshToken,
-    SettingModel: SystemSetting,
+    UserModel,
+    ProfileModel,
+    RefreshTokenModel,
+    SettingModel,
   });
   await adminStudentService.getDefaultPasswordHash();
 
   const fetcher = createPlatformFetcherService({ githubToken: env.githubToken });
-  const studentService = createStudentService({ ProfileModel: StudentProfile, fetcher });
+  const studentService = createStudentService({ ProfileModel, fetcher });
 
   return createApp({
     authService,
     studentService,
     adminStudentService,
     jwtService,
-    UserModel: User,
-    RefreshTokenModel: RefreshToken,
-    ProfileModel: StudentProfile,
+    UserModel,
+    RefreshTokenModel,
+    ProfileModel,
     frontendOrigins: env.frontendOrigins,
     cookieSecure: env.cookieSecure,
     cookieSameSite: env.cookieSameSite,
+    dbHealthFn: getPostgresHealth,
   });
 }
 

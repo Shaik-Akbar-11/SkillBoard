@@ -1,13 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import mongoose from 'mongoose';
 import * as XLSX from 'xlsx';
 import { env } from '../config/env.js';
-import { RefreshToken } from '../models/RefreshToken.js';
-import { StudentProfile } from '../models/StudentProfile.js';
-import { SystemSetting } from '../models/SystemSetting.js';
-import { User } from '../models/User.js';
+import { closePostgresPool, ensureSchema, getOrCreatePool } from '../db/postgres.js';
+import { createPostgresModels } from '../models/postgresModels.js';
 import { COMMON_DEFAULT_PASSWORD, createAdminStudentService } from '../services/adminStudentService.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,24 +15,22 @@ async function run() {
   const rows = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
   console.log(`Loaded ${rows.length} official RVR & JC CSM student records.`);
 
-  await mongoose.connect(env.mongoUri, {
-    dbName: env.mongoDatabase,
-    serverSelectionTimeoutMS: 10_000,
-  });
-  console.log(`Connected to MongoDB "${env.mongoDatabase}"`);
+  const pool = getOrCreatePool(env.databaseUrl, { sslOverride: env.databaseSsl });
+  await ensureSchema(pool);
+  console.log('Connected to Supabase PostgreSQL.');
 
+  const { UserModel, RefreshTokenModel, ProfileModel, SettingModel } = createPostgresModels(pool);
   const adminStudents = createAdminStudentService({
-    UserModel: User,
-    ProfileModel: StudentProfile,
-    RefreshTokenModel: RefreshToken,
-    SettingModel: SystemSetting,
+    UserModel,
+    ProfileModel,
+    RefreshTokenModel,
+    SettingModel,
   });
 
   const result = await adminStudents.upsertStudents(rows, { resetPasswords: false });
   console.log(`Import complete: ${result.totalRows} rows (${result.created} created, ${result.updated} updated, ${result.skipped.length} skipped).`);
   if (result.skipped.length) console.log('Skipped:', result.skipped);
 
-  // Save Excel copy for RVR & JC Admin reference
   const excelRows = rows.map(r => ({
     'Roll No': r.rollNumber,
     'Full Name': r.fullName,
@@ -52,10 +47,11 @@ async function run() {
   console.log(`Saved Excel copy to ${xlsxPath}`);
   console.log(`Default student password: ${COMMON_DEFAULT_PASSWORD}`);
 
-  await mongoose.disconnect();
+  await closePostgresPool();
 }
 
-run().catch(err => {
+run().catch(async err => {
   console.error('Import failed:', err.message);
+  await closePostgresPool();
   process.exit(1);
 });

@@ -124,16 +124,20 @@ export function errorHandler(err, _req, res, _next) {
   if (err instanceof AppError) {
     return res.status(err.status).json({ message: err.message });
   }
-  if (err?.code === 11000) {
+  if (err?.code === 11000 || err?.code === '23505') {
     return res.status(409).json({ message: 'A record with that unique value already exists.' });
   }
-  if (err?.name === 'ValidationError' || err?.name === 'CastError') {
+  if (err?.name === 'ValidationError' || err?.name === 'CastError' || err?.code === '22P02') {
     return res.status(400).json({ message: 'Invalid request. Check the required fields.' });
   }
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON request body.' });
   }
-  if (err?.name === 'MongooseError' || err?.name === 'MongoServerSelectionError') {
+  if (
+    err?.name === 'MongooseError' ||
+    err?.name === 'MongoServerSelectionError' ||
+    ['ECONNREFUSED', 'ENOTFOUND', '57P01', '08001', '08006', '08000'].includes(err?.code)
+  ) {
     return res.status(503).json({ message: 'Database unavailable. Please retry.' });
   }
   console.error('[SkillBoard Error]', err);

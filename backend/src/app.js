@@ -2,7 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import mongoose from 'mongoose';
+import { getPostgresHealth } from './db/postgres.js';
 import { createAuthMiddleware, createRateLimiter, errorHandler, requestGuard } from './middleware/auth.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createAdminRouter, createHodRouter } from './routes/roleRoutes.js';
@@ -19,7 +19,7 @@ export function createApp({
   frontendOrigins = ['http://localhost:5173'],
   cookieSecure = false,
   cookieSameSite = cookieSecure ? 'none' : 'lax',
-  dbHealthFn = () => (mongoose.connection.readyState === 1 ? 'UP' : 'DOWN'),
+  dbHealthFn = getPostgresHealth,
 }) {
   const app = express();
   app.set('trust proxy', 1);

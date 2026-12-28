@@ -3,7 +3,7 @@ import { getInitializedApp } from './bootstrap.js';
 
 async function start() {
   const app = await getInitializedApp();
-  console.log(`Connected to MongoDB database "${env.mongoDatabase}"`);
+  console.log('Connected to Supabase PostgreSQL database.');
   app.listen(env.port, () => {
     console.log(`SkillBoard Node/Express API listening on http://localhost:${env.port}`);
   });

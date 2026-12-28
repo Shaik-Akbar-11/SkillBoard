@@ -1,0 +1,157 @@
+import pg from 'pg';
+
+const { Pool } = pg;
+
+const SCHEMA_SQL = `
+create table if not exists public.users (
+  id text primary key,
+  email text not null unique,
+  roll_number text unique,
+  branch text,
+  full_name text not null,
+  password_hash text not null,
+  credential_version text not null,
+  role text not null default 'STUDENT' check (role in ('STUDENT', 'HOD', 'ADMIN')),
+  status text not null default 'ACTIVE' check (status in ('ACTIVE', 'DISABLED')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_users_role on public.users (role);
+create index if not exists idx_users_branch on public.users (branch);
+create index if not exists idx_users_email_lower on public.users (lower(email));
+create index if not exists idx_users_roll_upper on public.users (upper(roll_number)) where roll_number is not null;
+
+create table if not exists public.refresh_tokens (
+  id text primary key,
+  user_id text not null references public.users (id) on delete cascade,
+  token_hash text not null,
+  credential_version text not null,
+  expires_at timestamptz not null
+);
+
+create index if not exists idx_refresh_tokens_user_id on public.refresh_tokens (user_id);
+create index if not exists idx_refresh_tokens_expires_at on public.refresh_tokens (expires_at);
+
+create table if not exists public.student_profiles (
+  user_id text primary key references public.users (id) on delete cascade,
+  full_name text not null,
+  email text not null,
+  roll_number text,
+  branch text,
+  section text,
+  year integer check (year is null or (year >= 1 and year <= 4)),
+
+  leetcode_handle text,
+  codechef_handle text,
+  codeforces_handle text,
+  github_handle text,
+  gfg_handle text,
+  hackerrank_handle text,
+  atcoder_handle text,
+  kaggle_handle text,
+  hackerearth_handle text,
+  spoj_handle text,
+  codingninjas_handle text,
+  interviewbit_handle text,
+
+  platform_stats jsonb not null default '{}'::jsonb,
+  contests jsonb not null default '[]'::jsonb,
+
+  total_problems_solved integer not null default 0,
+  total_contests_attended integer not null default 0,
+  consistency_streak integer not null default 0,
+  skill_score double precision not null default 0,
+  score_breakdown jsonb not null default '{}'::jsonb,
+
+  last_synced_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_student_profiles_roll_upper on public.student_profiles (upper(roll_number)) where roll_number is not null;
+create index if not exists idx_student_profiles_branch_sec_score on public.student_profiles (branch, section, skill_score desc);
+
+create table if not exists public.system_settings (
+  id text primary key,
+  default_student_password_hash text not null,
+  updated_by text not null default 'system',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+`;
+
+function resolveSsl(connectionString, sslOverride = '') {
+  const flag = String(sslOverride || '').trim().toLowerCase();
+  if (flag === 'false' || flag === '0' || flag === 'disable') return false;
+  if (flag === 'true' || flag === '1' || flag === 'require') return { rejectUnauthorized: false };
+  const lower = String(connectionString || '').toLowerCase();
+  if (lower.includes('localhost') || lower.includes('127.0.0.1') || lower.includes('sslmode=disable')) {
+    return false;
+  }
+  return { rejectUnauthorized: false };
+}
+
+let cachedPool = null;
+let cachedHealth = 'DOWN';
+
+export function createPostgresPool(connectionString, { sslOverride = '' } = {}) {
+  if (!connectionString || !String(connectionString).trim()) {
+    throw new Error('DATABASE_URL must be set to your Supabase/PostgreSQL connection string.');
+  }
+  const pool = new Pool({
+    connectionString: String(connectionString).trim(),
+    ssl: resolveSsl(connectionString, sslOverride),
+    max: 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+  });
+  pool.on('error', err => {
+    cachedHealth = 'DOWN';
+    console.error('[Postgres Pool Error]', err.message);
+  });
+  return pool;
+}
+
+export function getOrCreatePool(connectionString, options = {}) {
+  if (!cachedPool) {
+    cachedPool = createPostgresPool(connectionString, options);
+  }
+  return cachedPool;
+}
+
+export async function ensureSchema(pool) {
+  await pool.query('select 1');
+  cachedHealth = 'UP';
+  try {
+    await pool.query(SCHEMA_SQL);
+  } catch (err) {
+    // Allow restricted DB roles when supabase/schema.sql has already been applied manually.
+    if (err?.code === '42501') {
+      await pool.query('select 1 from public.users limit 1');
+      return;
+    }
+    throw err;
+  }
+}
+
+export function getPostgresHealth() {
+  return cachedHealth;
+}
+
+export async function refreshPostgresHealth(pool) {
+  try {
+    await pool.query('select 1');
+    cachedHealth = 'UP';
+  } catch {
+    cachedHealth = 'DOWN';
+  }
+  return cachedHealth;
+}
+
+export async function closePostgresPool() {
+  if (cachedPool) {
+    await cachedPool.end();
+    cachedPool = null;
+    cachedHealth = 'DOWN';
+  }
+}
