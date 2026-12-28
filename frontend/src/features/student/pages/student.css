@@ -1470,6 +1470,19 @@
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 10px;
 }
+.sb-peer-grid.sb-peer-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1100px) {
+  .sb-peer-grid.sb-peer-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .sb-peer-grid.sb-peer-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
 .sb-peer-copy {
   min-width: 0;
   flex: 1;
@@ -1536,7 +1549,7 @@
 .sb-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 100;
   background: rgba(6, 27, 61, 0.48);
   backdrop-filter: blur(2px);
   display: flex;

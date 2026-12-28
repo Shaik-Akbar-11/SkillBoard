@@ -12,7 +12,7 @@ const COMPARE_TABS = [
   { key: 'github', label: 'GitHub-wise Comparison' },
 ];
 
-const PEERS_PER_PAGE = 6;
+const MAX_OPPONENTS = 4;
 const SHARED_PER_PAGE = 8;
 
 function MetricBarRow({ metric, meName, oppName }) {
@@ -60,7 +60,6 @@ export default function HeadToHeadPage() {
   const [contestView, setContestView] = useState('summary');
   const [query, setQuery] = useState('');
   const [peers, setPeers] = useState([]);
-  const [peerPage, setPeerPage] = useState(1);
   const [sharedPage, setSharedPage] = useState(1);
   const [opponentId, setOpponentId] = useState(initialOpponent);
   const [comparison, setComparison] = useState(null);
@@ -73,7 +72,6 @@ export default function HeadToHeadPage() {
     try {
       const res = await api.searchPeers({ q });
       setPeers(res.peers || []);
-      setPeerPage(1);
     } catch (e) {
       setError(e.message || 'Could not load students.');
     } finally {
@@ -119,7 +117,7 @@ export default function HeadToHeadPage() {
 
   const me = comparison?.me;
   const opp = comparison?.opponent;
-  const visiblePeers = peers.slice((peerPage - 1) * PEERS_PER_PAGE, peerPage * PEERS_PER_PAGE);
+  const visiblePeers = peers.slice(0, MAX_OPPONENTS);
 
   const platformList = comparison?.platformComparison || [];
   const activePlatformItem = platformList.find(p => p.platform === selectedPlatform) || platformList[0];
@@ -151,13 +149,19 @@ export default function HeadToHeadPage() {
       <section className="sb-card sb-peer-strip">
         <div className="spread">
           <h2>Select Opponent</h2>
-          <span className="sb-muted">{loadingPeers ? 'Searching…' : `${peers.length} students available`}</span>
+          <span className="sb-muted">
+            {loadingPeers
+              ? 'Searching…'
+              : peers.length > MAX_OPPONENTS
+                ? `Top ${MAX_OPPONENTS} shown — search to find others`
+                : `${peers.length} student${peers.length === 1 ? '' : 's'} shown`}
+          </span>
         </div>
         {peers.length === 0 && !loadingPeers ? (
           <p className="sb-muted sb-mt">No other students found yet. Try another search query.</p>
         ) : (
           <>
-            <div className="sb-peer-grid">
+            <div className="sb-peer-grid sb-peer-grid-4">
               {visiblePeers.map(p => (
                 <button
                   key={p.userId}
@@ -173,13 +177,6 @@ export default function HeadToHeadPage() {
                 </button>
               ))}
             </div>
-            <PaginationBar
-              page={peerPage}
-              totalItems={peers.length}
-              pageSize={PEERS_PER_PAGE}
-              onPageChange={setPeerPage}
-              itemLabel="students"
-            />
           </>
         )}
       </section>

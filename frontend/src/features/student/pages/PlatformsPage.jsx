@@ -32,10 +32,13 @@ export default function PlatformsPage() {
   const [selected, setSelected] = useState(
     initialParam && PLATFORMS.some(p => p.key === initialParam) ? initialParam : null
   );
+  const [showAll, setShowAll] = useState(false);
   const [profile, setProfile] = useState(null);
   const [contestPage, setContestPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [handleInput, setHandleInput] = useState('');
+  const [savingHandle, setSavingHandle] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -54,16 +57,71 @@ export default function PlatformsPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  function toggleCard(key) {
-    const next = selected === key ? null : key;
-    setSelected(next);
+  function closeDrawer() {
+    setSelected(null);
     setContestPage(1);
-    setParams(next ? { platform: next } : {});
-    if (next) {
-      requestAnimationFrame(() => {
-        const el = document.getElementById('platform-detail-panel');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+    setHandleInput('');
+    setParams({});
+  }
+
+  useEffect(() => {
+    if (!selected) return undefined;
+    function onKey(e) {
+      if (e.key === 'Escape') closeDrawer();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected]);
+
+  function toggleCard(key) {
+    if (selected === key) {
+      closeDrawer();
+      return;
+    }
+    setSelected(key);
+    setContestPage(1);
+    setHandleInput(profile?.[key + 'Handle'] || '');
+    setParams({ platform: key });
+  }
+
+  async function connectPlatform(e) {
+    e.preventDefault();
+    if (!activeMeta || !profile) return;
+    const cleanHandle = handleInput.trim();
+    if (!cleanHandle) {
+      setError(`Enter your ${activeMeta.name} username.`);
+      return;
+    }
+    setError('');
+    setNotice('');
+    setSavingHandle(true);
+    try {
+      const payload = {
+        rollNumber: profile.rollNumber || '',
+        branch: profile.branch || '',
+        section: profile.section || '',
+        year: profile.year || null,
+        ...Object.fromEntries(PLATFORMS.map(p => [`${p.key}Handle`, profile[`${p.key}Handle`] || ''])),
+        [`${activeMeta.key}Handle`]: cleanHandle,
+      };
+      const updated = await api.updateProfile(payload);
+      setProfile(updated.profile);
+      if (activeMeta.mode === 'link') {
+        setNotice(`${activeMeta.name} profile (@${cleanHandle}) linked.`);
+      } else {
+        const synced = await api.syncProfile();
+        setProfile(synced.profile);
+        const st = synced.profile?.platformStats?.[activeMeta.key];
+        if (st?.status === 'ERROR') {
+          setNotice(`Handle saved, but sync returned a warning: ${st.errorMessage || 'Could not fetch stats yet.'}`);
+        } else {
+          setNotice(`${activeMeta.name} (@${cleanHandle}) connected and synced.`);
+        }
+      }
+    } catch (err) {
+      setError(err.message || `Could not connect ${activeMeta.name}.`);
+    } finally {
+      setSavingHandle(false);
     }
   }
 
@@ -93,7 +151,11 @@ export default function PlatformsPage() {
     return <main className="sb-page"><div className="sb-card sb-loading">Loading platform profiles…</div></main>;
   }
 
-  const connectedCount = PLATFORMS.filter(p => profile?.[p.key + 'Handle']).length;
+  const connectedPlatforms = PLATFORMS.filter(p => Boolean(profile?.[p.key + 'Handle']));
+  const connectedCount = connectedPlatforms.length;
+  const visiblePlatforms = showAll || (selected && !connectedPlatforms.some(p => p.key === selected))
+    ? PLATFORMS
+    : connectedPlatforms;
   const activeMeta = selected ? PLATFORMS.find(p => p.key === selected) : null;
   const activeStats = activeMeta ? (profile?.platformStats?.[activeMeta.key] || {}) : null;
   const activeHandle = activeMeta ? profile?.[activeMeta.key + 'Handle'] : null;
@@ -103,10 +165,18 @@ export default function PlatformsPage() {
     <main className="sb-page">
       <header className="sb-compact-head">
         <div>
-          <h1>Active Platforms</h1>
+          <h1>{showAll ? 'All Platforms' : 'Connected Platforms'}</h1>
           <p>{connectedCount}/{PLATFORMS.length} connected · Last synced {fmtDateTime(profile?.lastSyncedAt)} · Tap any card to open full data</p>
         </div>
         <div className="sb-compact-right">
+          <div className="sb-segmented" role="tablist" aria-label="Filter platforms">
+            <button type="button" role="tab" aria-pressed={!showAll} onClick={() => setShowAll(false)}>
+              Connected ({connectedCount})
+            </button>
+            <button type="button" role="tab" aria-pressed={showAll} onClick={() => setShowAll(true)}>
+              All ({PLATFORMS.length})
+            </button>
+          </div>
           <Link className="secondary" to="/student/handles">Manage Handles</Link>
           <button type="button" className="primary" onClick={syncAll} disabled={syncing || connectedCount === 0}>
             {syncing ? 'Syncing…' : '↻ Sync All'}
@@ -117,87 +187,121 @@ export default function PlatformsPage() {
       {error && <p role="alert" className="error sb-banner">{error}</p>}
       {notice && <p role="status" className="sb-notice sb-banner">{notice}</p>}
 
-      <div className="sb-active-grid">
-        {PLATFORMS.map(meta => {
-          const isSelected = selected === meta.key;
-          const linked = Boolean(profile?.[meta.key + 'Handle']);
-          return (
-            <PlatformActiveCard
-              key={meta.key}
-              {...buildPlatformCardData(meta, profile, 'profile')}
-              selected={isSelected}
-              footerHint={
-                isSelected
-                  ? 'Showing full data below (tap to close)'
-                  : linked
-                    ? 'Tap to open full profile data ↓'
-                    : 'Not connected — tap for connect link'
-              }
-              onClick={() => toggleCard(meta.key)}
-            />
-          );
-        })}
-      </div>
-
-      {!activeMeta ? (
-        <section className="sb-card sb-empty-state">
-          <h3>Select a platform card to view full details</h3>
-          <p className="sb-muted">
-            Detailed stats, charts, badges, and contest logs only appear when you tap one of the cards above.
-          </p>
+      {visiblePlatforms.length === 0 ? (
+        <section className="sb-empty-cta" aria-label="No platforms connected">
+          <div className="sb-empty-cta-copy">
+            <span className="sb-eyebrow">Get Started</span>
+            <h2>No Coding Platforms Connected Yet</h2>
+            <p>Connect your LeetCode, CodeChef, Codeforces, GeeksforGeeks, HackerRank, GitHub, or AtCoder handles to see your live platform cards here.</p>
+          </div>
+          <div className="sb-empty-cta-actions">
+            <Link className="sb-cta-btn" to="/student/handles">+ Connect Coding Handles</Link>
+            <button type="button" className="secondary" onClick={() => setShowAll(true)}>Browse All {PLATFORMS.length}</button>
+          </div>
         </section>
       ) : (
-        <section
-          id="platform-detail-panel"
-          className="sb-card sb-detail-panel"
-          style={{ borderTop: `5px solid ${activeMeta.color}` }}
+        <div className="sb-active-grid">
+          {visiblePlatforms.map(meta => {
+            const isSelected = selected === meta.key;
+            const linked = Boolean(profile?.[meta.key + 'Handle']);
+            return (
+              <PlatformActiveCard
+                key={meta.key}
+                {...buildPlatformCardData(meta, profile, 'profile')}
+                selected={isSelected}
+                footerHint={
+                  linked
+                    ? 'Tap to open full profile data ↗'
+                    : 'Not connected — tap for connect link'
+                }
+                onClick={() => toggleCard(meta.key)}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {activeMeta && (
+        <div
+          className="sb-drawer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${activeMeta.name} full profile data`}
+          onClick={closeDrawer}
         >
-          <div className="spread">
-            <div>
-              <h2>{activeMeta.name} — Full Profile Data</h2>
-              <p className="sb-muted">
-                {activeHandle ? (
-                  <>
-                    <a
-                      href={activeMeta.urlPrefix + encodeURIComponent(activeHandle)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="sb-ext-link"
-                    >
-                      @{activeHandle} ↗
-                    </a>
-                    <span> · Last synced {fmtDateTime(activeStats.lastSyncedAt)}</span>
-                  </>
-                ) : (
-                  'This platform is not connected yet.'
-                )}
-              </p>
+          <div className="sb-drawer-panel" onClick={e => e.stopPropagation()}>
+            <div className="sb-drawer-head">
+              <div className="sb-hero-identity">
+                <div className="sb-hero-avatar" style={{ background: activeMeta.color, color: '#ffffff' }}>
+                  {activeMeta.short}
+                </div>
+                <div className="sb-identity-copy">
+                  <div className="spread" style={{ justifyContent: 'flex-start', gap: 10 }}>
+                    <span className="sb-eyebrow">Full Platform Data</span>
+                    <StatusBadge status={activeHandle ? activeStats.status || 'PENDING' : 'NOT_CONNECTED'} />
+                  </div>
+                  <h2>{activeMeta.name}</h2>
+                  <small className="sb-muted">
+                    {activeHandle ? (
+                      <>
+                        <a
+                          href={activeMeta.urlPrefix + encodeURIComponent(activeHandle)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="sb-ext-link"
+                        >
+                          @{activeHandle} ↗
+                        </a>
+                        <span> · Last synced {fmtDateTime(activeStats.lastSyncedAt)}</span>
+                      </>
+                    ) : (
+                      'This platform is not connected yet.'
+                    )}
+                  </small>
+                </div>
+              </div>
+              <button type="button" className="sb-drawer-close" aria-label="Close platform details" onClick={closeDrawer}>×</button>
             </div>
-            <div className="sb-hero-actions">
-              <StatusBadge status={activeHandle ? activeStats.status || 'PENDING' : 'NOT_CONNECTED'} />
-              <button type="button" className="secondary" onClick={() => toggleCard(activeMeta.key)}>Close ×</button>
-            </div>
-          </div>
+
+            <div className="sb-drawer-body">
+              <section className="sb-card" style={{ borderTop: `5px solid ${activeMeta.color}` }}>
 
           {activeStats.status === 'ERROR' && activeStats.errorMessage && (
             <p role="alert" className="error sb-mt">{activeStats.errorMessage}</p>
           )}
 
           {!activeHandle ? (
-            <div className="sb-empty-state">
-              <h3>Connect your {activeMeta.name} account</h3>
+            <form className="sb-empty-state" onSubmit={connectPlatform} style={{ alignItems: 'stretch', textAlign: 'left' }}>
+              <h3>Connect {activeMeta.name}</h3>
               <p className="sb-muted">
-                Add your {activeMeta.name} username on the Profile editor to automatically track your stats and rank.
+                Just enter your {activeMeta.name} username below — no full URL needed.
               </p>
+              <label className="field">
+                {activeMeta.name} Username
+                <input
+                  type="text"
+                  className="input"
+                  autoFocus
+                  required
+                  placeholder={`e.g. your_${activeMeta.key}_username`}
+                  value={handleInput}
+                  onChange={e => setHandleInput(e.target.value)}
+                />
+              </label>
+              {error && <p role="alert" className="error">{error}</p>}
               <div className="sb-hero-actions">
-                <Link className="primary" to="/student/handles">Add {activeMeta.name} Handle</Link>
+                <button type="submit" className="primary" disabled={savingHandle || !handleInput.trim()}>
+                  {savingHandle
+                    ? (activeMeta.mode === 'link' ? 'Saving…' : 'Connecting & syncing…')
+                    : (activeMeta.mode === 'link' ? `Connect ${activeMeta.name}` : `Connect & Sync ${activeMeta.name}`)}
+                </button>
                 {activeMeta.signupUrl && (
                   <a className="secondary" href={activeMeta.signupUrl} target="_blank" rel="noreferrer">
                     Open {activeMeta.name} ↗
                   </a>
                 )}
               </div>
-            </div>
+            </form>
           ) : activeMeta.mode === 'link' ? (
             <div className="sb-empty-state">
               <h3>{activeMeta.name} profile linked</h3>
@@ -364,7 +468,10 @@ export default function PlatformsPage() {
               )}
             </>
           )}
-        </section>
+              </section>
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );
