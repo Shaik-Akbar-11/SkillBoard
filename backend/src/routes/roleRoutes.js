@@ -122,6 +122,21 @@ export function createHodRouter({ authMiddleware, ProfileModel }) {
         res.send(lines.join('\n'));
       })
     );
+
+    router.get(
+      '/students/:userId',
+      asyncHandler(async (req, res) => {
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const profile = await ProfileModel.findOne({ userId: req.params.userId });
+        if (!profile) throw new AppError(404, 'Student not found.');
+        if (String(profile.branch || '').trim().toUpperCase() !== branch) {
+          throw new AppError(403, 'Access denied. Student belongs to another branch.');
+        }
+        const plain = typeof profile.toObject === 'function' ? profile.toObject() : profile;
+        res.json({ student: plain });
+      })
+    );
   }
 
   return router;
@@ -211,6 +226,17 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.setHeader('Content-Disposition', 'attachment; filename="rvrjc-students-template.xlsx"');
         res.send(buf);
+      })
+    );
+
+    router.get(
+      '/students/:userId',
+      asyncHandler(async (req, res) => {
+        if (!ProfileModel) throw new AppError(500, 'Profile model unavailable.');
+        const profile = await ProfileModel.findOne({ userId: req.params.userId });
+        if (!profile) throw new AppError(404, 'Student not found.');
+        const plain = typeof profile.toObject === 'function' ? profile.toObject() : profile;
+        res.json({ student: plain });
       })
     );
 

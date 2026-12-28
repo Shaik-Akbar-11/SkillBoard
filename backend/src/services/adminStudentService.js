@@ -239,7 +239,7 @@ export function createAdminStudentService({ UserModel, ProfileModel, RefreshToke
       const b = String(branch || '').trim().toUpperCase();
       const s = String(section || '').trim().toUpperCase();
 
-      const profiles = await ProfileModel.find().sort({ rollNumber: 1 });
+      const profiles = await ProfileModel.find().sort({ skillScore: -1, rollNumber: 1 });
       return profiles
         .filter(p => !b || (p.branch || '').toUpperCase() === b)
         .filter(p => !s || (p.section || '').toUpperCase() === s)
@@ -257,7 +257,15 @@ export function createAdminStudentService({ UserModel, ProfileModel, RefreshToke
           section: p.section || '',
           year: p.year || '',
           skillScore: p.skillScore || 0,
+          totalProblemsSolved: p.totalProblemsSolved || 0,
+          totalContestsAttended: p.totalContestsAttended || 0,
+          consistencyStreak: p.consistencyStreak || 0,
+          leetcodeRating: p.platformStats?.leetcode?.currentRating || 0,
+          codechefRating: p.platformStats?.codechef?.currentRating || 0,
+          codeforcesRating: p.platformStats?.codeforces?.currentRating || 0,
+          githubContributions: p.platformStats?.github?.contributions || 0,
           connectedCount: ALL_PLATFORMS.filter(pl => Boolean(p[`${pl}Handle`])).length,
+          lastSyncedAt: p.lastSyncedAt || null,
         }));
     },
 

@@ -26,6 +26,7 @@ import AdminStudentsPage from './features/admin/pages/AdminStudentsPage.jsx';
 import AdminImportPage from './features/admin/pages/AdminImportPage.jsx';
 import AdminHodsPage from './features/admin/pages/AdminHodsPage.jsx';
 import AdminPasswordsPage from './features/admin/pages/AdminPasswordsPage.jsx';
+import RoleLeaderboardPage from './components/common/RoleLeaderboardPage.jsx';
 import SystemStatus from './pages/SystemStatus.jsx';
 
 function Shell() {
@@ -99,6 +100,7 @@ function Shell() {
         <Route element={<ProtectedRoute role="HOD" />}>
           <Route path="/hod" element={<HODDashboard />} />
           <Route path="/hod/students" element={<HodStudentsPage />} />
+          <Route path="/hod/leaderboard" element={<RoleLeaderboardPage role="HOD" />} />
           <Route path="/hod/reports" element={<HodReportsPage />} />
           <Route path="/hod/settings" element={<AccountSettings />} />
         </Route>
@@ -106,6 +108,7 @@ function Shell() {
         <Route element={<ProtectedRoute role="ADMIN" />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/students" element={<AdminStudentsPage />} />
+          <Route path="/admin/leaderboard" element={<RoleLeaderboardPage role="ADMIN" />} />
           <Route path="/admin/import" element={<AdminImportPage />} />
           <Route path="/admin/hods" element={<AdminHodsPage />} />
           <Route path="/admin/passwords" element={<AdminPasswordsPage />} />

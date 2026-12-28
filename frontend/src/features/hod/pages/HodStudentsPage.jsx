@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { fmtNum } from '../../student/studentConstants.js';
 import PaginationBar from '../../student/components/PaginationBar.jsx';
+import StudentDetailDrawer from '../../../components/common/StudentDetailDrawer.jsx';
 import '../../student/pages/student.css';
 
 const PAGE_SIZE = 15;
@@ -19,6 +20,9 @@ export default function HodStudentsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
 
   const load = useCallback(async (sec = '', q = '') => {
     setError('');
@@ -50,6 +54,27 @@ export default function HodStudentsPage() {
     setParams(sec ? { section: sec } : {});
   }
 
+  async function openStudent(userId) {
+    if (!userId) return;
+    setSelectedStudent(null);
+    setDetailError('');
+    setDetailLoading(true);
+    try {
+      const res = await authorized(`/hod/students/${encodeURIComponent(userId)}`);
+      setSelectedStudent(res.student);
+    } catch (err) {
+      setDetailError(err.message || 'Could not load student details.');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  function closeDrawer() {
+    setSelectedStudent(null);
+    setDetailError('');
+    setDetailLoading(false);
+  }
+
   async function exportCsv() {
     setError('');
     try {
@@ -74,13 +99,16 @@ export default function HodStudentsPage() {
       <header className="sb-compact-head">
         <div>
           <h1>{branch ? `${branch} Students` : 'Department Students'}</h1>
-          <p>Paginated ranking roster for your department. Filter by section or search by roll number / name.</p>
+          <p>Coding statistics first. Tap any student row to inspect full platform stats, contest history, and contact options.</p>
         </div>
         <div className="sb-compact-right">
           <span className="sb-stat-badge">
             <span>MATCHING</span>
             <strong>{fmtNum(students.length)}</strong>
           </span>
+          <Link to="/hod/leaderboard" className="secondary sb-header-link-btn">
+            Top 10 / 50 Leaderboard →
+          </Link>
           <button type="button" className="primary" onClick={exportCsv} disabled={!branch || !students.length}>
             ↓ Export CSV
           </button>
@@ -136,13 +164,14 @@ export default function HodStudentsPage() {
                     <th>LC / CC / CF</th>
                     <th>GitHub</th>
                     <th>Handles</th>
+                    <th>Details</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map((s, idx) => {
                     const num = (page - 1) * PAGE_SIZE + idx + 1;
                     return (
-                      <tr key={s.userId}>
+                      <tr key={s.userId} className="sb-row-clickable" onClick={() => openStudent(s.userId)}>
                         <td>{num}</td>
                         <td><strong>{s.rollNumber || '—'}</strong></td>
                         <td>{s.fullName}</td>
@@ -162,6 +191,18 @@ export default function HodStudentsPage() {
                             {s.connectedCount > 0 ? `${s.connectedCount} linked` : 'Unranked'}
                           </span>
                         </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="sb-link-pill"
+                            onClick={e => {
+                              e.stopPropagation();
+                              openStudent(s.userId);
+                            }}
+                          >
+                            View Stats →
+                          </button>
+                        </td>
                       </tr>
                     );
                   })}
@@ -178,6 +219,15 @@ export default function HodStudentsPage() {
           </>
         )}
       </section>
+
+      {(selectedStudent || detailLoading || detailError) && (
+        <StudentDetailDrawer
+          student={selectedStudent}
+          loading={detailLoading}
+          error={detailError}
+          onClose={closeDrawer}
+        />
+      )}
     </main>
   );
 }

@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import test from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { createAdminStudentService } from '../src/services/adminStudentService.js';
 import { createAuthService } from '../src/services/authService.js';
 import { createJwtService } from '../src/services/jwtService.js';
 import { isValidHandle } from '../src/services/platformFetcherService.js';
@@ -438,4 +439,139 @@ test('leaderboard ranks ties fairly (1, 1, 3) and marks unlinked students unrank
   assert.equal(clb.body.contestLeaderboard[2].position, 3);
   assert.equal(clb.body.contestLeaderboard[3].position, null);
   assert.equal(clb.body.contestLeaderboard[3].isRanked, false);
+});
+
+test('HOD and Admin student stats list, detail endpoints, branch isolation, and static routes work', async () => {
+  const { UserModel, RefreshTokenModel, ProfileModel: baseProfiles } = createInMemoryStore();
+  const backingProfiles = [
+    {
+      userId: 'u-csm-1',
+      rollNumber: 'Y24CM001',
+      fullName: 'CSM Top Coder',
+      email: 'csm1@rvrjc.edu',
+      branch: 'CSM',
+      section: 'A',
+      year: 2,
+      leetcodeHandle: 'csm1_lc',
+      githubHandle: 'csm1_gh',
+      skillScore: 1450.5,
+      totalProblemsSolved: 320,
+      totalContestsAttended: 14,
+      consistencyStreak: 9,
+      platformStats: {
+        leetcode: { currentRating: 1620 },
+        codechef: { currentRating: 0 },
+        codeforces: { currentRating: 0 },
+        github: { contributions: 210, repos: 8, stars: 4 },
+      },
+      contests: [],
+      lastSyncedAt: new Date(),
+    },
+    {
+      userId: 'u-it-1',
+      rollNumber: '24B11IT094',
+      fullName: 'IT Top Coder',
+      email: 'it94@rvrjc.edu',
+      branch: 'IT',
+      section: 'A',
+      year: 3,
+      leetcodeHandle: 'it94_lc',
+      codechefHandle: 'it94_cc',
+      codeforcesHandle: 'it94_cf',
+      githubHandle: 'it94_gh',
+      skillScore: 3212.7,
+      totalProblemsSolved: 1090,
+      totalContestsAttended: 68,
+      consistencyStreak: 15,
+      platformStats: {
+        leetcode: { currentRating: 1327 },
+        codechef: { currentRating: 1295 },
+        codeforces: { currentRating: 582 },
+        github: { contributions: 180, repos: 5, stars: 0 },
+      },
+      contests: [],
+      lastSyncedAt: new Date(),
+    },
+  ];
+  const ProfileModel = {
+    ...baseProfiles,
+    async findOne(query) {
+      if (query.userId) {
+        const hit = backingProfiles.find(p => p.userId === query.userId);
+        return hit ? structuredClone(hit) : null;
+      }
+      return null;
+    },
+    find(query = {}) {
+      const matched = backingProfiles.filter(p => {
+        if (query.branch instanceof RegExp) return query.branch.test(p.branch || '');
+        return true;
+      });
+      return {
+        async sort(spec = {}) {
+          const out = matched.map(p => structuredClone(p));
+          if (spec.skillScore === -1) {
+            out.sort((a, b) => (b.skillScore || 0) - (a.skillScore || 0) || String(a.rollNumber).localeCompare(String(b.rollNumber)));
+          } else if (spec.rollNumber === 1) {
+            out.sort((a, b) => String(a.rollNumber).localeCompare(String(b.rollNumber)));
+          }
+          return out;
+        },
+      };
+    },
+  };
+
+  const jwtService = createJwtService('a-very-strong-test-jwt-secret-key-at-least-32-chars');
+  const authService = createAuthService({ UserModel, RefreshTokenModel, jwtService });
+  const adminStudentService = createAdminStudentService({ UserModel, ProfileModel, RefreshTokenModel, SettingModel: {} });
+  const app = createApp({ authService, adminStudentService, jwtService, UserModel, RefreshTokenModel, ProfileModel, dbHealthFn: () => 'UP' });
+
+  const adminUser = await UserModel.create({ email: 'admin@rvrjc.edu', fullName: 'Admin', role: 'ADMIN', status: 'ACTIVE', credentialVersion: 'v1' });
+  const hodUser = await UserModel.create({ email: 'hod.csm@rvrjc.edu', fullName: 'HOD CSM', role: 'HOD', branch: 'CSM', status: 'ACTIVE', credentialVersion: 'v1' });
+
+  const makeToken = async user => {
+    const sid = crypto.randomUUID();
+    await RefreshTokenModel.create({ _id: sid, userId: String(user._id), credentialVersion: 'v1', tokenHash: 'h', expiresAt: new Date(Date.now() + 60_000) });
+    return jwtService.issueAccessToken(user, sid);
+  };
+  const adminToken = await makeToken(adminUser);
+  const hodToken = await makeToken(hodUser);
+
+  // Admin list returns coding stats sorted by skillScore desc
+  const adminList = await request(app).get('/api/v1/admin/students').set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminList.status, 200);
+  assert.equal(adminList.body.students.length, 2);
+  assert.equal(adminList.body.students[0].rollNumber, '24B11IT094');
+  assert.equal(adminList.body.students[0].totalProblemsSolved, 1090);
+  assert.equal(adminList.body.students[0].totalContestsAttended, 68);
+  assert.equal(adminList.body.students[0].consistencyStreak, 15);
+  assert.equal(adminList.body.students[0].leetcodeRating, 1327);
+  assert.equal(adminList.body.students[0].codechefRating, 1295);
+  assert.equal(adminList.body.students[0].codeforcesRating, 582);
+  assert.equal(adminList.body.students[0].githubContributions, 180);
+
+  // Admin detail works for any branch
+  const adminDetail = await request(app).get('/api/v1/admin/students/u-it-1').set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(adminDetail.status, 200);
+  assert.equal(adminDetail.body.student.email, 'it94@rvrjc.edu');
+
+  // Admin template route is not shadowed by :userId
+  const tpl = await request(app).get('/api/v1/admin/students/template').set('Authorization', `Bearer ${adminToken}`);
+  assert.equal(tpl.status, 200);
+  assert.match(tpl.headers['content-type'], /spreadsheetml/);
+
+  // HOD detail works for own branch and blocks other branches with 403
+  const hodOwn = await request(app).get('/api/v1/hod/students/u-csm-1').set('Authorization', `Bearer ${hodToken}`);
+  assert.equal(hodOwn.status, 200);
+  assert.equal(hodOwn.body.student.rollNumber, 'Y24CM001');
+
+  const hodOther = await request(app).get('/api/v1/hod/students/u-it-1').set('Authorization', `Bearer ${hodToken}`);
+  assert.equal(hodOther.status, 403);
+
+  // HOD export route is not shadowed by :userId
+  const exp = await request(app).get('/api/v1/hod/students/export').set('Authorization', `Bearer ${hodToken}`);
+  assert.equal(exp.status, 200);
+  assert.match(exp.headers['content-type'], /text\/csv/);
+  assert.ok(exp.text.includes('Y24CM001'));
+  assert.ok(!exp.text.includes('24B11IT094'));
 });

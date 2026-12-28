@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { BRANCHES, fmtNum } from '../../student/studentConstants.js';
 import PaginationBar from '../../student/components/PaginationBar.jsx';
+import StudentDetailDrawer from '../../../components/common/StudentDetailDrawer.jsx';
 import '../../student/pages/student.css';
 
 const PAGE_SIZE = 15;
@@ -19,6 +20,9 @@ export default function AdminStudentsPage() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
 
   const load = useCallback(async (q = '', branch = '', section = '') => {
     setLoading(true);
@@ -63,6 +67,27 @@ export default function AdminStudentsPage() {
     }
   }
 
+  async function openStudent(userId) {
+    if (!userId) return;
+    setSelectedStudent(null);
+    setDetailError('');
+    setDetailLoading(true);
+    try {
+      const res = await authorized(`/admin/students/${encodeURIComponent(userId)}`);
+      setSelectedStudent(res.student);
+    } catch (err) {
+      setDetailError(err.message || 'Could not load student details.');
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  function closeDrawer() {
+    setSelectedStudent(null);
+    setDetailError('');
+    setDetailLoading(false);
+  }
+
   const branchChoices = Array.from(new Set([...availableBranches, ...BRANCHES])).sort();
   const visible = students.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
@@ -71,13 +96,16 @@ export default function AdminStudentsPage() {
       <header className="sb-compact-head">
         <div>
           <h1>All Students</h1>
-          <p>Paginated college-wide roster with branch/section button filters and per-student password reset.</p>
+          <p>Coding statistics first across all branches. Tap any student row to view full stats, contact options, or reset password.</p>
         </div>
         <div className="sb-compact-right">
           <span className="sb-stat-badge">
             <span>MATCHING</span>
             <strong>{fmtNum(students.length)}</strong>
           </span>
+          <Link to="/admin/leaderboard" className="secondary sb-header-link-btn">
+            Top 10 / 50 Leaderboard →
+          </Link>
         </div>
       </header>
 
@@ -133,34 +161,51 @@ export default function AdminStudentsPage() {
                     <th>Roll No</th>
                     <th>Full Name</th>
                     <th>Branch / Sec</th>
-                    <th>Year</th>
-                    <th>Platforms</th>
-                    <th>Skill Score</th>
-                    <th>Action</th>
+                    <th>Score</th>
+                    <th>Solved</th>
+                    <th>Contests</th>
+                    <th>Streak</th>
+                    <th>LC / CC / CF</th>
+                    <th>GitHub</th>
+                    <th>Handles</th>
+                    <th>Details</th>
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map((s, idx) => {
                     const num = (page - 1) * PAGE_SIZE + idx + 1;
                     return (
-                      <tr key={s.userId}>
+                      <tr key={s.userId} className="sb-row-clickable" onClick={() => openStudent(s.userId)}>
                         <td>{num}</td>
                         <td><strong>{s.rollNumber || '—'}</strong></td>
                         <td>{s.fullName}</td>
                         <td>{s.branch || '—'}{s.section ? ` / ${s.section}` : ''}</td>
-                        <td>{s.year || '—'}</td>
+                        <td><strong>{s.connectedCount > 0 || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong></td>
+                        <td>{s.connectedCount > 0 ? fmtNum(s.totalProblemsSolved) : '—'}</td>
+                        <td>{s.connectedCount > 0 ? fmtNum(s.totalContestsAttended) : '—'}</td>
+                        <td>{s.connectedCount > 0 ? `${fmtNum(s.consistencyStreak)}d` : '—'}</td>
+                        <td className="sb-nowrap">
+                          {s.connectedCount > 0
+                            ? `${s.leetcodeRating || '—'} / ${s.codechefRating || '—'} / ${s.codeforcesRating || '—'}`
+                            : 'No linked data'}
+                        </td>
+                        <td>{s.connectedCount > 0 ? fmtNum(s.githubContributions) : '—'}</td>
                         <td>
                           <span className={`sb-status ${s.connectedCount > 0 ? 'sb-status-synced' : 'sb-status-unranked'}`}>
-                            {s.connectedCount > 0 ? `${s.connectedCount} linked` : 'None'}
+                            {s.connectedCount > 0 ? `${s.connectedCount} linked` : 'Unranked'}
                           </span>
                         </td>
-                        <td><strong>{s.connectedCount > 0 || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong></td>
                         <td>
-                          {s.rollNumber ? (
-                            <button type="button" className="sb-link-pill" onClick={() => resetSingleStudent(s.rollNumber)}>
-                              Reset password
-                            </button>
-                          ) : '—'}
+                          <button
+                            type="button"
+                            className="sb-link-pill"
+                            onClick={e => {
+                              e.stopPropagation();
+                              openStudent(s.userId);
+                            }}
+                          >
+                            View Stats →
+                          </button>
                         </td>
                       </tr>
                     );
@@ -178,6 +223,16 @@ export default function AdminStudentsPage() {
           </>
         )}
       </section>
+
+      {(selectedStudent || detailLoading || detailError) && (
+        <StudentDetailDrawer
+          student={selectedStudent}
+          loading={detailLoading}
+          error={detailError}
+          onClose={closeDrawer}
+          onResetPassword={resetSingleStudent}
+        />
+      )}
     </main>
   );
 }
