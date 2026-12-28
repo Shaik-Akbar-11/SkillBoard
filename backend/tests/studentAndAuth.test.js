@@ -202,6 +202,7 @@ function buildTestApp() {
     jwtService,
     UserModel,
     RefreshTokenModel,
+    allowPublicRegistration: true,
     dbHealthFn: () => 'UP',
   });
   return { app, authService };
@@ -218,6 +219,19 @@ test('CSRF guard rejects mutations without X-SkillBoard-Request header', async (
   const { app } = buildTestApp();
   const res = await request(app).post('/api/v1/auth/register').send({});
   assert.equal(res.status, 403);
+});
+
+test('public registration is disabled by default', async () => {
+  const { UserModel, RefreshTokenModel } = createInMemoryStore();
+  const jwtService = createJwtService('a-very-strong-test-jwt-secret-key-at-least-32-chars');
+  const authService = createAuthService({ UserModel, RefreshTokenModel, jwtService });
+  const app = createApp({ authService, jwtService, UserModel, RefreshTokenModel, dbHealthFn: () => 'UP' });
+  const res = await request(app)
+    .post('/api/v1/auth/register')
+    .set('X-SkillBoard-Request', '1')
+    .send({ fullName: 'Outsider', email: 'outsider@example.com', password: 'StrongPassword#123' });
+  assert.equal(res.status, 403);
+  assert.match(res.body.message, /disabled/i);
 });
 
 test('full JWT auth, role guard, and 4-tab student module workflow', async () => {
@@ -381,7 +395,15 @@ test('leaderboard ranks ties fairly (1, 1, 3) and marks unlinked students unrank
     },
   };
   const studentService = createStudentService({ ProfileModel, fetcher });
-  const app = createApp({ authService, studentService, jwtService, UserModel, RefreshTokenModel, dbHealthFn: () => 'UP' });
+  const app = createApp({
+    authService,
+    studentService,
+    jwtService,
+    UserModel,
+    RefreshTokenModel,
+    allowPublicRegistration: true,
+    dbHealthFn: () => 'UP',
+  });
 
   async function signupAndLogin(fullName, email) {
     await request(app).post('/api/v1/auth/register').set('X-SkillBoard-Request', '1').send({ fullName, email, password: 'StrongPassword#123' });

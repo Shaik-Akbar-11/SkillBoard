@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { roleHome } from '../auth.validation.js';
 import { SessionGate } from '../../../routes/ProtectedRoute.jsx';
@@ -12,7 +12,6 @@ const ROLE_TABS = [
     inputType: 'text',
     placeholder: 'e.g. Y24CM001 or 24B11IT094',
     hint: 'Sign in with your RVR & JC Roll Number and password.',
-    showRegister: true,
   },
   {
     key: 'HOD',
@@ -21,7 +20,6 @@ const ROLE_TABS = [
     inputType: 'email',
     placeholder: 'e.g. csm.hod@rvrjc.edu',
     hint: 'Sign in with the department HOD email created by Admin.',
-    showRegister: false,
   },
   {
     key: 'ADMIN',
@@ -30,7 +28,6 @@ const ROLE_TABS = [
     inputType: 'email',
     placeholder: 'e.g. admin@rvrjc.edu',
     hint: 'Sign in with the college Administrator email and password.',
-    showRegister: false,
   },
 ];
 
@@ -140,11 +137,9 @@ export default function Login() {
               </button>
             </form>
 
-            {active.showRegister && (
-              <p className="mt-6 border-t pt-5 text-sm text-slate-600">
-                New student? <Link to="/register" className="font-semibold text-blue-700">Create an account</Link>
-              </p>
-            )}
+            <p className="mt-6 border-t pt-5 text-sm text-slate-600">
+              Accounts are issued by your college administrator. Contact your HOD or Admin if you need access or a password reset.
+            </p>
           </section>
         </main>
       )}

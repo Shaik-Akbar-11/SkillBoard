@@ -19,6 +19,7 @@ export function createApp({
   frontendOrigins = ['http://localhost:5173'],
   cookieSecure = false,
   cookieSameSite = cookieSecure ? 'none' : 'lax',
+  allowPublicRegistration = false,
   dbHealthFn = getPostgresHealth,
 }) {
   const app = express();
@@ -53,7 +54,10 @@ export function createApp({
   // Require X-SkillBoard-Request: 1 for all mutating API requests
   app.use('/api/v1', requestGuard);
 
-  app.use('/api/v1/auth', createAuthRouter({ authService, authMiddleware, rateLimiter, cookieSecure, cookieSameSite }));
+  app.use(
+    '/api/v1/auth',
+    createAuthRouter({ authService, authMiddleware, rateLimiter, cookieSecure, cookieSameSite, allowPublicRegistration })
+  );
   app.use('/api/v1/student', createStudentRouter({ studentService, authMiddleware }));
   app.use('/api/v1/hod', createHodRouter({ authMiddleware, ProfileModel }));
   app.use('/api/v1/admin', createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel }));

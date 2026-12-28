@@ -6,7 +6,6 @@ import { useAuth } from './hooks/useAuth.js';
 import ProtectedRoute, { SessionGate } from './routes/ProtectedRoute.jsx';
 import { roleHome } from './features/auth/auth.validation.js';
 import Login from './features/auth/pages/Login.jsx';
-import Register from './features/auth/pages/Register.jsx';
 import AccountSettings from './features/auth/pages/AccountSettings.jsx';
 import Dashboard from './features/student/pages/Dashboard.jsx';
 import StudentProfilePage from './features/student/pages/StudentProfilePage.jsx';
@@ -56,7 +55,7 @@ function Shell() {
   const isAdminShell = user?.role === 'ADMIN' && path.startsWith('/admin');
 
   return (
-    <div className={'site ' + (path === '/login' || path === '/register' ? 'access' : 'workspace')}>
+    <div className={'site ' + (path === '/login' ? 'access' : 'workspace')}>
       {isStudentShell ? (
         <StudentHeader />
       ) : isHodShell ? (
@@ -83,7 +82,7 @@ function Shell() {
       <Routes>
         <Route path="/" element={<SessionGate><Navigate to={user ? roleHome(user.role) : '/login'} replace /></SessionGate>} />
         <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/register" element={<Navigate to="/login" replace />} />
         <Route path="/status" element={<SystemStatus />} />
 
         <Route element={<ProtectedRoute role="STUDENT" />}>

@@ -23,7 +23,14 @@ function clearRefreshCookie(res, cookieSecure, cookieSameSite) {
   });
 }
 
-export function createAuthRouter({ authService, authMiddleware, rateLimiter, cookieSecure = false, cookieSameSite = cookieSecure ? 'none' : 'lax' }) {
+export function createAuthRouter({
+  authService,
+  authMiddleware,
+  rateLimiter,
+  cookieSecure = false,
+  cookieSameSite = cookieSecure ? 'none' : 'lax',
+  allowPublicRegistration = false,
+}) {
   const router = Router();
   const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -31,8 +38,13 @@ export function createAuthRouter({ authService, authMiddleware, rateLimiter, coo
     '/register',
     rateLimiter.middleware('register', 5),
     asyncHandler(async (req, res) => {
+      if (!allowPublicRegistration) {
+        return res.status(403).json({
+          message: 'Public account creation is disabled. Accounts are issued by your college administrator.',
+        });
+      }
       const user = await authService.registerStudent(req.body);
-      res.set('Cache-Control', 'no-store').status(201).json(user);
+      return res.set('Cache-Control', 'no-store').status(201).json(user);
     })
   );
 
