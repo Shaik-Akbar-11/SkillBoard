@@ -452,19 +452,27 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
       const res = await fetchImpl(`https://www.codechef.com/users/${enc}`, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SkillBoard/1.0',
-          Accept: 'text/html,application/xhtml+xml',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
         },
         signal: AbortSignal.timeout(10_000),
       });
-      if (res.status === 404) {
-        return { stats: createErrorStats('codechef', handle, 'CodeChef user not found.'), contests: [] };
+      if (res.status === 404 || (res.url && !res.url.toLowerCase().includes('/users/'))) {
+        return { stats: createErrorStats('codechef', handle, `CodeChef user "${handle}" not found. Check your exact username.`), contests: [] };
       }
       if (!res.ok) {
         return { stats: createErrorStats('codechef', handle, `CodeChef returned HTTP ${res.status}`), contests: [] };
       }
       const html = await res.text();
       if (!html.includes('rating-number') && !html.includes('user-details-container')) {
-        return { stats: createErrorStats('codechef', handle, 'Could not parse CodeChef profile page.'), contests: [] };
+        return {
+          stats: createErrorStats(
+            'codechef',
+            handle,
+            'Could not read CodeChef profile page right now (verify your username or try syncing again).'
+          ),
+          contests: [],
+        };
       }
 
       const currentRating = extractInt(/class="rating-number"[^>]*>\s*(\d+)/, html);

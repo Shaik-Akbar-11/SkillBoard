@@ -553,24 +553,28 @@
   color: #061b3d;
 }
 
-/* Active Platforms Cards (roomy left-accent design) */
+/* Active Platforms Cards (4-per-row left-accent design) */
 .sb-active-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-  gap: 22px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.sb-drawer-panel .sb-active-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 .sb-active-card {
   background: #ffffff;
   border: 2px solid transparent;
-  border-left: 6px solid #126597;
-  border-radius: 22px;
-  padding: 26px 28px;
+  border-left: 5px solid #126597;
+  border-radius: 20px;
+  padding: 20px 20px;
   text-align: left;
-  box-shadow: 0 10px 30px rgba(6, 27, 61, 0.07);
+  box-shadow: 0 8px 24px rgba(6, 27, 61, 0.065);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  min-height: 250px;
+  gap: 12px;
+  min-height: 222px;
   transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
 }
 .sb-active-card.unlinked {
@@ -592,24 +596,24 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
 }
 .sb-active-head h3 {
-  font-size: 22px;
+  font-size: 18.5px;
   font-weight: 800;
   color: #061b3d;
   line-height: 1.2;
 }
 .sb-active-head p {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: #5b728a;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 .sb-active-logo {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
   background: #f4f8fd;
   border: 1px solid #e3eef8;
   display: grid;
@@ -619,22 +623,22 @@
 .sb-active-metric {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .sb-active-metric strong {
-  font-size: 44px;
+  font-size: 36px;
   font-weight: 800;
   letter-spacing: -0.03em;
   color: #061b3d;
   line-height: 1;
 }
 .sb-active-card.unlinked .sb-active-metric strong {
-  font-size: 26px;
+  font-size: 22px;
   color: #6b849c;
 }
 .sb-active-metric span {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   color: #526d88;
 }
@@ -659,15 +663,15 @@
 .sb-active-kv-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 26px;
-  row-gap: 10px;
+  column-gap: 14px;
+  row-gap: 7px;
 }
 .sb-active-kv {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 14px;
+  gap: 6px;
+  font-size: 12.5px;
 }
 .sb-active-kv span {
   color: #5b728a;
@@ -1799,6 +1803,13 @@
   .sb-empty-cta-actions { width: 100%; }
   .sb-drawer-panel { width: 100vw; padding: 14px; }
   .sb-contact-card .sb-hero-actions { width: 100%; }
+}
+@media (max-width: 1240px) {
+  .sb-active-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .sb-active-grid,
+  .sb-drawer-panel .sb-active-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
   .sb-identity-dl { grid-template-columns: 1fr; }

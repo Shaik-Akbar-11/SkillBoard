@@ -38,6 +38,7 @@ export default function PlatformsPage() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [handleInput, setHandleInput] = useState('');
+  const [editingHandle, setEditingHandle] = useState(false);
   const [savingHandle, setSavingHandle] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -61,6 +62,7 @@ export default function PlatformsPage() {
     setSelected(null);
     setContestPage(1);
     setHandleInput('');
+    setEditingHandle(false);
     setParams({});
   }
 
@@ -81,6 +83,7 @@ export default function PlatformsPage() {
     setSelected(key);
     setContestPage(1);
     setHandleInput(profile?.[key + 'Handle'] || '');
+    setEditingHandle(false);
     setParams({ platform: key });
   }
 
@@ -106,6 +109,7 @@ export default function PlatformsPage() {
       };
       const updated = await api.updateProfile(payload);
       setProfile(updated.profile);
+      setEditingHandle(false);
       if (activeMeta.mode === 'link') {
         setNotice(`${activeMeta.name} profile (@${cleanHandle}) linked.`);
       } else {
@@ -120,6 +124,32 @@ export default function PlatformsPage() {
       }
     } catch (err) {
       setError(err.message || `Could not connect ${activeMeta.name}.`);
+    } finally {
+      setSavingHandle(false);
+    }
+  }
+
+  async function removePlatform() {
+    if (!activeMeta || !profile) return;
+    setError('');
+    setNotice('');
+    setSavingHandle(true);
+    try {
+      const payload = {
+        rollNumber: profile.rollNumber || '',
+        branch: profile.branch || '',
+        section: profile.section || '',
+        year: profile.year || null,
+        ...Object.fromEntries(PLATFORMS.map(p => [`${p.key}Handle`, profile[`${p.key}Handle`] || ''])),
+        [`${activeMeta.key}Handle`]: '',
+      };
+      const updated = await api.updateProfile(payload);
+      setProfile(updated.profile);
+      setHandleInput('');
+      setEditingHandle(false);
+      setNotice(`${activeMeta.name} disconnected.`);
+    } catch (err) {
+      setError(err.message || `Could not disconnect ${activeMeta.name}.`);
     } finally {
       setSavingHandle(false);
     }
@@ -253,6 +283,18 @@ export default function PlatformsPage() {
                           @{activeHandle} ↗
                         </a>
                         <span> · Last synced {fmtDateTime(activeStats.lastSyncedAt)}</span>
+                        {' '}
+                        <button
+                          type="button"
+                          className="sb-link-pill"
+                          style={{ marginLeft: 6 }}
+                          onClick={() => {
+                            setHandleInput(activeHandle);
+                            setEditingHandle(v => !v);
+                          }}
+                        >
+                          {editingHandle ? 'Close Edit' : 'Edit Username'}
+                        </button>
                       </>
                     ) : (
                       'This platform is not connected yet.'
@@ -264,6 +306,33 @@ export default function PlatformsPage() {
             </div>
 
             <div className="sb-drawer-body">
+              {activeHandle && editingHandle && (
+                <form className="sb-contact-card" onSubmit={connectPlatform} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+                  <div className="spread">
+                    <span className="sb-eyebrow">Edit {activeMeta.name} Username</span>
+                    <button type="button" className="sb-link-pill" onClick={() => setEditingHandle(false)}>Cancel</button>
+                  </div>
+                  <div className="sb-handle-input-row" style={{ flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      className="input"
+                      autoFocus
+                      required
+                      style={{ flex: '1 1 220px' }}
+                      placeholder={activeMeta.placeholder || `your ${activeMeta.key} username`}
+                      value={handleInput}
+                      onChange={e => setHandleInput(e.target.value)}
+                    />
+                    <button type="submit" className="primary" disabled={savingHandle || !handleInput.trim()}>
+                      {savingHandle ? 'Saving…' : (activeMeta.mode === 'link' ? 'Save' : 'Save & Sync')}
+                    </button>
+                    <button type="button" className="secondary" disabled={savingHandle} onClick={removePlatform}>
+                      Remove
+                    </button>
+                  </div>
+                </form>
+              )}
+
               <section className="sb-card" style={{ borderTop: `5px solid ${activeMeta.color}` }}>
 
           {activeStats.status === 'ERROR' && activeStats.errorMessage && (
