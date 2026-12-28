@@ -6,7 +6,6 @@ import { initialsOf } from '../studentConstants.js';
 
 const STUDENT_TABS = [
   { to: '/student', label: 'Dashboard', end: true, icon: 'home' },
-  { to: '/student/profile', label: 'Profile', icon: 'user' },
   { to: '/student/platforms', label: 'Platforms', icon: 'grid' },
   { to: '/student/handles', label: 'Handles', icon: 'link' },
   { to: '/student/leaderboard', label: 'Leaderboard', icon: 'trophy' },
@@ -19,8 +18,6 @@ function TabIcon({ name }) {
   switch (name) {
     case 'home':
       return <svg {...props}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /></svg>;
-    case 'user':
-      return <svg {...props}><circle cx="12" cy="8" r="4" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>;
     case 'link':
       return <svg {...props}><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93" /><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07" /></svg>;
     case 'grid':
