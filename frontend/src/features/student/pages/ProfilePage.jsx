@@ -84,14 +84,19 @@ export default function ProfilePage() {
   ];
   const maxBreakdown = Math.max(1, ...breakdownEntries.map(([, v]) => v));
 
+  const fullName = profile?.fullName || 'Student';
+  const nameLen = fullName.length;
+  const heroNameClass =
+    nameLen > 36 ? 'sb-hero-name-xs' : nameLen > 26 ? 'sb-hero-name-sm' : nameLen > 18 ? 'sb-hero-name-md' : '';
+
   return (
     <main className="sb-page">
-      <section className="sb-hero-card">
+      <section className="sb-hero-card sb-hero-stacked">
         <div className="sb-hero-identity">
-          <div className="sb-hero-avatar">{initialsOf(profile?.fullName)}</div>
-          <div>
+          <div className="sb-hero-avatar">{initialsOf(fullName)}</div>
+          <div className="sb-hero-copy">
             <span className="sb-eyebrow">RVR &amp; JC · Student Dashboard</span>
-            <h1>{profile?.fullName || 'Student'}</h1>
+            <h1 className={heroNameClass} title={fullName}>{fullName}</h1>
             <p className="sb-hero-sub">
               <span>{profile?.rollNumber || 'Add Roll Number'}</span>
               <span>·</span>
@@ -102,7 +107,7 @@ export default function ProfilePage() {
             </small>
           </div>
         </div>
-        <div className="sb-hero-actions">
+        <div className="sb-hero-actions sb-hero-actions-bar">
           <Link className="secondary" to="/student/profile">My Profile</Link>
           <Link className="secondary" to="/student/handles">
             {connectedCount === 0 ? '+ Connect Handles' : `Manage Handles (${connectedCount}/${PLATFORMS.length})`}
