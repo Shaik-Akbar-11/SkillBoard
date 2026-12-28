@@ -68,15 +68,15 @@ export default function Login() {
       {status === 'authenticated' ? (
         <Navigate to={roleHome(user.role)} replace />
       ) : (
-        <main className="mx-auto max-w-lg px-6 py-10">
-          <section className="mx-auto w-full max-w-md rounded-2xl border bg-white p-7 shadow-sm sm:p-10">
+        <main className="mx-auto w-full max-w-lg px-5 py-3">
+          <section className="mx-auto w-full max-w-md rounded-2xl border bg-white p-6 shadow-sm sm:p-7">
             <p className="text-xs font-extrabold uppercase tracking-widest text-sky-800">
               RVR &amp; JC College of Engineering
             </p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight">Sign in</h1>
 
             <div
-              className="mt-5 grid grid-cols-3 gap-1.5 rounded-full bg-sky-50 p-1.5"
+              className="mt-4 grid grid-cols-3 gap-1.5 rounded-full bg-sky-50 p-1"
               role="tablist"
               aria-label="Select sign-in role"
             >
@@ -90,7 +90,7 @@ export default function Login() {
                     aria-selected={selected}
                     aria-pressed={selected}
                     onClick={() => selectRole(tab.key)}
-                    className={`rounded-full px-3 py-2 text-sm font-bold transition ${
+                    className={`rounded-full px-3 py-1.5 text-sm font-bold transition ${
                       selected
                         ? 'bg-[#061b3d] text-white shadow-sm'
                         : 'text-[#16304d] hover:bg-sky-100'
@@ -102,9 +102,9 @@ export default function Login() {
               })}
             </div>
 
-            <p className="mt-4 text-sm text-slate-600">{active.hint}</p>
+            <p className="mt-3 text-sm text-slate-600">{active.hint}</p>
 
-            <form className="mt-5 space-y-5" onSubmit={submit}>
+            <form className="mt-4 space-y-3.5" onSubmit={submit}>
               <label className="field">
                 {active.fieldLabel}
                 <input
@@ -114,7 +114,7 @@ export default function Login() {
                   maxLength={254}
                   value={identifier}
                   onChange={e => setIdentifier(e.target.value)}
-                  className="input"
+                  className="input !py-2.5"
                   placeholder={active.placeholder}
                 />
               </label>
@@ -127,17 +127,17 @@ export default function Login() {
                   maxLength={72}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="input"
+                  className="input !py-2.5"
                   placeholder="Enter your password"
                 />
               </label>
               {error && <p className="error" role="alert">{error}</p>}
-              <button className="primary w-full" disabled={busy}>
+              <button className="primary w-full !py-2.5" disabled={busy}>
                 {busy ? 'Signing in…' : `Sign in as ${active.label}`}
               </button>
             </form>
 
-            <p className="mt-6 border-t pt-5 text-sm text-slate-600">
+            <p className="mt-4 border-t pt-3.5 text-xs leading-relaxed text-slate-600">
               Accounts are issued by your college administrator. Contact your HOD or Admin if you need access or a password reset.
             </p>
           </section>
