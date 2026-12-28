@@ -40,6 +40,12 @@ export function AuthProvider({ children }) {
   const login = useCallback(async body => {
     generation.current++;
     const result = await authApi.login(body);
+    const expectedRole = String(body?.role || '').trim().toUpperCase();
+    if (expectedRole && result?.user?.role && result.user.role !== expectedRole) {
+      await authApi.logout(result.accessToken).catch(() => {});
+      const label = { STUDENT: 'Student', HOD: 'HOD', ADMIN: 'Admin' }[result.user.role] || result.user.role;
+      throw new ApiError(`Use the ${label} tab to sign in with this account.`, 403);
+    }
     return accept(result);
   }, [accept]);
   const logout = useCallback(async () => {

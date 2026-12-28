@@ -283,7 +283,7 @@ export default function PlatformsPage() {
                   className="input"
                   autoFocus
                   required
-                  placeholder={`e.g. your_${activeMeta.key}_username`}
+                  placeholder={activeMeta.placeholder || `your ${activeMeta.key} username`}
                   value={handleInput}
                   onChange={e => setHandleInput(e.target.value)}
                 />

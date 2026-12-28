@@ -6,19 +6,19 @@ export const PLATFORMS = [
   {
     key: 'leetcode', name: 'LeetCode', short: 'LC', color: '#f59e0b', mode: 'sync', category: 'DSA & Contests',
     description: 'Problems solved (Easy/Med/Hard), contest ratings & streaks.',
-    placeholder: 'e.g. Shaik_Akbar_Basha',
+    placeholder: 'your leetcode username',
     urlPrefix: 'https://leetcode.com/u/', signupUrl: 'https://leetcode.com',
   },
   {
     key: 'codechef', name: 'CodeChef', short: 'CC', color: '#ea580c', mode: 'sync', category: 'Competitive',
     description: 'Problems solved, star tier, ratings & Starters contests.',
-    placeholder: 'e.g. skakbarbasha',
+    placeholder: 'your codechef username',
     urlPrefix: 'https://www.codechef.com/users/', signupUrl: 'https://www.codechef.com',
   },
   {
     key: 'codeforces', name: 'Codeforces', short: 'CF', color: '#1d72b8', mode: 'sync', category: 'Competitive',
     description: 'Round history, rating, rank tier & accepted submissions.',
-    placeholder: 'e.g. Akbar_Basha_11',
+    placeholder: 'your codeforces username',
     urlPrefix: 'https://codeforces.com/profile/', signupUrl: 'https://codeforces.com',
   },
   {
@@ -36,7 +36,7 @@ export const PLATFORMS = [
   {
     key: 'github', name: 'GitHub', short: 'GH', color: '#181717', mode: 'sync', category: 'Projects & OSS',
     description: 'Full-year contributions, repos, stars, followers & streaks.',
-    placeholder: 'e.g. Shaik-Akbar-11',
+    placeholder: 'your github username',
     urlPrefix: 'https://github.com/', signupUrl: 'https://github.com',
   },
   {
