@@ -16,8 +16,16 @@ import LeaderboardPage from './features/student/pages/LeaderboardPage.jsx';
 import ContestsPage from './features/student/pages/ContestsPage.jsx';
 import HeadToHeadPage from './features/student/pages/HeadToHeadPage.jsx';
 import StudentHeader from './features/student/components/StudentHeader.jsx';
+import HodHeader from './features/hod/components/HodHeader.jsx';
 import HODDashboard from './features/hod/pages/HODDashboard.jsx';
+import HodStudentsPage from './features/hod/pages/HodStudentsPage.jsx';
+import HodReportsPage from './features/hod/pages/HodReportsPage.jsx';
+import AdminHeader from './features/admin/components/AdminHeader.jsx';
 import AdminDashboard from './features/admin/pages/AdminDashboard.jsx';
+import AdminStudentsPage from './features/admin/pages/AdminStudentsPage.jsx';
+import AdminImportPage from './features/admin/pages/AdminImportPage.jsx';
+import AdminHodsPage from './features/admin/pages/AdminHodsPage.jsx';
+import AdminPasswordsPage from './features/admin/pages/AdminPasswordsPage.jsx';
 import SystemStatus from './pages/SystemStatus.jsx';
 
 function Shell() {
@@ -43,11 +51,17 @@ function Shell() {
   if (path === '/' && !user) return <SessionGate><Home /></SessionGate>;
 
   const isStudentShell = user?.role === 'STUDENT' && path.startsWith('/student');
+  const isHodShell = user?.role === 'HOD' && path.startsWith('/hod');
+  const isAdminShell = user?.role === 'ADMIN' && path.startsWith('/admin');
 
   return (
     <div className={'site ' + (path === '/login' || path === '/register' ? 'access' : 'workspace')}>
       {isStudentShell ? (
         <StudentHeader />
+      ) : isHodShell ? (
+        <HodHeader />
+      ) : isAdminShell ? (
+        <AdminHeader />
       ) : (
         <header className="flex min-h-[73px] flex-wrap items-center justify-between gap-4 border-b bg-white px-6 py-4 md:px-12">
           <Brand />
@@ -82,12 +96,21 @@ function Shell() {
           <Route path="/student/settings" element={<AccountSettings />} />
         </Route>
 
-        {[['HOD', 'hod', <HODDashboard />], ['ADMIN', 'admin', <AdminDashboard />]].map(([role, p, component]) => (
-          <Route key={role} element={<ProtectedRoute role={role} />}>
-            <Route path={'/' + p} element={component} />
-            <Route path={'/' + p + '/settings'} element={<AccountSettings />} />
-          </Route>
-        ))}
+        <Route element={<ProtectedRoute role="HOD" />}>
+          <Route path="/hod" element={<HODDashboard />} />
+          <Route path="/hod/students" element={<HodStudentsPage />} />
+          <Route path="/hod/reports" element={<HodReportsPage />} />
+          <Route path="/hod/settings" element={<AccountSettings />} />
+        </Route>
+
+        <Route element={<ProtectedRoute role="ADMIN" />}>
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/students" element={<AdminStudentsPage />} />
+          <Route path="/admin/import" element={<AdminImportPage />} />
+          <Route path="/admin/hods" element={<AdminHodsPage />} />
+          <Route path="/admin/passwords" element={<AdminPasswordsPage />} />
+          <Route path="/admin/settings" element={<AccountSettings />} />
+        </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

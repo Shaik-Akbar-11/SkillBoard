@@ -85,11 +85,11 @@ export function createAdminStudentService({ UserModel, ProfileModel, RefreshToke
 
   function validatePassword(password) {
     if (typeof password !== 'string') {
-      throw new AppError(400, 'Password must have at least 12 characters and at most 72 UTF-8 bytes.');
+      throw new AppError(400, 'Password must have at least 8 characters and at most 72 UTF-8 bytes.');
     }
     const bytes = Buffer.byteLength(password, 'utf8');
-    if (password.length < 12 || bytes > 72 || !password.trim()) {
-      throw new AppError(400, 'Password must have at least 12 characters and at most 72 UTF-8 bytes.');
+    if (password.length < 8 || bytes > 72 || !password.trim()) {
+      throw new AppError(400, 'Password must have at least 8 characters and at most 72 UTF-8 bytes.');
     }
   }
 

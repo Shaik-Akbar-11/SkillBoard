@@ -1,41 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
-import RoleDashboard from '../../../components/common/RoleDashboard.jsx';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
+import { fmtNum, initialsOf } from '../../student/studentConstants.js';
+import '../../student/pages/student.css';
 
 export default function HODDashboard() {
-  const { authorized, authorizedFetch } = useAuth();
-  const [branch, setBranch] = useState('');
+  const { user, authorized, authorizedFetch } = useAuth();
+  const [branch, setBranch] = useState(user?.branch || '');
   const [summary, setSummary] = useState(null);
   const [sections, setSections] = useState([]);
-  const [students, setStudents] = useState([]);
-  const [section, setSection] = useState('');
-  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = useCallback(async (sec = '', q = '') => {
+  const load = useCallback(async () => {
     setError('');
     setLoading(true);
     try {
-      const qs = new URLSearchParams();
-      if (sec) qs.set('section', sec);
-      if (q.trim()) qs.set('q', q.trim());
-      const res = await authorized('/hod/students' + (qs.toString() ? '?' + qs.toString() : ''));
+      const res = await authorized('/hod/students');
       setBranch(res.branch);
       setSummary(res.summary);
       setSections(res.sections || []);
-      setStudents(res.students || []);
     } catch (err) {
-      setError(err.message || 'Could not load department students.');
+      setError(err.message || 'Could not load department overview.');
     } finally {
       setLoading(false);
     }
   }, [authorized]);
 
-  useEffect(() => {
-    const t = setTimeout(() => load(section, search), 180);
-    return () => clearTimeout(t);
-  }, [section, search, load]);
+  useEffect(() => { load(); }, [load]);
 
   async function exportCsv() {
     setError('');
@@ -55,130 +47,103 @@ export default function HODDashboard() {
   }
 
   return (
-    <RoleDashboard role="HOD">
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+    <main className="sb-page">
+      <section className="sb-hero-card">
+        <div className="sb-hero-identity">
+          <div className="sb-hero-avatar">{initialsOf(user?.fullName || 'HOD')}</div>
           <div>
-            <p className="eyebrow">RVR &amp; JC · Department View</p>
-            <h2 className="text-2xl font-bold">
-              {branch ? `${branch} Department Students` : 'Department Students'}
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Showing only students assigned to your department ({branch || 'unassigned'}).
+            <span className="sb-eyebrow">RVR &amp; JC · {branch || 'Department'} HOD</span>
+            <h1>{user?.fullName || 'Department Head'}</h1>
+            <p className="sb-hero-sub">
+              <span>{user?.email}</span>
+              <span>·</span>
+              <span>{branch ? `${branch} Department` : 'Branch unassigned'}</span>
             </p>
+            <small className="sb-muted">
+              Scoped strictly to students assigned to your department.
+            </small>
           </div>
-          <button type="button" className="primary" onClick={exportCsv} disabled={!branch || !students.length}>
+        </div>
+        <div className="sb-hero-actions">
+          <Link className="secondary" to="/hod/students">View All Students</Link>
+          <button type="button" className="primary" onClick={exportCsv} disabled={!branch || !summary?.totalStudents}>
             ↓ Export {branch || 'Branch'} CSV
           </button>
         </div>
-
-        {error && <p role="alert" className="error">{error}</p>}
-
-        {summary && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-xl bg-[#061b3d] p-4 text-white">
-              <div className="text-xs text-sky-200">Total Students</div>
-              <div className="text-2xl font-extrabold">{summary.totalStudents}</div>
-            </div>
-            <div className="rounded-xl bg-sky-50 p-4">
-              <div className="text-xs text-slate-600">Connected</div>
-              <div className="text-2xl font-extrabold text-emerald-700">{summary.connectedStudents}</div>
-            </div>
-            <div className="rounded-xl bg-sky-50 p-4">
-              <div className="text-xs text-slate-600">Not Connected</div>
-              <div className="text-2xl font-extrabold text-amber-700">{summary.unconnectedStudents}</div>
-            </div>
-            <div className="rounded-xl bg-sky-50 p-4">
-              <div className="text-xs text-slate-600">Total Solved</div>
-              <div className="text-2xl font-extrabold text-[#061b3d]">{summary.totalProblemsSolved.toLocaleString('en-IN')}</div>
-            </div>
-            <div className="rounded-xl bg-sky-50 p-4">
-              <div className="text-xs text-slate-600">Contests Written</div>
-              <div className="text-2xl font-extrabold text-[#061b3d]">{summary.totalContestsAttended.toLocaleString('en-IN')}</div>
-            </div>
-            <div className="rounded-xl bg-sky-50 p-4">
-              <div className="text-xs text-slate-600">Top Score</div>
-              <div className="text-2xl font-extrabold text-[#061b3d]">{summary.topSkillScore.toLocaleString('en-IN')}</div>
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={`rounded-full px-4 py-1.5 text-sm font-bold ${section === '' ? 'bg-[#061b3d] text-white' : 'bg-sky-50 text-[#061b3d]'}`}
-              onClick={() => setSection('')}
-            >
-              All Sections ({summary?.totalStudents ?? 0})
-            </button>
-            {sections.map(sec => (
-              <button
-                key={sec}
-                type="button"
-                className={`rounded-full px-4 py-1.5 text-sm font-bold ${section === sec ? 'bg-[#061b3d] text-white' : 'bg-sky-50 text-[#061b3d]'}`}
-                onClick={() => setSection(sec)}
-              >
-                Sec {sec} ({summary?.sectionCounts?.[sec] ?? 0})
-              </button>
-            ))}
-          </div>
-          <input
-            className="input max-w-xs"
-            type="search"
-            placeholder="Search roll no or name…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead>
-              <tr className="bg-[#061b3d] text-white">
-                <th className="px-3 py-2.5">#</th>
-                <th className="px-3 py-2.5">Roll No</th>
-                <th className="px-3 py-2.5">Student Name</th>
-                <th className="px-3 py-2.5">Sec</th>
-                <th className="px-3 py-2.5">Score</th>
-                <th className="px-3 py-2.5">Solved</th>
-                <th className="px-3 py-2.5">Contests</th>
-                <th className="px-3 py-2.5">Streak</th>
-                <th className="px-3 py-2.5">LC / CC / CF</th>
-                <th className="px-3 py-2.5">GitHub</th>
-                <th className="px-3 py-2.5">Handles</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr><td colSpan={11} className="px-3 py-6 text-center text-slate-500">Loading {branch} students…</td></tr>
-              ) : students.length === 0 ? (
-                <tr><td colSpan={11} className="px-3 py-6 text-center text-slate-500">No students found.</td></tr>
-              ) : (
-                students.map((s, idx) => (
-                  <tr key={s.userId} className="border-b border-slate-100 hover:bg-sky-50">
-                    <td className="px-3 py-2 font-semibold">{idx + 1}</td>
-                    <td className="px-3 py-2 font-bold text-[#061b3d]">{s.rollNumber || '—'}</td>
-                    <td className="px-3 py-2">{s.fullName}</td>
-                    <td className="px-3 py-2">{s.section || '—'}</td>
-                    <td className="px-3 py-2 font-bold">{s.skillScore}</td>
-                    <td className="px-3 py-2">{s.totalProblemsSolved}</td>
-                    <td className="px-3 py-2">{s.totalContestsAttended}</td>
-                    <td className="px-3 py-2">{s.consistencyStreak}d</td>
-                    <td className="px-3 py-2">{s.leetcodeRating || '—'} / {s.codechefRating || '—'} / {s.codeforcesRating || '—'}</td>
-                    <td className="px-3 py-2">{s.githubContributions}</td>
-                    <td className="px-3 py-2">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${s.connectedCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
-                        {s.connectedCount} linked
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
       </section>
-    </RoleDashboard>
+
+      {error && <p role="alert" className="error sb-banner">{error}</p>}
+
+      <div className="sb-kpi-grid">
+        <article className="sb-kpi sb-kpi-dark">
+          <span>Total Students</span>
+          <strong>{loading ? '—' : fmtNum(summary?.totalStudents ?? 0)}</strong>
+          <small>{branch || 'Department'} roster</small>
+        </article>
+        <article className="sb-kpi">
+          <span>Connected Coders</span>
+          <strong>{loading ? '—' : fmtNum(summary?.connectedStudents ?? 0)}</strong>
+          <small>1+ coding profile linked</small>
+        </article>
+        <article className="sb-kpi">
+          <span>Not Connected</span>
+          <strong>{loading ? '—' : fmtNum(summary?.unconnectedStudents ?? 0)}</strong>
+          <small>Pending handles</small>
+        </article>
+        <article className="sb-kpi">
+          <span>Total Solved</span>
+          <strong>{loading ? '—' : fmtNum(summary?.totalProblemsSolved ?? 0)}</strong>
+          <small>Across coding platforms</small>
+        </article>
+        <article className="sb-kpi">
+          <span>Top Skill Score</span>
+          <strong>{loading ? '—' : fmtNum(summary?.topSkillScore ?? 0)}</strong>
+          <small>{fmtNum(summary?.totalContestsAttended ?? 0)} total contests</small>
+        </article>
+      </div>
+
+      <section className="sb-section-head">
+        <h2>{branch ? `${branch} Sections` : 'Sections'}</h2>
+        <span className="sb-muted">Click any section card to inspect its paginated student list</span>
+      </section>
+
+      {loading ? (
+        <div className="sb-card sb-loading">Loading department sections…</div>
+      ) : sections.length === 0 ? (
+        <div className="sb-card sb-empty-state">
+          <h3>No sections available yet</h3>
+          <p className="sb-muted">Ask the Admin to import students for the {branch || 'assigned'} branch.</p>
+        </div>
+      ) : (
+        <div className="sb-active-grid">
+          {sections.map(sec => {
+            const count = summary?.sectionCounts?.[sec] ?? 0;
+            return (
+              <Link
+                key={sec}
+                to={`/hod/students?section=${encodeURIComponent(sec)}`}
+                className="sb-active-card"
+                style={{ borderLeftColor: '#126597', textDecoration: 'none' }}
+              >
+                <div className="sb-active-head">
+                  <div>
+                    <h3>Section {sec}</h3>
+                    <p>{branch} Department</p>
+                  </div>
+                  <div className="sb-active-logo">
+                    <span className="sb-mono-logo" style={{ background: '#061b3d', color: '#a8d7f7' }}>{sec}</span>
+                  </div>
+                </div>
+                <div className="sb-active-metric">
+                  <strong>{fmtNum(count)}</strong>
+                  <span>Students</span>
+                </div>
+                <div className="sb-active-hint">Open Section {sec} Roster →</div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </main>
   );
 }
