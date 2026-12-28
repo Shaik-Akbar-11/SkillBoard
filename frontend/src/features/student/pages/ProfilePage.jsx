@@ -72,7 +72,14 @@ export default function ProfilePage() {
 
   if (loading) return <main className="sb-page"><div className="sb-card sb-loading">Loading your dashboard…</div></main>;
 
-  const connectedCount = PLATFORMS.filter(p => profile?.[p.key + 'Handle']).length;
+  const connectedPlatforms = PLATFORMS.filter(p => Boolean(profile?.[p.key + 'Handle']));
+  const connectedCount = connectedPlatforms.length;
+  const syncedCount = connectedPlatforms.filter(p => ['SYNCED', 'LINKED'].includes(profile?.platformStats?.[p.key]?.status)).length;
+  const errorCount = connectedPlatforms.filter(p => profile?.platformStats?.[p.key]?.status === 'ERROR').length;
+  const pendingCount = connectedPlatforms.filter(p => {
+    const st = profile?.platformStats?.[p.key]?.status;
+    return !st || st === 'PENDING';
+  }).length;
   const breakdown = profile?.scoreBreakdown || {};
   const breakdownEntries = [
     ['Problems Solved', breakdown.problems || 0, '#126597'],
@@ -86,12 +93,13 @@ export default function ProfilePage() {
 
   const fullName = profile?.fullName || 'Student';
   const nameLen = fullName.length;
+  const isVeryLongName = nameLen > 30;
   const heroNameClass =
     nameLen > 36 ? 'sb-hero-name-xs' : nameLen > 26 ? 'sb-hero-name-sm' : nameLen > 18 ? 'sb-hero-name-md' : '';
 
   return (
     <main className="sb-page">
-      <section className="sb-hero-card sb-hero-stacked">
+      <section className={`sb-hero-card ${isVeryLongName ? 'sb-hero-stacked' : 'sb-hero-split'}`}>
         <div className="sb-hero-identity">
           <div className="sb-hero-avatar">{initialsOf(fullName)}</div>
           <div className="sb-hero-copy">
@@ -105,9 +113,15 @@ export default function ProfilePage() {
             <small className="sb-muted">
               {connectedCount}/{PLATFORMS.length} platforms connected · Last synced {fmtDateTime(profile?.lastSyncedAt)}
             </small>
+            <div className="sb-sync-chips" aria-label="Profile sync statistics">
+              <span className="sb-status sb-status-linked">{connectedCount}/{PLATFORMS.length} Linked</span>
+              <span className="sb-status sb-status-synced">{syncedCount} Synced</span>
+              {pendingCount > 0 && <span className="sb-status sb-status-pending">{pendingCount} Pending</span>}
+              {errorCount > 0 && <span className="sb-status sb-status-error">{errorCount} Error{errorCount === 1 ? '' : 's'}</span>}
+            </div>
           </div>
         </div>
-        <div className="sb-hero-actions sb-hero-actions-bar">
+        <div className={`sb-hero-actions ${isVeryLongName ? 'sb-hero-actions-bar' : 'sb-hero-actions-grid'}`}>
           <Link className="secondary" to="/student/profile">My Profile</Link>
           <Link className="secondary" to="/student/handles">
             {connectedCount === 0 ? '+ Connect Handles' : `Manage Handles (${connectedCount}/${PLATFORMS.length})`}

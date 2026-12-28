@@ -597,3 +597,52 @@ test('HOD and Admin student stats list, detail endpoints, branch isolation, and 
   assert.ok(exp.text.includes('Y24CM001'));
   assert.ok(!exp.text.includes('24B11IT094'));
 });
+
+test('login enforces strict role tab separation without leaking roles on wrong password', async () => {
+  const { UserModel, RefreshTokenModel } = createInMemoryStore();
+  const jwtService = createJwtService('a-very-strong-test-jwt-secret-key-at-least-32-chars');
+  const authService = createAuthService({ UserModel, RefreshTokenModel, jwtService });
+  const app = createApp({ authService, jwtService, UserModel, RefreshTokenModel, allowPublicRegistration: true, dbHealthFn: () => 'UP' });
+
+  await authService.registerStudent({ fullName: 'Student One', email: 's1@rvrjc.edu', password: 'Password@123' });
+  await authService.createHod({ fullName: 'HOD CSM', email: 'hod@rvrjc.edu', branch: 'CSM', password: 'Password@123' });
+  await authService.bootstrapAdmin('admin@rvrjc.edu', 'Password@123');
+
+  // Wrong role tab with valid password is rejected (403) and issues no cookie
+  const adminOnStudent = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ identifier: 'admin@rvrjc.edu', password: 'Password@123', role: 'STUDENT' });
+  assert.equal(adminOnStudent.status, 403);
+  assert.match(adminOnStudent.body.message, /Admin tab/i);
+  assert.equal(adminOnStudent.headers['set-cookie'], undefined);
+
+  const hodOnStudent = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ identifier: 'hod@rvrjc.edu', password: 'Password@123', role: 'STUDENT' });
+  assert.equal(hodOnStudent.status, 403);
+  assert.match(hodOnStudent.body.message, /HOD tab/i);
+
+  const studentOnAdmin = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ identifier: 's1@rvrjc.edu', password: 'Password@123', role: 'ADMIN' });
+  assert.equal(studentOnAdmin.status, 403);
+  assert.match(studentOnAdmin.body.message, /Student tab/i);
+
+  // Wrong password on wrong tab still returns 401 (no role enumeration)
+  const wrongPw = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ identifier: 'admin@rvrjc.edu', password: 'WrongPassword!', role: 'STUDENT' });
+  assert.equal(wrongPw.status, 401);
+
+  // Matching role tab succeeds
+  const adminOk = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ identifier: 'admin@rvrjc.edu', password: 'Password@123', role: 'ADMIN' });
+  assert.equal(adminOk.status, 200);
+  assert.equal(adminOk.body.user.role, 'ADMIN');
+});

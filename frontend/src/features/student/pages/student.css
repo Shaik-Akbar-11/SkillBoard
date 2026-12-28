@@ -367,6 +367,13 @@
   color: #163352;
   margin-bottom: 4px;
 }
+.sb-hero-card.sb-hero-split {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: nowrap;
+}
 .sb-hero-card.sb-hero-stacked {
   flex-direction: column;
   align-items: stretch;
@@ -380,17 +387,20 @@
   flex: 1 1 auto;
   width: 100%;
 }
+.site.workspace .sb-hero-card.sb-hero-split h1,
 .site.workspace .sb-hero-card.sb-hero-stacked h1 {
   font-size: clamp(26px, 2.7vw, 38px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.site.workspace .sb-hero-card.sb-hero-split h1.sb-hero-name-md,
 .site.workspace .sb-hero-card.sb-hero-stacked h1.sb-hero-name-md {
-  font-size: clamp(22px, 2.35vw, 33px);
+  font-size: clamp(22px, 2.25vw, 32px);
 }
+.site.workspace .sb-hero-card.sb-hero-split h1.sb-hero-name-sm,
 .site.workspace .sb-hero-card.sb-hero-stacked h1.sb-hero-name-sm {
-  font-size: clamp(19px, 1.9vw, 27px);
+  font-size: clamp(19px, 1.85vw, 27px);
 }
 .site.workspace .sb-hero-card.sb-hero-stacked h1.sb-hero-name-xs {
   font-size: clamp(16px, 1.55vw, 23px);
@@ -400,13 +410,52 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+.sb-hero-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(170px, auto));
+  gap: 10px;
+  flex-shrink: 0;
+}
+.sb-hero-actions-grid .secondary,
+.sb-hero-actions-grid .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  text-align: center;
+  padding: 10px 18px;
+}
 .sb-hero-actions-bar {
   padding-top: 14px;
   border-top: 1px solid rgba(6, 27, 61, 0.12);
+  align-items: center;
+}
+.sb-sync-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+@media (max-width: 1080px) {
+  .sb-hero-card.sb-hero-split {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sb-hero-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    padding-top: 14px;
+    border-top: 1px solid rgba(6, 27, 61, 0.12);
+  }
 }
 @media (max-width: 760px) {
+  .site.workspace .sb-hero-card.sb-hero-split h1,
   .site.workspace .sb-hero-card.sb-hero-stacked h1 {
     white-space: normal;
+  }
+  .sb-hero-actions-grid {
+    grid-template-columns: 1fr;
   }
 }
 

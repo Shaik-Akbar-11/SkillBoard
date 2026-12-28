@@ -54,7 +54,7 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      const result = await login({ identifier: identifier.trim(), password });
+      const result = await login({ identifier: identifier.trim(), password, role: roleTab });
       navigate(roleHome(result.user.role), { replace: true });
     } catch (err) {
       setError(err.message);

@@ -116,9 +116,11 @@ export function createAuthService({ UserModel, RefreshTokenModel, jwtService, al
       return true;
     },
 
-    async login({ email, identifier, password } = {}) {
+    async login({ email, identifier, password, role } = {}) {
       const rawId = String(identifier ?? email ?? '').trim();
       const pw = typeof password === 'string' ? password : '';
+      const rawRole = String(role || '').trim().toUpperCase();
+      const expectedRole = ['STUDENT', 'HOD', 'ADMIN'].includes(rawRole) ? rawRole : null;
       let user = null;
       if (rawId.includes('@')) {
         user = await UserModel.findOne({ email: normalizeEmail(rawId) });
@@ -130,6 +132,10 @@ export function createAuthService({ UserModel, RefreshTokenModel, jwtService, al
       const matches = Buffer.byteLength(pw, 'utf8') <= 72 && (await bcrypt.compare(pw, hash));
       if (!matches || !user || user.status !== 'ACTIVE') {
         throw unauthorized();
+      }
+      if (expectedRole && user.role !== expectedRole) {
+        const label = { STUDENT: 'Student', HOD: 'HOD', ADMIN: 'Admin' }[user.role] || user.role;
+        throw new AppError(403, `Use the ${label} tab to sign in with this account.`);
       }
       const sessionId = crypto.randomUUID();
       const secret = randomSecret();
