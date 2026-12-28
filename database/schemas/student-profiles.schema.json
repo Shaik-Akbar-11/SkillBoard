@@ -1,0 +1,23 @@
+{
+  "$jsonSchema": {
+    "bsonType": "object",
+    "required": ["userId", "fullName", "email"],
+    "properties": {
+      "userId": { "bsonType": "string" },
+      "fullName": { "bsonType": "string" },
+      "email": { "bsonType": "string" },
+      "rollNumber": { "bsonType": ["string", "null"] },
+      "branch": { "bsonType": ["string", "null"] },
+      "section": { "bsonType": ["string", "null"] },
+      "year": { "bsonType": ["int", "null"], "minimum": 1, "maximum": 4 },
+      "leetcodeHandle": { "bsonType": ["string", "null"] },
+      "codechefHandle": { "bsonType": ["string", "null"] },
+      "codeforcesHandle": { "bsonType": ["string", "null"] },
+      "githubHandle": { "bsonType": ["string", "null"] },
+      "totalProblemsSolved": { "bsonType": "int" },
+      "totalContestsAttended": { "bsonType": "int" },
+      "consistencyStreak": { "bsonType": "int" },
+      "skillScore": { "bsonType": ["double", "int"] }
+    }
+  }
+}

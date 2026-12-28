@@ -1,0 +1,14 @@
+{
+  "bsonType": "object",
+  "required": ["email", "fullName", "passwordHash", "credentialVersion", "role", "status", "createdAt"],
+  "properties": {
+    "_id": {"bsonType": ["objectId", "string"]},
+    "email": {"bsonType": "string", "maxLength": 254},
+    "fullName": {"bsonType": "string", "minLength": 2, "maxLength": 100},
+    "passwordHash": {"bsonType": "string"},
+    "credentialVersion": {"bsonType": "string"},
+    "role": {"enum": ["STUDENT", "HOD", "ADMIN"]},
+    "status": {"enum": ["ACTIVE", "DISABLED"]},
+    "createdAt": {"bsonType": "date"}
+  }
+}

@@ -1,0 +1,354 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import test from 'node:test';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { createAuthService } from '../src/services/authService.js';
+import { createJwtService } from '../src/services/jwtService.js';
+import { isValidHandle } from '../src/services/platformFetcherService.js';
+import { createStudentService } from '../src/services/studentService.js';
+
+function createInMemoryStore() {
+  const users = new Map();
+  const tokens = new Map();
+  const profiles = new Map();
+
+  function wrapUser(doc) {
+    return {
+      ...doc,
+      toSafeJSON() {
+        return { id: String(this._id), fullName: this.fullName, email: this.email, role: this.role };
+      },
+    };
+  }
+
+  const UserModel = {
+    async create(data) {
+      for (const u of users.values()) {
+        if (u.email === data.email) {
+          const e = new Error('Duplicate key');
+          e.code = 11000;
+          throw e;
+        }
+      }
+      const _id = crypto.randomUUID();
+      const doc = wrapUser({ _id, ...data });
+      users.set(_id, doc);
+      return doc;
+    },
+    async findOne(query) {
+      for (const u of users.values()) {
+        if (query.email && u.email === query.email) return u;
+      }
+      return null;
+    },
+    async findById(id) {
+      return users.get(String(id)) || null;
+    },
+    async exists(query) {
+      for (const u of users.values()) {
+        if (query.role && u.role === query.role) return { _id: u._id };
+      }
+      return null;
+    },
+    async updateOne(filter, update) {
+      const u = users.get(String(filter._id));
+      if (!u || u.passwordHash !== filter.passwordHash) return { matchedCount: 0 };
+      Object.assign(u, update.$set);
+      return { matchedCount: 1 };
+    },
+  };
+
+  const RefreshTokenModel = {
+    async create(data) {
+      tokens.set(data._id, { ...data });
+      return data;
+    },
+    async exists(query) {
+      const t = tokens.get(query._id);
+      if (!t) return null;
+      if (t.userId !== query.userId) return null;
+      if (t.credentialVersion !== query.credentialVersion) return null;
+      if (query.expiresAt?.$gt && t.expiresAt <= query.expiresAt.$gt) return null;
+      return { _id: t._id };
+    },
+    async findOneAndUpdate(query, update) {
+      const t = tokens.get(query._id);
+      if (!t || t.tokenHash !== query.tokenHash) return null;
+      if (query.expiresAt?.$gt && t.expiresAt <= query.expiresAt.$gt) return null;
+      Object.assign(t, update.$set);
+      return { ...t };
+    },
+    async deleteOne(query) {
+      const t = tokens.get(query._id);
+      if (!t) return;
+      if (query.userId && t.userId !== query.userId) return;
+      if (query.tokenHash && t.tokenHash !== query.tokenHash) return;
+      tokens.delete(query._id);
+    },
+    async deleteMany(query) {
+      for (const [k, v] of tokens.entries()) {
+        if (query.userId && v.userId === query.userId) tokens.delete(k);
+      }
+    },
+  };
+
+  const ProfileModel = {
+    async findOne(query) {
+      if (query.userId) {
+        const p = profiles.get(query.userId);
+        if (!p) return null;
+        return {
+          ...structuredClone(p),
+          toObject() {
+            return structuredClone(p);
+          },
+          async save() {
+            const { save, toObject, ...plain } = this;
+            profiles.set(this.userId, structuredClone(plain));
+          },
+        };
+      }
+      if (query.rollNumber instanceof RegExp) {
+        for (const p of profiles.values()) {
+          if (p.rollNumber && query.rollNumber.test(p.rollNumber)) return structuredClone(p);
+        }
+        return null;
+      }
+      return null;
+    },
+    async create(data) {
+      profiles.set(data.userId, structuredClone(data));
+      return structuredClone(data);
+    },
+    async findOneAndUpdate(query, update) {
+      const next = structuredClone(update.$set);
+      profiles.set(query.userId, next);
+      return structuredClone(next);
+    },
+    find() {
+      return {
+        async sort() {
+          return [...profiles.values()]
+            .map(p => structuredClone(p))
+            .sort((a, b) => (b.skillScore || 0) - (a.skillScore || 0));
+        },
+      };
+    },
+  };
+
+  return { UserModel, RefreshTokenModel, ProfileModel };
+}
+
+function buildTestApp() {
+  const { UserModel, RefreshTokenModel, ProfileModel } = createInMemoryStore();
+  const jwtService = createJwtService('a-very-strong-test-jwt-secret-key-at-least-32-chars');
+  const authService = createAuthService({ UserModel, RefreshTokenModel, jwtService });
+  const fakeFetcher = {
+    async fetch(platform, handle) {
+      if (platform === 'leetcode' && handle === 'alice_lc') {
+        return {
+          stats: {
+            platform, handle, connected: true, status: 'SYNCED', errorMessage: null,
+            totalSolved: 200, easySolved: 100, mediumSolved: 80, hardSolved: 20,
+            currentRating: 1800, maxRating: 1850, rankLabel: '#12000', contestsAttended: 10,
+            currentStreak: 14, maxStreak: 30, activeDays: 60, repos: 0, stars: 0, followers: 0,
+            recentCommits: 0, contributions: 0, lastSyncedAt: new Date(),
+          },
+          contests: [
+            { platform: 'leetcode', contestId: 'weekly-400', contestName: 'Weekly Contest 400', contestDate: new Date('2026-10-01'), rank: 1200, rating: 1800, ratingChange: 25, problemsSolved: 3 },
+          ],
+        };
+      }
+      if (platform === 'leetcode' && handle === 'bob_lc') {
+        return {
+          stats: {
+            platform, handle, connected: true, status: 'SYNCED', errorMessage: null,
+            totalSolved: 90, easySolved: 50, mediumSolved: 35, hardSolved: 5,
+            currentRating: 1550, maxRating: 1560, rankLabel: '#45000', contestsAttended: 4,
+            currentStreak: 3, maxStreak: 7, activeDays: 20, repos: 0, stars: 0, followers: 0,
+            recentCommits: 0, contributions: 0, lastSyncedAt: new Date(),
+          },
+          contests: [
+            { platform: 'leetcode', contestId: 'weekly-400', contestName: 'Weekly Contest 400', contestDate: new Date('2026-10-01'), rank: 3500, rating: 1550, ratingChange: -10, problemsSolved: 2 },
+          ],
+        };
+      }
+      if (platform === 'github') {
+        const isAlice = handle === 'alice_gh';
+        return {
+          stats: {
+            platform, handle, connected: true, status: 'SYNCED', errorMessage: null,
+            totalSolved: 0, easySolved: 0, mediumSolved: 0, hardSolved: 0,
+            currentRating: 0, maxRating: 0, rankLabel: isAlice ? '12 repos' : '4 repos', contestsAttended: 0,
+            currentStreak: isAlice ? 5 : 1, maxStreak: isAlice ? 10 : 3, activeDays: isAlice ? 25 : 8,
+            repos: isAlice ? 12 : 4, stars: isAlice ? 15 : 2, followers: isAlice ? 20 : 3,
+            recentCommits: isAlice ? 45 : 10, contributions: isAlice ? 100 : 25, lastSyncedAt: new Date(),
+          },
+          contests: [],
+        };
+      }
+      return {
+        stats: { platform, handle, connected: true, status: 'ERROR', errorMessage: 'Not mocked' },
+        contests: [],
+      };
+    },
+  };
+  const studentService = createStudentService({ ProfileModel, fetcher: fakeFetcher });
+  const app = createApp({
+    authService,
+    studentService,
+    jwtService,
+    UserModel,
+    RefreshTokenModel,
+    dbHealthFn: () => 'UP',
+  });
+  return { app, authService };
+}
+
+test('health endpoint reports UP', async () => {
+  const { app } = buildTestApp();
+  const res = await request(app).get('/api/v1/health');
+  assert.equal(res.status, 200);
+  assert.equal(res.body.database, 'UP');
+});
+
+test('CSRF guard rejects mutations without X-SkillBoard-Request header', async () => {
+  const { app } = buildTestApp();
+  const res = await request(app).post('/api/v1/auth/register').send({});
+  assert.equal(res.status, 403);
+});
+
+test('full JWT auth, role guard, and 4-tab student module workflow', async () => {
+  const { app } = buildTestApp();
+
+  // Register Alice & Bob
+  const regA = await request(app)
+    .post('/api/v1/auth/register')
+    .set('X-SkillBoard-Request', '1')
+    .send({ fullName: 'Alice Sharma', email: 'alice@college.edu', password: 'StrongPassword#123' });
+  assert.equal(regA.status, 201);
+  assert.equal(regA.body.role, 'STUDENT');
+
+  const regB = await request(app)
+    .post('/api/v1/auth/register')
+    .set('X-SkillBoard-Request', '1')
+    .send({ fullName: 'Bob Verma', email: 'bob@college.edu', password: 'StrongPassword#123' });
+  assert.equal(regB.status, 201);
+
+  // Login Alice
+  const loginA = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ email: 'alice@college.edu', password: 'StrongPassword#123' });
+  assert.equal(loginA.status, 200);
+  const tokenA = loginA.body.accessToken;
+  const cookieA = loginA.headers['set-cookie'];
+  assert.ok(tokenA);
+  assert.ok(cookieA?.some(c => c.startsWith('skillboard_refresh=')));
+
+  // Role isolation: student cannot access HOD or Admin dashboards
+  const hodRes = await request(app).get('/api/v1/hod/dashboard').set('Authorization', `Bearer ${tokenA}`);
+  assert.equal(hodRes.status, 403);
+  const adminRes = await request(app).get('/api/v1/admin/dashboard').set('Authorization', `Bearer ${tokenA}`);
+  assert.equal(adminRes.status, 403);
+
+  // Login Bob
+  const loginB = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ email: 'bob@college.edu', password: 'StrongPassword#123' });
+  const tokenB = loginB.body.accessToken;
+
+  // Update profiles
+  const updA = await request(app)
+    .put('/api/v1/student/profile')
+    .set('Authorization', `Bearer ${tokenA}`)
+    .set('X-SkillBoard-Request', '1')
+    .send({ rollNumber: '22cs101', branch: 'cse', section: 'a', year: 3, leetcodeHandle: 'alice_lc', githubHandle: 'alice_gh' });
+  assert.equal(updA.status, 200);
+  assert.equal(updA.body.profile.rollNumber, '22CS101');
+
+  // Duplicate roll number rejected
+  const dupRoll = await request(app)
+    .put('/api/v1/student/profile')
+    .set('Authorization', `Bearer ${tokenB}`)
+    .set('X-SkillBoard-Request', '1')
+    .send({ rollNumber: '22CS101', branch: 'CSE', section: 'B', year: 3 });
+  assert.equal(dupRoll.status, 409);
+
+  const updB = await request(app)
+    .put('/api/v1/student/profile')
+    .set('Authorization', `Bearer ${tokenB}`)
+    .set('X-SkillBoard-Request', '1')
+    .send({ rollNumber: '22CS102', branch: 'CSE', section: 'B', year: 3, leetcodeHandle: 'bob_lc', githubHandle: 'bob_gh' });
+  assert.equal(updB.status, 200);
+
+  // Sync both profiles
+  const syncA = await request(app)
+    .post('/api/v1/student/profile/sync')
+    .set('Authorization', `Bearer ${tokenA}`)
+    .set('X-SkillBoard-Request', '1');
+  assert.equal(syncA.status, 200);
+  assert.equal(syncA.body.profile.totalProblemsSolved, 200);
+
+  // Cooldown enforced on immediate re-sync
+  const syncCooldown = await request(app)
+    .post('/api/v1/student/profile/sync')
+    .set('Authorization', `Bearer ${tokenA}`)
+    .set('X-SkillBoard-Request', '1');
+  assert.equal(syncCooldown.status, 429);
+
+  const syncB = await request(app)
+    .post('/api/v1/student/profile/sync')
+    .set('Authorization', `Bearer ${tokenB}`)
+    .set('X-SkillBoard-Request', '1');
+  assert.equal(syncB.status, 200);
+
+  // Leaderboard scopes: college & section
+  const lbCollege = await request(app).get('/api/v1/student/leaderboard?scope=college').set('Authorization', `Bearer ${tokenA}`);
+  assert.equal(lbCollege.status, 200);
+  assert.equal(lbCollege.body.totalStudents, 2);
+  assert.equal(lbCollege.body.myRank, 1);
+
+  const lbSection = await request(app).get('/api/v1/student/leaderboard?scope=section').set('Authorization', `Bearer ${tokenA}`);
+  assert.equal(lbSection.status, 200);
+  assert.equal(lbSection.body.totalStudents, 1);
+
+  // Contests history & shared contest leaderboard
+  const contests = await request(app)
+    .get('/api/v1/student/contests?platform=leetcode&contestKey=leetcode::weekly-400')
+    .set('Authorization', `Bearer ${tokenA}`);
+  assert.equal(contests.status, 200);
+  assert.equal(contests.body.contestCountsByPlatform.leetcode, 10);
+  assert.equal(contests.body.contestLeaderboard.length, 2);
+  assert.equal(contests.body.contestLeaderboard[0].fullName, 'Alice Sharma');
+
+  // Peers & Head-to-Head
+  const peers = await request(app).get('/api/v1/student/peers?q=bob').set('Authorization', `Bearer ${tokenA}`);
+  assert.equal(peers.status, 200);
+  assert.equal(peers.body.peers.length, 1);
+
+  const h2h = await request(app)
+    .get(`/api/v1/student/head-to-head?opponentId=${encodeURIComponent(regB.body.id)}`)
+    .set('Authorization', `Bearer ${tokenA}`);
+  assert.equal(h2h.status, 200);
+  assert.equal(h2h.body.overallWinner, 'ME');
+  assert.equal(h2h.body.platformComparison.length, 6);
+  assert.equal(h2h.body.contestComparison.sharedContests.length, 1);
+  assert.equal(h2h.body.githubComparison.length, 8);
+
+  // Refresh token rotation works
+  const refresh = await request(app)
+    .post('/api/v1/auth/refresh')
+    .set('X-SkillBoard-Request', '1')
+    .set('Cookie', cookieA);
+  assert.equal(refresh.status, 200);
+  assert.ok(refresh.body.accessToken);
+});
+
+test('validates platform handle formats strictly', () => {
+  assert.equal(isValidHandle('valid_user-1.0'), true);
+  assert.equal(isValidHandle('../etc/passwd'), false);
+  assert.equal(isValidHandle('bad handle'), false);
+});

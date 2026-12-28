@@ -1,0 +1,60 @@
+@font-face{font-family:Anton;src:url('/anton-latin-400-normal.woff2');font-display:swap}
+@font-face{font-family:Manrope;src:url('/manrope-latin-wght-normal.woff2');font-weight:200 800;font-display:swap}
+:root{--ink:#061b3d;--ice:#a8d7f7}
+body{font-family:Manrope,sans-serif;color:var(--ink)}
+.summit,.access{position:relative;background:var(--ice) url('/student-coding.png') center top/100% 100svh no-repeat}
+.summit header,.site header{display:flex;align-items:center;justify-content:space-between;padding:0 5%;height:clamp(76px,11svh,110px);font-weight:750;font-size:14px;background:transparent;border:0}
+.brand,.actions,.actions a,.pill,.summit nav{display:flex;align-items:center}
+.brand{gap:12px;font-size:24px;letter-spacing:-1.4px;font-weight:800}
+.brand i{display:block;width:10px;height:10px;background:currentColor;box-shadow:13px 0,0 13px,13px 13px;border-radius:50%;margin:0 13px 13px 0}
+.summit nav{gap:3vw}
+nav a:hover,#guide a:hover{text-decoration:underline;text-underline-offset:5px}
+.pill,.site .primary{border-radius:99px;background:var(--ink);color:white;padding:12px 24px;gap:22px;transition:background .2s,transform .2s}
+.pill span{font:21px/1 Arial}
+.pill:hover,.site .primary:hover{background:#123c70;transform:translateY(-2px)}
+.pitch{height:calc(100svh - clamp(76px,11svh,110px));padding:0 0 5svh 5vw;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.pitch h1,#guide h2{font:400 min(7.4vw,15svh)/.98 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:-.035em;transform:skewX(-8deg);transform-origin:left bottom}
+.pitch p{font-size:clamp(17px,1.55vw,28px);max-width:34vw;font-weight:600;letter-spacing:-.025em;line-height:1.45;margin:3svh 0 4svh}
+.actions{gap:2.3vw;font-weight:800;font-size:clamp(14px,1.1vw,20px)}
+.actions .pill{padding:1em 1.7em}
+.actions b{display:grid;place-items:center;border:1.5px solid;border-radius:50%;width:2.4em;height:2.4em;margin-right:.7em}
+.actions a:hover b{background:var(--ink);color:white}
+
+#guide{background:var(--ink);color:white;padding:9vw 8vw}
+#guide h2{font-size:clamp(46px,6vw,120px);transform:skewX(-10deg)}
+#guide>div{display:grid;grid-template-columns:repeat(3,1fr);gap:5vw;margin:60px 0}
+#guide article{border-top:1px solid #a8d7f766;padding-top:18px;display:flex;flex-direction:column}
+#guide h3{font-size:26px;font-weight:800;margin:16px 0}
+#guide p{flex:1;margin-bottom:24px;color:#d3eaff}
+#guide a,#guide small{color:var(--ice);font-weight:800}
+.site{min-height:100svh}
+.access{background:var(--ice) url('/campus-lab.png') center/cover no-repeat}.access header{background:#eaf7ffdf}
+.access main{margin-left:5vw;padding-block:4vh}
+.access section,.workspace section{box-shadow:0 16px 60px #061b3d15;border:0;border-radius:24px}
+.site h1{font:400 clamp(32px,3.3vw,64px)/1.15 Anton,sans-serif;transform:skewX(-8deg);text-transform:uppercase;overflow-wrap:anywhere}
+.site .input{border-radius:14px;background:#f3f9ff}
+.site .secondary{border-radius:30px}
+.site nav a{color:var(--ink);font-weight:800}
+.workspace,.workspace .bg-slate-50{background:linear-gradient(var(--ice),#edf7ff 520px)}
+.workspace main{max-width:1300px;margin:auto;overflow-wrap:anywhere}
+.workspace main.sb-page{max-width:none;width:100%;margin:0}
+@media(max-width:1100px),(max-aspect-ratio: 5/4){
+.summit{background:var(--ice)}
+.summit nav{display:none}
+.brand{font-size:20px}
+.summit header .pill{padding:10px 16px;gap:10px}
+.pitch{height:auto;padding:5vw 6vw 0;position:relative}
+.pitch:after{content:"";width:calc(100% + 12vw);margin:0 -6vw;height:min(80vw,50svh);background:linear-gradient(var(--ice),transparent 14%),url('/student-coding.png') right center/cover no-repeat}
+.pitch h1{font-size:min(15vw,11svh)}
+.pitch p{margin:22px 0;max-width:32em;font-size:17px}
+.actions{gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.actions .pill{padding:12px 16px;gap:10px}
+.actions a:last-child{font-size:12px}
+#guide>div{grid-template-columns:1fr;gap:36px}
+.access main{margin:auto}
+.site header{height:auto;padding-block:16px;gap:12px;background:var(--ice)}
+.site nav{gap:12px;font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+

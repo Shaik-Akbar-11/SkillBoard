@@ -1,0 +1,11 @@
+{
+  "bsonType": "object",
+  "required": ["_id", "userId", "tokenHash", "credentialVersion", "expiresAt"],
+  "properties": {
+    "_id": {"bsonType": "string"},
+    "userId": {"bsonType": "string"},
+    "tokenHash": {"bsonType": "string", "pattern": "^[a-f0-9]{64}$"},
+    "credentialVersion": {"bsonType": "string"},
+    "expiresAt": {"bsonType": "date"}
+  }
+}

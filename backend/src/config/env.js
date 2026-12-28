@@ -1,0 +1,29 @@
+import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+const parseOrigins = raw =>
+  (raw || 'http://localhost:5173')
+    .split(',')
+    .map(s => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+const cookieSecure = String(process.env.COOKIE_SECURE ?? process.env.SKILLBOARD_COOKIE_SECURE ?? 'false').toLowerCase() === 'true';
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  port: Number(process.env.PORT || process.env.SERVER_PORT || 8080),
+  frontendOrigins: parseOrigins(process.env.FRONTEND_URL),
+  mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/skillboard',
+  mongoDatabase: process.env.MONGODB_DATABASE || 'skillboard',
+  jwtSecret: process.env.JWT_SECRET || '',
+  cookieSecure,
+  cookieSameSite: (process.env.COOKIE_SAMESITE || (cookieSecure ? 'none' : 'lax')).trim().toLowerCase(),
+  studentEmailDomain: (process.env.STUDENT_EMAIL_DOMAIN || '').trim().toLowerCase(),
+  bootstrapAdminEmail: (process.env.BOOTSTRAP_ADMIN_EMAIL || '').trim(),
+  bootstrapAdminPassword: process.env.BOOTSTRAP_ADMIN_PASSWORD || '',
+  githubToken: (process.env.GITHUB_TOKEN || '').trim(),
+};

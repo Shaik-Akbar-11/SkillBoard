@@ -1,0 +1,117 @@
+export const BRANCHES = ['CSE', 'CSM', 'CSD', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL'];
+export const SECTIONS = ['A', 'B', 'C', 'D'];
+export const YEARS = [1, 2, 3, 4];
+
+export const PLATFORMS = [
+  {
+    key: 'leetcode', name: 'LeetCode', short: 'LC', color: '#f59e0b', mode: 'sync', category: 'DSA & Contests',
+    description: 'Problems solved (Easy/Med/Hard), contest ratings & streaks.',
+    placeholder: 'e.g. Shaik_Akbar_Basha',
+    urlPrefix: 'https://leetcode.com/u/', signupUrl: 'https://leetcode.com',
+  },
+  {
+    key: 'codechef', name: 'CodeChef', short: 'CC', color: '#ea580c', mode: 'sync', category: 'Competitive',
+    description: 'Problems solved, star tier, ratings & Starters contests.',
+    placeholder: 'e.g. skakbarbasha',
+    urlPrefix: 'https://www.codechef.com/users/', signupUrl: 'https://www.codechef.com',
+  },
+  {
+    key: 'codeforces', name: 'Codeforces', short: 'CF', color: '#1d72b8', mode: 'sync', category: 'Competitive',
+    description: 'Round history, rating, rank tier & accepted submissions.',
+    placeholder: 'e.g. Akbar_Basha_11',
+    urlPrefix: 'https://codeforces.com/profile/', signupUrl: 'https://codeforces.com',
+  },
+  {
+    key: 'gfg', name: 'GeeksforGeeks', short: 'GFG', color: '#16a34a', mode: 'sync', category: 'DSA & CS',
+    description: 'Coding score, institute rank & School→Hard difficulty counts.',
+    placeholder: 'your gfg username',
+    urlPrefix: 'https://www.geeksforgeeks.org/user/', signupUrl: 'https://www.geeksforgeeks.org',
+  },
+  {
+    key: 'hackerrank', name: 'HackerRank', short: 'HR', color: '#059669', mode: 'sync', category: 'Skills & Badges',
+    description: 'Verified skill badges, star counts & track completions.',
+    placeholder: 'your hackerrank username',
+    urlPrefix: 'https://www.hackerrank.com/profile/', signupUrl: 'https://www.hackerrank.com',
+  },
+  {
+    key: 'github', name: 'GitHub', short: 'GH', color: '#181717', mode: 'sync', category: 'Projects & OSS',
+    description: 'Full-year contributions, repos, stars, followers & streaks.',
+    placeholder: 'e.g. Shaik-Akbar-11',
+    urlPrefix: 'https://github.com/', signupUrl: 'https://github.com',
+  },
+  {
+    key: 'atcoder', name: 'AtCoder', short: 'AC', color: '#0f172a', mode: 'sync', category: 'Competitive',
+    description: 'ABC/ARC/AGC contest history, rating & accepted AC count.',
+    placeholder: 'your atcoder username',
+    urlPrefix: 'https://atcoder.jp/users/', signupUrl: 'https://atcoder.jp',
+  },
+  {
+    key: 'kaggle', name: 'Kaggle', short: 'KG', color: '#0284c7', mode: 'link', category: 'ML & Data',
+    description: 'Competitions, notebooks, datasets & ML profile showcase.',
+    placeholder: 'your kaggle username',
+    urlPrefix: 'https://www.kaggle.com/', signupUrl: 'https://www.kaggle.com',
+  },
+  {
+    key: 'hackerearth', name: 'HackerEarth', short: 'HE', color: '#3730a3', mode: 'link', category: 'Competitive',
+    description: 'Hiring challenges, practice tracks & rated competitions.',
+    placeholder: 'your hackerearth handle',
+    urlPrefix: 'https://www.hackerearth.com/@', signupUrl: 'https://www.hackerearth.com',
+  },
+  {
+    key: 'spoj', name: 'SPOJ', short: 'SP', color: '#0f766e', mode: 'link', category: 'Algorithms',
+    description: 'Classic algorithmic problem solving & judge archive.',
+    placeholder: 'your spoj username',
+    urlPrefix: 'https://www.spoj.com/users/', signupUrl: 'https://www.spoj.com',
+  },
+  {
+    key: 'codingninjas', name: 'Code360 (Coding Ninjas)', short: 'CN', color: '#ea580c', mode: 'link', category: 'DSA & Prep',
+    description: 'Guided interview paths, contests & streak showcase.',
+    placeholder: 'your code360 username',
+    urlPrefix: 'https://www.naukri.com/code360/profile/', signupUrl: 'https://www.naukri.com/code360',
+  },
+  {
+    key: 'interviewbit', name: 'InterviewBit', short: 'IB', color: '#2563eb', mode: 'link', category: 'Interview Prep',
+    description: 'Placement-focused coding topics & mock interview profile.',
+    placeholder: 'your interviewbit handle',
+    urlPrefix: 'https://www.interviewbit.com/profile/', signupUrl: 'https://www.interviewbit.com',
+  },
+];
+
+export const AUTO_SYNC_PLATFORMS = PLATFORMS.filter(p => p.mode === 'sync');
+export const LINK_ONLY_PLATFORMS = PLATFORMS.filter(p => p.mode === 'link');
+export const CONTEST_PLATFORMS = PLATFORMS.filter(p => ['leetcode', 'codechef', 'codeforces', 'atcoder'].includes(p.key));
+
+export function platformMeta(key) {
+  return PLATFORMS.find(p => p.key === key) || { key, name: key, short: key?.toUpperCase() || '?', color: '#126597', urlPrefix: '', mode: 'link' };
+}
+
+export function fmtNum(val) {
+  return Number.isFinite(val) ? val.toLocaleString('en-IN') : '0';
+}
+
+export function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+export function fmtDateTime(iso) {
+  if (!iso) return 'Never';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Never';
+  return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+export function initialsOf(name) {
+  if (!name) return 'S';
+  return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || 'S';
+}
+
+export function classTag(profile) {
+  const parts = [];
+  if (profile?.branch) parts.push(profile.branch);
+  if (profile?.section) parts.push('Sec ' + profile.section);
+  if (profile?.year) parts.push('Year ' + profile.year);
+  return parts.length ? parts.join(' · ') : 'Academic info not set';
+}

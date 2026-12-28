@@ -1,0 +1,45 @@
+.workspace {background:#eff7ff}
+.workspace header {background:white; border-bottom:1px solid #dbeaf7}
+.workspace nav .active {text-decoration:underline 3px #74b9ed;text-underline-offset:7px}
+.workspace .secondary {background:var(--ink);color:white}
+.board {padding:clamp(16px,4vw,54px)}
+.board section,.board.split>form {padding:clamp(22px,3vw,40px);background:white;border:0;border-radius:24px;box-shadow:0 10px 36px #061b3d0a}
+.board .welcome {background:linear-gradient(90deg,var(--ice) 42%,transparent 66%),url('/campus-lab.png') right 38%/70% auto no-repeat,var(--ice);padding:clamp(32px,5vw,72px)}
+.board .STUDENT {background-image:linear-gradient(90deg,var(--ice) 41%,transparent 59%),url('/student-coding.png')}
+.welcome>div {width:52%}
+.eyebrow {text-transform:uppercase;font-weight:800;font-size:12px;letter-spacing:.14em}
+.board h1 {margin:16px 0 24px;font-size:clamp(36px,4.6vw,68px)}
+.board .pill {width:fit-content;font-weight:700;font-size:14px}
+.board-grid,.split,#create-hod {display:grid;grid-template-columns:1.2fr 1fr;gap:24px;margin-top:24px}
+.board h2 {font-weight:800;font-size:21px;letter-spacing:-.03em}
+.person,.access-line,.shortcuts a {display:flex;align-items:center;gap:16px}
+.person {margin:26px 0}
+.person b {border-radius:50%;background:var(--ice);padding:16px;min-width:56px;text-align:center;text-transform:uppercase}
+.person p,.access-line {font-size:14px;color:#39516c}
+.access-line,.shortcuts a {border-top:1px solid #dae7f2;justify-content:space-between;padding-top:18px;flex-wrap:wrap}
+.board .shortcuts {background:var(--ink);color:white}
+.shortcuts p,.shortcuts a:hover {color:var(--ice)}
+.shortcuts a {font-weight:700;margin-top:24px;border-color:#ffffff40;font-size:18px}
+#create-hod,.board.split {grid-template-columns:1fr 1.25fr;gap:6%;scroll-margin:20px}
+#create-hod h2 {margin-top:16px;font-size:28px}
+.board.split {align-items:start;padding-block:6vw}
+.board.split>div {padding:36px;background:var(--ice);border-radius:24px}
+.board.split>section,.board.split>form {margin:0}
+.board.split section>div>div {gap:12px}
+@media(max-width:800px){
+ .board-grid,.board.split,#create-hod {grid-template-columns:1fr;gap:18px}
+ .board .welcome {background-size:100% 100%,auto 100%;background-position:center,right center}
+ .welcome>div {width:60%}
+ .board .pill {gap:8px;padding:10px 14px}
+ .workspace nav {gap:14px}
+ .workspace header {height:auto;padding-block:16px}
+}
+@media(max-width:540px){
+ .board .welcome {background-size:100% 100%,100% auto;background-position:center,bottom;background-image:linear-gradient(var(--ice) 54%,transparent 72%),url('/campus-lab.png');padding:24px 24px 42%}
+ .board .STUDENT {background-image:linear-gradient(var(--ice) 54%,transparent 72%),url('/student-coding.png')}
+ .welcome>div {width:100%}
+ .board h1 {font-size:32px}
+ .workspace nav {gap:12px;font-size:12px}
+ .workspace nav .secondary {padding:8px 10px}
+ .board.split>div {padding:24px}
+}

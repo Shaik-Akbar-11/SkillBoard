@@ -1,0 +1,67 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import mongoose from 'mongoose';
+import { createAuthMiddleware, createRateLimiter, errorHandler, requestGuard } from './middleware/auth.js';
+import { createAuthRouter } from './routes/authRoutes.js';
+import { createAdminRouter, createHodRouter } from './routes/roleRoutes.js';
+import { createStudentRouter } from './routes/studentRoutes.js';
+
+export function createApp({
+  authService,
+  studentService,
+  adminStudentService,
+  jwtService,
+  UserModel,
+  RefreshTokenModel,
+  ProfileModel,
+  frontendOrigins = ['http://localhost:5173'],
+  cookieSecure = false,
+  cookieSameSite = cookieSecure ? 'none' : 'lax',
+  dbHealthFn = () => (mongoose.connection.readyState === 1 ? 'UP' : 'DOWN'),
+}) {
+  const app = express();
+  app.set('trust proxy', 1);
+  const rateLimiter = createRateLimiter();
+  const authMiddleware = createAuthMiddleware({ jwtService, UserModel, RefreshTokenModel });
+
+  app.use(helmet({ crossOriginResourcePolicy: false }));
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || frontendOrigins.includes(origin)) return callback(null, true);
+        return callback(new Error('Origin not allowed by CORS'));
+      },
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-SkillBoard-Request'],
+    })
+  );
+  app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
+
+  // Health endpoints (no CSRF guard required, GET only)
+  app.get('/api/v1/health/live', (_req, res) => {
+    res.json({ status: 'UP' });
+  });
+  app.get('/api/v1/health', (_req, res) => {
+    const db = dbHealthFn();
+    res.status(db === 'UP' ? 200 : 503).json({ status: db === 'UP' ? 'UP' : 'DEGRADED', database: db });
+  });
+
+  // Require X-SkillBoard-Request: 1 for all mutating API requests
+  app.use('/api/v1', requestGuard);
+
+  app.use('/api/v1/auth', createAuthRouter({ authService, authMiddleware, rateLimiter, cookieSecure, cookieSameSite }));
+  app.use('/api/v1/student', createStudentRouter({ studentService, authMiddleware }));
+  app.use('/api/v1/hod', createHodRouter({ authMiddleware, ProfileModel }));
+  app.use('/api/v1/admin', createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel }));
+
+  app.use((_req, res) => {
+    res.status(404).json({ message: 'Not found.' });
+  });
+  app.use(errorHandler);
+
+  return app;
+}

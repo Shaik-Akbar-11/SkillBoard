@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+# Keep real student roster files private (never commit to a public repo)
+database/*.xlsx
+database/*.csv
+database/rvrjc-*.json
+
+# Legacy Java sync snapshot
+update/
+previous.json
+Sync.ps1
+Sync-and-Run.cmd
