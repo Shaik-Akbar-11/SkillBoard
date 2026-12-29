@@ -32,12 +32,6 @@ function safePdfText(value) {
     .trim();
 }
 
-function formatStarCount(raw) {
-  const s = String(raw || '').trim();
-  const match = s.match(/^([1-7])\s*★?$/);
-  return match ? match[1] : safePdfText(s);
-}
-
 function drawRoundedShadow(pdf, x, y, w, h, r, fillRgb, borderRgb = null) {
   // Subtle drop shadow
   pdf.setFillColor(226, 234, 245);
@@ -203,145 +197,289 @@ function drawKpiRow(pdf, profile, rank, totalStudents, y) {
   return y + h + 4.5;
 }
 
+function hexToRgb(hex, fallback = BLUE_MAIN) {
+  const clean = String(hex || '').replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return fallback;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function codechefStarLabel(s) {
+  const raw = String(s?.rankLabel || '').trim();
+  const match = raw.match(/^([1-7])\s*★?$/);
+  if (match) return `${match[1]} Star${match[1] === '1' ? '' : 's'}`;
+  if (raw) return safePdfText(raw);
+  const rating = Number(s?.currentRating || 0);
+  if (rating <= 0) return '-';
+  const stars = rating >= 2500 ? 7
+    : rating >= 2200 ? 6
+      : rating >= 2000 ? 5
+        : rating >= 1800 ? 4
+          : rating >= 1600 ? 3
+            : rating >= 1400 ? 2
+              : 1;
+  return `${stars} Star${stars === 1 ? '' : 's'}`;
+}
+
+function statusPillStyle(status) {
+  const st = String(status || '').toUpperCase();
+  if (st === 'ERROR') return { label: 'Error', bg: [255, 231, 234], fg: [158, 28, 43] };
+  if (st === 'PENDING') return { label: 'Pending', bg: [255, 243, 219], fg: [146, 86, 0] };
+  if (st === 'LINKED') return { label: 'Linked', bg: [232, 243, 252], fg: [15, 86, 141] };
+  return { label: 'Synced', bg: [227, 247, 238], fg: [8, 99, 66] };
+}
+
 function buildPlatformCardContent(meta, profile) {
   const s = profile?.platformStats?.[meta.key] || {};
-  const handle = profile?.[meta.key + 'Handle'];
+  const handle = profile?.[meta.key + 'Handle'] || '';
+  const accent = hexToRgb(meta.color);
+  const status = statusPillStyle(s.status || (meta.mode === 'link' ? 'LINKED' : 'SYNCED'));
+  const base = {
+    title: safePdfText(meta.name),
+    short: safePdfText(meta.short || meta.key.slice(0, 2).toUpperCase()),
+    accent,
+    status,
+    handle: handle ? `@${safePdfText(handle)}` : '',
+    primaryUnit: '',
+  };
 
   switch (meta.key) {
-    case 'leetcode': {
-      const parts = [
-        `Easy: ${fmtNum(s.easySolved || 0)}`,
-        `Medium: ${fmtNum(s.mediumSolved || 0)}`,
-        `Hard: ${fmtNum(s.hardSolved || 0)}`,
-        `Contests: ${fmtNum(s.contestsAttended || 0)}`,
-      ];
-      if (s.currentRating > 0) parts.push(`Rating: ${fmtNum(s.currentRating)}`);
-      if (s.maxRating > 0) parts.push(`Highest: ${fmtNum(s.maxRating)}`);
+    case 'leetcode':
       return {
+        ...base,
         title: 'LeetCode',
-        value: fmtNum(s.totalSolved || 0),
+        accent: [245, 158, 11],
         subtitle: 'Problems Solved',
-        details: parts.join(', '),
+        value: fmtNum(s.totalSolved || 0),
+        statsPairs: [
+          ['Easy', fmtNum(s.easySolved || 0)],
+          ['Medium', fmtNum(s.mediumSolved || 0)],
+          ['Hard', fmtNum(s.hardSolved || 0)],
+          ['Contests', fmtNum(s.contestsAttended || 0)],
+          ['Rating', s.currentRating > 0 ? fmtNum(s.currentRating) : '-'],
+          ['Highest', s.maxRating > 0 ? fmtNum(s.maxRating) : '-'],
+        ],
       };
-    }
-    case 'codechef': {
-      const parts = [`Contests: ${fmtNum(s.contestsAttended || 0)}`];
-      if (s.currentRating > 0) parts.push(`Rating: ${fmtNum(s.currentRating)}`);
-      if (s.rankLabel) parts.push(`Stars: ${formatStarCount(s.rankLabel)}`);
-      if (s.maxRating > 0) parts.push(`Highest: ${fmtNum(s.maxRating)}`);
+    case 'codechef':
       return {
+        ...base,
         title: 'CodeChef',
-        value: fmtNum(s.totalSolved || 0),
+        accent: [234, 88, 12],
         subtitle: 'Problems Solved',
-        details: parts.join(', '),
+        value: fmtNum(s.totalSolved || 0),
+        statsPairs: [
+          ['Contests', fmtNum(s.contestsAttended || 0)],
+          ['Rating', s.currentRating > 0 ? fmtNum(s.currentRating) : '-'],
+          ['Stars / Tier', codechefStarLabel(s)],
+          ['Highest', s.maxRating > 0 ? fmtNum(s.maxRating) : '-'],
+        ],
       };
-    }
-    case 'codeforces': {
-      const parts = [
-        `Rating: ${s.currentRating > 0 ? fmtNum(s.currentRating) : '-'}`,
-        `Highest: ${s.maxRating > 0 ? fmtNum(s.maxRating) : '-'}`,
-        `Contests: ${fmtNum(s.contestsAttended || 0)}`,
-      ];
-      if (s.rankLabel) parts.push(`Rank: ${safePdfText(s.rankLabel)}`);
-      if (s.activeDays > 0) parts.push(`Active Days: ${fmtNum(s.activeDays)}`);
+    case 'codeforces':
       return {
+        ...base,
         title: 'Codeforces',
-        value: fmtNum(s.totalSolved || 0),
-        subtitle: 'Problems Solved',
-        details: parts.join(', '),
+        accent: [29, 114, 184],
+        subtitle: 'Current Rating',
+        value: s.currentRating > 0 ? fmtNum(s.currentRating) : '-',
+        statsPairs: [
+          ['Solved', fmtNum(s.totalSolved || 0)],
+          ['Max Rating', s.maxRating > 0 ? fmtNum(s.maxRating) : '-'],
+          ['Contests', fmtNum(s.contestsAttended || 0)],
+          ['Rank / Tier', safePdfText(s.rankLabel || '-')],
+          ['Active Days', fmtNum(s.activeDays || 0)],
+          ['Streak', `${fmtNum(s.currentStreak || 0)}d`],
+        ],
       };
-    }
-    case 'atcoder': {
-      const parts = [
-        `Rating: ${s.currentRating > 0 ? fmtNum(s.currentRating) : '-'}`,
-        `Highest: ${s.maxRating > 0 ? fmtNum(s.maxRating) : '-'}`,
-        `Contests: ${fmtNum(s.contestsAttended || 0)}`,
-      ];
-      if (s.rankLabel) parts.push(`Rank: ${safePdfText(s.rankLabel)}`);
+    case 'gfg':
       return {
-        title: 'AtCoder',
-        value: fmtNum(s.totalSolved || 0),
-        subtitle: 'AC Problems Solved',
-        details: parts.join(', '),
-      };
-    }
-    case 'gfg': {
-      const parts = [
-        `Score: ${fmtNum(s.codingScore || 0)}`,
-        `School: ${fmtNum(s.schoolSolved || 0)}`,
-        `Basic: ${fmtNum(s.basicSolved || 0)}`,
-        `Easy: ${fmtNum(s.easySolved || 0)}`,
-        `Medium: ${fmtNum(s.mediumSolved || 0)}`,
-        `Hard: ${fmtNum(s.hardSolved || 0)}`,
-      ];
-      if (s.rankLabel) parts.push(`Rank: ${safePdfText(s.rankLabel)}`);
-      return {
+        ...base,
         title: 'GeeksforGeeks',
-        value: fmtNum(s.totalSolved || 0),
+        accent: [22, 163, 74],
         subtitle: 'Problems Solved',
-        details: parts.join(', '),
+        value: fmtNum(s.totalSolved || 0),
+        statsPairs: [
+          ['School', fmtNum(s.schoolSolved || 0)],
+          ['Basic', fmtNum(s.basicSolved || 0)],
+          ['Easy', fmtNum(s.easySolved || 0)],
+          ['Medium', fmtNum(s.mediumSolved || 0)],
+          ['Hard', fmtNum(s.hardSolved || 0)],
+          ['Score', fmtNum(s.codingScore || 0)],
+        ],
       };
-    }
     case 'hackerrank': {
-      const badges = (s.badges || [])
-        .map(b => `${safePdfText(b.name)}: ${Number(b.stars || 0)} Star${Number(b.stars || 0) === 1 ? '' : 's'}`)
-        .join(', ');
+      const badgePairs = (s.badges || []).slice(0, 6).map(b => [
+        safePdfText(b.name),
+        `${Number(b.stars || 0)} Star${Number(b.stars || 0) === 1 ? '' : 's'}`,
+      ]);
       return {
+        ...base,
         title: 'HackerRank',
+        accent: [5, 150, 105],
+        subtitle: `${fmtNum(s.stars || 0)} Total Stars`,
         value: fmtNum(s.badgesCount || 0),
-        subtitle: `Total Badges (${fmtNum(s.stars || 0)} Stars)`,
-        details: badges || `Challenges Solved: ${fmtNum(s.totalSolved || 0)}`,
+        primaryUnit: 'Badges',
+        statsPairs: badgePairs.length
+          ? badgePairs
+          : [
+              ['Total Stars', fmtNum(s.stars || 0)],
+              ['Badges', fmtNum(s.badgesCount || 0)],
+              ['Solved', fmtNum(s.totalSolved || 0)],
+            ],
       };
     }
-    case 'github': {
-      const parts = [`Total Contributions: ${fmtNum(s.contributions || 0)}`];
-      if (s.stars > 0) parts.push(`Stars: ${fmtNum(s.stars)}`);
-      if (s.followers > 0) parts.push(`Followers: ${fmtNum(s.followers)}`);
-      if (s.recentCommits > 0) parts.push(`Commits: ${fmtNum(s.recentCommits)}`);
-      if (s.activeDays > 0) parts.push(`Active Days: ${fmtNum(s.activeDays)}`);
+    case 'github':
       return {
+        ...base,
         title: 'GitHub',
-        value: fmtNum(s.repos || 0),
+        accent: [24, 23, 23],
         subtitle: 'Public Repositories',
-        details: parts.join(', '),
+        value: fmtNum(s.repos || 0),
+        statsPairs: [
+          ['Contributions', fmtNum(s.contributions || 0)],
+          ['Total Stars', fmtNum(s.stars || 0)],
+          ['Followers', fmtNum(s.followers || 0)],
+          ['Commits', fmtNum(s.recentCommits || 0)],
+          ['Active Days', fmtNum(s.activeDays || 0)],
+          ['Streak', `${fmtNum(s.currentStreak || 0)}d`],
+        ],
       };
-    }
+    case 'atcoder':
+      return {
+        ...base,
+        title: 'AtCoder',
+        accent: [15, 23, 42],
+        subtitle: 'Current Rating',
+        value: s.currentRating > 0 ? fmtNum(s.currentRating) : fmtNum(s.totalSolved || 0),
+        statsPairs: [
+          ['AC Solved', fmtNum(s.totalSolved || 0)],
+          ['Max Rating', s.maxRating > 0 ? fmtNum(s.maxRating) : '-'],
+          ['Contests', fmtNum(s.contestsAttended || 0)],
+          ['Rank / Tier', safePdfText(s.rankLabel || '-')],
+        ],
+      };
     default:
       return {
-        title: safePdfText(meta.name),
-        value: 'Linked',
+        ...base,
         subtitle: safePdfText(meta.category || 'Coding Platform'),
-        details: handle ? `@${safePdfText(handle)}` : 'Profile connected',
+        value: 'Linked',
+        statsPairs: [
+          ['Category', safePdfText(meta.category || 'Coding')],
+          ['Tracking', 'Profile Link'],
+        ],
       };
   }
 }
 
 function drawPlatformCard(pdf, x, y, w, h, card) {
-  pdf.setFillColor(...BLUE_SOFT);
-  pdf.setDrawColor(...BLUE_BORDER);
+  // Clean white card with subtle shadow + colored left accent bar (matches web PlatformActiveCard)
+  drawRoundedShadow(pdf, x, y, w, h, 3, [255, 255, 255], CARD_WHITE_BORDER);
+
+  // Left accent bar
+  pdf.setFillColor(...card.accent);
+  pdf.roundedRect(x, y, 2.6, h, 1.3, 1.3, 'F');
+  pdf.rect(x + 1.3, y, 1.3, h, 'F');
+
+  const padL = 6.2;
+  const padR = 5.0;
+  const innerW = w - padL - padR;
+
+  // Top row: Name + subtitle (left) and short platform icon badge (right)
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(9.5);
+  pdf.setTextColor(6, 27, 61);
+  pdf.text(card.title, x + padL, y + 6.0);
+
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(6.8);
+  pdf.setTextColor(91, 114, 138);
+  pdf.text(card.subtitle, x + padL, y + 9.4);
+
+  const badgeBox = 8.0;
+  const bx = x + w - padR - badgeBox;
+  const by = y + 3.0;
+  pdf.setFillColor(244, 248, 253);
+  pdf.setDrawColor(227, 238, 248);
   pdf.setLineWidth(0.25);
-  pdf.roundedRect(x, y, w, h, 3, 3, 'FD');
+  pdf.roundedRect(bx, by, badgeBox, badgeBox, 2, 2, 'FD');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(card.short.length > 2 ? 5.5 : 6.3);
+  pdf.setTextColor(...card.accent);
+  pdf.text(card.short, bx + badgeBox / 2, by + 5.0, { align: 'center' });
+
+  // Metric row: bold primary stat (+ optional unit) and status pill on right
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(15.5);
+  pdf.setTextColor(6, 27, 61);
+  const valText = safePdfText(card.value);
+  pdf.text(valText, x + padL, y + 16.4);
+  if (card.primaryUnit) {
+    const valW = pdf.getTextWidth(valText);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(7.2);
+    pdf.setTextColor(82, 109, 136);
+    pdf.text(card.primaryUnit, x + padL + valW + 1.8, y + 16.1);
+  }
 
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(9.8);
-  pdf.setTextColor(...BLUE_MAIN);
-  pdf.text(safePdfText(card.title), x + 5.5, y + 6.5);
+  pdf.setFontSize(6.4);
+  const stLabel = card.status.label;
+  const stW = Math.max(13.0, pdf.getTextWidth(stLabel) + 5.2);
+  const stX = x + w - padR - stW;
+  const stY = y + 12.3;
+  pdf.setFillColor(...card.status.bg);
+  pdf.roundedRect(stX, stY, stW, 4.7, 2.35, 2.35, 'F');
+  pdf.setTextColor(...card.status.fg);
+  pdf.text(stLabel, stX + stW / 2, stY + 3.2, { align: 'center' });
 
-  pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(16.5);
-  pdf.setTextColor(...BLUE_MAIN);
-  pdf.text(safePdfText(card.value), x + 5.5, y + 14.0);
+  // Divider
+  pdf.setDrawColor(232, 240, 248);
+  pdf.setLineWidth(0.28);
+  pdf.line(x + padL, y + 19.0, x + w - padR, y + 19.0);
 
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(7.4);
-  pdf.setTextColor(...TEXT_MUTED);
-  pdf.text(safePdfText(card.subtitle), x + 5.5, y + 18.2);
+  // 2-column key-value stat grid (matches web .sb-active-kv-grid)
+  const colGap = 6.0;
+  const colW = (innerW - colGap) / 2;
+  const pairs = card.statsPairs || [];
+  let rowY = y + 22.8;
+  for (let i = 0; i < pairs.length; i += 2) {
+    const rowItems = [pairs[i], pairs[i + 1]];
+    rowItems.forEach((entry, colIdx) => {
+      if (!entry) return;
+      const [label, value] = entry;
+      const cx = x + padL + colIdx * (colW + colGap);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(6.6);
+      const valStr = safePdfText(value);
+      const valWidth = pdf.getTextWidth(valStr);
 
-  pdf.setFont('helvetica', 'normal');
-  pdf.setFontSize(7.5);
-  pdf.setTextColor(...TEXT_DARK);
-  const lines = pdf.splitTextToSize(safePdfText(card.details), w - 11);
-  pdf.text(lines, x + 5.5, y + 22.8);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(6.6);
+      let lblStr = safePdfText(label);
+      const maxLblW = Math.max(8, colW - valWidth - 2.0);
+      while (lblStr.length > 3 && pdf.getTextWidth(lblStr) > maxLblW) {
+        lblStr = `${lblStr.slice(0, -2)}..`;
+      }
+
+      pdf.setTextColor(91, 114, 138);
+      pdf.text(lblStr, cx, rowY);
+
+      pdf.setFont('helvetica', 'bold');
+      pdf.setTextColor(6, 27, 61);
+      pdf.text(valStr, cx + colW, rowY, { align: 'right' });
+    });
+    rowY += 3.9;
+  }
+
+  // Handle hint line at bottom with crisp breathing room
+  if (card.handle) {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(6.5);
+    pdf.setTextColor(18, 101, 151);
+    pdf.text(card.handle, x + padL, y + h - 3.0);
+  }
 }
 
 function drawSectionBlock(pdf, title, items, startY, renderHeight, renderItem, ensureSpace) {
@@ -458,26 +596,24 @@ export function exportStudentPdf(profile, options = {}) {
     for (let i = 0; i < cards.length; i += 2) {
       const left = cards[i];
       const right = cards[i + 1] || null;
-      pdf.setFont('helvetica', 'normal');
-      pdf.setFontSize(7.5);
 
-      const measureHeight = (c, width) => {
-        const lines = pdf.splitTextToSize(safePdfText(c.details), width - 11);
-        return Math.max(27.5, 23.6 + lines.length * 3.4 + 2.6);
+      const measureHeight = (c) => {
+        const rows = Math.ceil((c.statsPairs?.length || 0) / 2);
+        return Math.max(31, 20.6 + rows * 3.9 + (c.handle ? 6.2 : 1.5));
       };
 
       const isSoloLast = !right;
       const wLeft = isSoloLast ? CONTENT_W : cardW;
       const h = right
-        ? Math.max(measureHeight(left, cardW), measureHeight(right, cardW))
-        : measureHeight(left, CONTENT_W);
+        ? Math.max(measureHeight(left), measureHeight(right))
+        : measureHeight(left);
 
       y = ensureSpace(y, h + 1);
       drawPlatformCard(pdf, MARGIN, y, wLeft, h, left);
       if (right) {
         drawPlatformCard(pdf, MARGIN + cardW + gap, y, cardW, h, right);
       }
-      y += h + 3.8;
+      y += h + 3.4;
     }
   }
 

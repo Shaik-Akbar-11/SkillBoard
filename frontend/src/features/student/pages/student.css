@@ -809,6 +809,56 @@
   padding-top: 2px;
   font-size: 12px;
 }
+
+/* When 5-8 connected platforms form 2 rows, fill the desktop viewport cleanly */
+@media (min-width: 1241px) {
+  .sb-platforms-page .sb-connected-two-rows {
+    padding-bottom: 18px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-grid {
+    gap: 14px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-card {
+    min-height: clamp(210px, calc((100svh - 230px) / 2), 290px);
+    padding: 18px 20px;
+    gap: 11px;
+    border-radius: 18px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-head h3 {
+    font-size: 17px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-head p {
+    font-size: 12.5px;
+    margin-top: 2px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-logo svg {
+    width: 26px;
+    height: 26px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-metric strong {
+    font-size: 32px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-badge {
+    font-size: 12px;
+    padding: 4px 11px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-kv-grid {
+    row-gap: 7px;
+    column-gap: 14px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-kv {
+    font-size: 13px;
+  }
+  .sb-platforms-page .sb-connected-two-rows .sb-active-hint {
+    padding-top: 6px;
+    font-size: 12.5px;
+  }
+}
 .sb-active-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 14px 36px rgba(6, 27, 61, 0.12);

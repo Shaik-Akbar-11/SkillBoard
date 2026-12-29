@@ -312,7 +312,7 @@ export default function PlatformsPage() {
       {notice && <p role="status" className="sb-notice sb-banner">{notice}</p>}
 
       {connectedPlatforms.length > 0 && (
-        <section>
+        <section className={connectedPlatforms.length > 4 ? 'sb-connected-two-rows' : ''}>
           <div className="sb-section-head">
             <h2>Connected Platforms ({connectedPlatforms.length})</h2>
             <span className="sb-muted">
