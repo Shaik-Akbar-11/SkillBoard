@@ -52,7 +52,7 @@ function Shell() {
     }
   }
 
-  if (path === '/' && !user) return <SessionGate><Home /></SessionGate>;
+  if (path === '/') return <SessionGate><Home /></SessionGate>;
 
   const isStudentShell = user?.role === 'STUDENT' && path.startsWith('/student');
   const isHodShell = user?.role === 'HOD' && path.startsWith('/hod');
@@ -84,7 +84,7 @@ function Shell() {
       )}
       {error && <p role="alert" className="error mx-6 mt-4">{error}</p>}
       <Routes>
-        <Route path="/" element={<SessionGate><Navigate to={user ? roleHome(user.role) : '/login'} replace /></SessionGate>} />
+        <Route path="/" element={<SessionGate><Home /></SessionGate>} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Navigate to="/login" replace />} />
 
