@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { AppError } from '../middleware/auth.js';
+import { recalculateSkillScore } from './skillScoreCalculator.js';
 
 export const ACHIEVEMENT_CATEGORIES = [
   'HACKATHON_WIN',
@@ -194,8 +195,35 @@ export function validateAchievementBody(body = {}) {
   return { title, category, organizer, position, achievedOn, description, proofUrl };
 }
 
-export function createShowcaseService(pool) {
+export function createShowcaseService(pool, { ProfileModel = null } = {}) {
+  async function syncStudentScore(userId) {
+    if (!ProfileModel) return;
+    const profile = await ProfileModel.findOne({ userId: String(userId) });
+    if (!profile) return;
+    const [achCounts, projCount] = await Promise.all([
+      pool.query(
+        `select
+           count(*) filter (where position = 'Merit') as merit_count,
+           count(*) filter (where position = 'Participation') as participation_count
+         from public.student_achievements
+         where user_id = $1`,
+        [String(userId)]
+      ),
+      pool.query(
+        `select count(*) as projects_count from public.student_projects where user_id = $1`,
+        [String(userId)]
+      ),
+    ]);
+    recalculateSkillScore(profile, {
+      meritCount: Number(achCounts.rows[0]?.merit_count || 0),
+      participationCount: Number(achCounts.rows[0]?.participation_count || 0),
+      projectsCount: Number(projCount.rows[0]?.projects_count || 0),
+    });
+    await profile.save();
+  }
+
   return {
+    syncStudentScore,
     async listMyProjects(userId) {
       const res = await pool.query(
         `select * from public.student_projects where user_id = $1 order by created_at desc`,
@@ -214,6 +242,7 @@ export function createShowcaseService(pool) {
          returning *`,
         [id, String(userId), v.title, v.summary, v.techStack, v.repoUrl, v.liveUrl, v.teamSize]
       );
+      await syncStudentScore(userId);
       return rowToProject(res.rows[0]);
     },
 
@@ -227,6 +256,7 @@ export function createShowcaseService(pool) {
         [String(id), String(userId), v.title, v.summary, v.techStack, v.repoUrl, v.liveUrl, v.teamSize]
       );
       if (!res.rows[0]) throw new AppError(404, 'Project not found.');
+      await syncStudentScore(userId);
       return rowToProject(res.rows[0]);
     },
 
@@ -236,6 +266,7 @@ export function createShowcaseService(pool) {
         [String(id), String(userId)]
       );
       if (!res.rowCount) throw new AppError(404, 'Project not found.');
+      await syncStudentScore(userId);
     },
 
     async listMyAchievements(userId) {
@@ -260,6 +291,7 @@ export function createShowcaseService(pool) {
          returning id, user_id, title, category, organizer, position, achieved_on, description, proof_url, certificate_filename, certificate_size, (certificate_pdf is not null) as has_certificate_pdf, created_at, updated_at`,
         [id, String(userId), v.title, v.category, v.organizer, v.position, v.achievedOn, v.description, v.proofUrl, pdf.buffer, pdf.filename, pdf.size]
       );
+      await syncStudentScore(userId);
       return rowToAchievement(res.rows[0]);
     },
 
@@ -283,6 +315,7 @@ export function createShowcaseService(pool) {
             [String(id), String(userId), v.title, v.category, v.organizer, v.position, v.achievedOn, v.description, v.proofUrl]
           );
       if (!res.rows[0]) throw new AppError(404, 'Achievement not found.');
+      await syncStudentScore(userId);
       return rowToAchievement(res.rows[0]);
     },
 
@@ -315,6 +348,7 @@ export function createShowcaseService(pool) {
         [String(id), String(userId)]
       );
       if (!res.rowCount) throw new AppError(404, 'Achievement not found.');
+      await syncStudentScore(userId);
     },
 
     async getStudentShowcase(userId) {

@@ -40,6 +40,8 @@ function defaultScoreBreakdown(raw) {
     consistency: Number(src.consistency || 0),
     github: Number(src.github || 0),
     hackerrank: Number(src.hackerrank || 0),
+    achievements: Number(src.achievements || 0),
+    projects: Number(src.projects || 0),
   };
 }
 

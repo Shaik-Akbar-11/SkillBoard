@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createShowcaseService, validateAchievementBody, validateCertificatePdf, validateProjectBody } from '../src/services/showcaseService.js';
+import { recalculateSkillScore } from '../src/services/skillScoreCalculator.js';
 
 test('validateProjectBody enforces safe URLs and normalizes tech stack', () => {
   const valid = validateProjectBody({
@@ -108,4 +109,24 @@ test('showcaseService scopes updates/deletes by owner and filters HOD branch', a
   assert.equal(calls[1].params[0], 'CSM');
   assert.match(calls[2].sql, /ac\.category = \$3/i);
   assert.equal(calls[2].params[2], 'HACKATHON_WIN');
+});
+
+test('recalculateSkillScore scores achievements and projects with caps and preserves across platform syncs', () => {
+  const profile = { platformStats: {}, scoreBreakdown: {} };
+  recalculateSkillScore(profile, { meritCount: 2, participationCount: 3, projectsCount: 2 });
+  assert.equal(profile.scoreBreakdown.achievements, 160); // 2*50 + 3*20
+  assert.equal(profile.scoreBreakdown.projects, 80); // 2*40
+  assert.equal(profile.skillScore, 240);
+
+  // Preserves achievement/project points when platform sync calls recalculateSkillScore without counts
+  recalculateSkillScore(profile);
+  assert.equal(profile.scoreBreakdown.achievements, 160);
+  assert.equal(profile.scoreBreakdown.projects, 80);
+  assert.equal(profile.skillScore, 240);
+
+  // Caps prevent score spam
+  recalculateSkillScore(profile, { meritCount: 20, participationCount: 20, projectsCount: 20 });
+  assert.equal(profile.scoreBreakdown.achievements, 500);
+  assert.equal(profile.scoreBreakdown.projects, 400);
+  assert.equal(profile.skillScore, 900);
 });

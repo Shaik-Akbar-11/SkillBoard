@@ -243,7 +243,7 @@ export default function ProjectsPage() {
       <header className="sb-compact-head">
         <div>
           <h1>Achievements &amp; Projects</h1>
-          <p>Showcase your hackathon wins, competition results, participations, and built projects to your HOD and Admin.</p>
+          <p>Merit: +50 pts · Participation: +20 pts (cap 500) · Project: +40 pts (cap 400) — added to your Skill Score.</p>
         </div>
         <div className="sb-compact-right">
           <div className="sb-segmented" role="tablist" aria-label="Switch Achievements or Projects">
@@ -326,7 +326,10 @@ export default function ProjectsPage() {
                 <article key={p.id} className="sb-showcase-card">
                   <div className="spread">
                     <h3>{p.title}</h3>
-                    <span className="sb-status sb-status-linked">Team of {p.teamSize}</span>
+                    <div className="sb-hero-actions" style={{ gap: 6 }}>
+                      <span className="sb-score-chip">+40 pts</span>
+                      <span className="sb-status sb-status-linked">Team of {p.teamSize}</span>
+                    </div>
                   </div>
                   <p className="sb-muted">{p.summary}</p>
                   {p.techStack?.length > 0 && (
@@ -427,9 +430,12 @@ export default function ProjectsPage() {
                 return (
                   <article key={a.id} className="sb-showcase-card sb-ach-card">
                     <div className="spread">
-                      <span className={`sb-status ${isMerit ? 'sb-status-synced' : 'sb-status-linked'}`}>
-                        {a.position || 'Merit'}
-                      </span>
+                      <div className="sb-hero-actions" style={{ gap: 6 }}>
+                        <span className={`sb-status ${isMerit ? 'sb-status-synced' : 'sb-status-linked'}`}>
+                          {a.position || 'Merit'}
+                        </span>
+                        <span className="sb-score-chip">{isMerit ? '+50 pts' : '+20 pts'}</span>
+                      </div>
                       <small className="sb-muted">{a.achievedOn ? fmtDate(a.achievedOn) : 'Date N/A'}</small>
                     </div>
                     <h3>{a.title}</h3>

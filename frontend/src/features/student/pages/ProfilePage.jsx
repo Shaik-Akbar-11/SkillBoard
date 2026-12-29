@@ -88,6 +88,8 @@ export default function ProfilePage() {
     ['Consistency', breakdown.consistency || 0, '#16af68'],
     ['GitHub Activity', breakdown.github || 0, '#181717'],
     ['HackerRank Badges & Stars', breakdown.hackerrank || 0, '#059669'],
+    ['Achievements (Merit/Participation)', breakdown.achievements || 0, '#086342'],
+    ['Projects', breakdown.projects || 0, '#3730a3'],
   ];
   const maxBreakdown = Math.max(1, ...breakdownEntries.map(([, v]) => v));
 
