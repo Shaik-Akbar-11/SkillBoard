@@ -10,6 +10,8 @@ const CONTEST_PAGE = 8;
 
 export default function StudentDetailDrawer({
   student,
+  projects = [],
+  achievements = [],
   loading = false,
   error = '',
   onClose,
@@ -237,6 +239,68 @@ export default function StudentDetailDrawer({
                 />
               </section>
             )}
+
+            {/* Projects */}
+            <section className="sb-card">
+              <h3>Projects ({projects.length})</h3>
+              {projects.length === 0 ? (
+                <p className="sb-muted sb-mt">No projects posted by this student yet.</p>
+              ) : (
+                <div className="sb-showcase-grid sb-mt">
+                  {projects.map(p => (
+                    <article key={p.id} className="sb-showcase-card sb-showcase-compact">
+                      <div className="spread">
+                        <b>{p.title}</b>
+                        <span className="sb-status sb-status-linked">Team {p.teamSize || 1}</span>
+                      </div>
+                      <p className="sb-muted">{p.summary}</p>
+                      {p.techStack?.length > 0 && (
+                        <div className="sb-chip-row">
+                          {p.techStack.map(t => <span key={t} className="sb-mini-chip">{t}</span>)}
+                        </div>
+                      )}
+                      {(p.repoUrl || p.liveUrl) && (
+                        <div className="sb-hero-actions">
+                          {p.repoUrl && <a className="sb-link-pill" href={p.repoUrl} target="_blank" rel="noreferrer">GitHub ↗</a>}
+                          {p.liveUrl && <a className="sb-link-pill" href={p.liveUrl} target="_blank" rel="noreferrer">Live Demo ↗</a>}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Achievements */}
+            <section className="sb-card">
+              <h3>Achievements ({achievements.length})</h3>
+              {achievements.length === 0 ? (
+                <p className="sb-muted sb-mt">No achievements recorded by this student yet.</p>
+              ) : (
+                <div className="sb-showcase-grid sb-mt">
+                  {achievements.map(a => (
+                    <article key={a.id} className="sb-showcase-card sb-showcase-compact sb-ach-card">
+                      <div className="spread">
+                        <span className="sb-status sb-status-synced">{String(a.category || '').replace(/_/g, ' ')}</span>
+                        <small className="sb-muted">{a.achievedOn ? fmtDate(a.achievedOn) : ''}</small>
+                      </div>
+                      <b>{a.title}</b>
+                      {(a.position || a.organizer) && (
+                        <small className="sb-ach-meta">
+                          {a.position && <strong>{a.position}</strong>}
+                          {a.position && a.organizer && ' · '}
+                          {a.organizer}
+                        </small>
+                      )}
+                      {a.description && <p className="sb-muted">{a.description}</p>}
+                      {a.proofUrl && (
+                        <div><a className="sb-link-pill" href={a.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a></div>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
         ) : null}
       </div>

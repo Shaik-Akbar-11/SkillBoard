@@ -14,6 +14,7 @@ import HandlesPage from './features/student/pages/HandlesPage.jsx';
 import LeaderboardPage from './features/student/pages/LeaderboardPage.jsx';
 import ContestsPage from './features/student/pages/ContestsPage.jsx';
 import HeadToHeadPage from './features/student/pages/HeadToHeadPage.jsx';
+import ProjectsPage from './features/student/pages/ProjectsPage.jsx';
 import StudentHeader from './features/student/components/StudentHeader.jsx';
 import HodHeader from './features/hod/components/HodHeader.jsx';
 import HODDashboard from './features/hod/pages/HODDashboard.jsx';
@@ -26,6 +27,8 @@ import AdminImportPage from './features/admin/pages/AdminImportPage.jsx';
 import AdminHodsPage from './features/admin/pages/AdminHodsPage.jsx';
 import AdminPasswordsPage from './features/admin/pages/AdminPasswordsPage.jsx';
 import RoleLeaderboardPage from './components/common/RoleLeaderboardPage.jsx';
+import RoleShowcasePage from './components/common/RoleShowcasePage.jsx';
+import SiteFooter from './components/common/SiteFooter.jsx';
 
 function Shell() {
   const { user, status, logout } = useAuth();
@@ -90,6 +93,7 @@ function Shell() {
           <Route path="/student/leaderboard" element={<LeaderboardPage />} />
           <Route path="/student/contests" element={<ContestsPage />} />
           <Route path="/student/head-to-head" element={<HeadToHeadPage />} />
+          <Route path="/student/projects" element={<ProjectsPage />} />
           <Route path="/student/settings" element={<AccountSettings />} />
         </Route>
 
@@ -97,6 +101,7 @@ function Shell() {
           <Route path="/hod" element={<HODDashboard />} />
           <Route path="/hod/students" element={<HodStudentsPage />} />
           <Route path="/hod/leaderboard" element={<RoleLeaderboardPage role="HOD" />} />
+          <Route path="/hod/projects" element={<RoleShowcasePage role="HOD" />} />
           <Route path="/hod/reports" element={<HodReportsPage />} />
           <Route path="/hod/settings" element={<AccountSettings />} />
         </Route>
@@ -105,6 +110,7 @@ function Shell() {
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/students" element={<AdminStudentsPage />} />
           <Route path="/admin/leaderboard" element={<RoleLeaderboardPage role="ADMIN" />} />
+          <Route path="/admin/projects" element={<RoleShowcasePage role="ADMIN" />} />
           <Route path="/admin/import" element={<AdminImportPage />} />
           <Route path="/admin/hods" element={<AdminHodsPage />} />
           <Route path="/admin/passwords" element={<AdminPasswordsPage />} />
@@ -113,6 +119,7 @@ function Shell() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <SiteFooter compact={path === '/login'} />
     </div>
   );
 }

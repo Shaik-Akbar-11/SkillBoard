@@ -59,6 +59,24 @@ export default function HandlesPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  function resetHandlesAndFilters() {
+    const hadEdits = PLATFORMS.some(p => (form[p.key] || '').trim() !== (profile?.[p.key + 'Handle'] || ''));
+    const hadFilter = Boolean(query.trim()) || filter !== 'all';
+    hydrate(profile);
+    setQuery('');
+    setFilter('all');
+    setError('');
+    if (hadEdits && hadFilter) {
+      setNotice('Unsaved handle edits and filters were reset.');
+    } else if (hadEdits) {
+      setNotice('Unsaved handle edits reset to your saved handles.');
+    } else if (hadFilter) {
+      setNotice('Search and filter reset.');
+    } else {
+      setNotice('All fields are already reset.');
+    }
+  }
+
   async function saveAll(e) {
     if (e) e.preventDefault();
     setError('');
@@ -279,7 +297,14 @@ export default function HandlesPage() {
               <small className="sb-muted">Saved connected platforms hide automatically until you click Edit Connected.</small>
             </div>
             <div className="sb-hero-actions">
-              <button type="button" className="secondary" onClick={() => hydrate(profile)} disabled={saving}>Reset</button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={resetHandlesAndFilters}
+                disabled={saving || (!pendingChanges && !query.trim() && filter === 'all')}
+              >
+                Reset
+              </button>
               <button type="submit" className="primary" disabled={saving || !pendingChanges}>
                 {saving ? 'Saving…' : 'Save Handles'}
               </button>

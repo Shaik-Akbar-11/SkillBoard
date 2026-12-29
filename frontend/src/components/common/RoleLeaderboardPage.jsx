@@ -133,6 +133,8 @@ export default function RoleLeaderboardPage({ role }) {
 
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [selectedProjects, setSelectedProjects] = useState([]);
+  const [selectedAchievements, setSelectedAchievements] = useState([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
 
@@ -317,12 +319,16 @@ export default function RoleLeaderboardPage({ role }) {
   async function openStudent(userId) {
     if (!userId) return;
     setSelectedStudent(null);
+    setSelectedProjects([]);
+    setSelectedAchievements([]);
     setDetailError('');
     setDetailLoading(true);
     try {
       const endpoint = isAdmin ? `/admin/students/${encodeURIComponent(userId)}` : `/hod/students/${encodeURIComponent(userId)}`;
       const res = await authorized(endpoint);
       setSelectedStudent(res.student);
+      setSelectedProjects(res.projects || []);
+      setSelectedAchievements(res.achievements || []);
     } catch (err) {
       setDetailError(err.message || 'Could not load student details.');
     } finally {
@@ -692,10 +698,14 @@ export default function RoleLeaderboardPage({ role }) {
       {(selectedStudent || detailLoading || detailError) && (
         <StudentDetailDrawer
           student={selectedStudent}
+          projects={selectedProjects}
+          achievements={selectedAchievements}
           loading={detailLoading}
           error={detailError}
           onClose={() => {
             setSelectedStudent(null);
+            setSelectedProjects([]);
+            setSelectedAchievements([]);
             setDetailError('');
             setDetailLoading(false);
           }}

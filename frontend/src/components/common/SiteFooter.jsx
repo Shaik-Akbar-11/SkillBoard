@@ -1,0 +1,74 @@
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth.js';
+import { roleHome } from '../../features/auth/auth.validation.js';
+
+export default function SiteFooter({ compact = false }) {
+  const { user } = useAuth();
+  const year = new Date().getFullYear();
+
+  const linkFor = (role, fallback = '/login') => (user?.role === role ? roleHome(role) : fallback);
+
+  if (compact) {
+    return (
+      <footer className="sb-footer sb-footer-compact" aria-label="SkillBoard modules footer">
+        <div className="sb-footer-compact-inner">
+          <span><strong>SkillBoard</strong> · RVR &amp; JC College of Engineering</span>
+          <div className="sb-footer-links">
+            <Link to={linkFor('STUDENT')}>Student Module</Link>
+            <span aria-hidden="true">·</span>
+            <Link to={linkFor('HOD')}>HOD Module</Link>
+            <span aria-hidden="true">·</span>
+            <Link to={linkFor('ADMIN')}>Admin Module</Link>
+          </div>
+          <span>© {year}</span>
+        </div>
+      </footer>
+    );
+  }
+
+  return (
+    <footer className="sb-footer" aria-label="SkillBoard footer">
+      <div className="sb-footer-grid">
+        <div className="sb-footer-brand">
+          <strong>SkillBoard</strong>
+          <p>RVR &amp; JC College of Engineering — Unified coding analytics, projects, achievements &amp; placement shortlist hub.</p>
+        </div>
+
+        <div>
+          <h4>Student Module</h4>
+          <ul>
+            <li><Link to={linkFor('STUDENT')}>Dashboard &amp; Sync</Link></li>
+            <li><Link to={user?.role === 'STUDENT' ? '/student/platforms' : '/login'}>Platforms &amp; Handles</Link></li>
+            <li><Link to={user?.role === 'STUDENT' ? '/student/leaderboard' : '/login'}>Leaderboard &amp; Contests</Link></li>
+            <li><Link to={user?.role === 'STUDENT' ? '/student/projects' : '/login'}>Projects &amp; Achievements</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>HOD Module</h4>
+          <ul>
+            <li><Link to={linkFor('HOD')}>Department Overview</Link></li>
+            <li><Link to={user?.role === 'HOD' ? '/hod/students' : '/login'}>Branch Students</Link></li>
+            <li><Link to={user?.role === 'HOD' ? '/hod/leaderboard' : '/login'}>Top 10 / 50 Shortlist</Link></li>
+            <li><Link to={user?.role === 'HOD' ? '/hod/projects' : '/login'}>Projects &amp; Achievements</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Admin Module</h4>
+          <ul>
+            <li><Link to={linkFor('ADMIN')}>College Overview</Link></li>
+            <li><Link to={user?.role === 'ADMIN' ? '/admin/students' : '/login'}>All Students &amp; Leaderboard</Link></li>
+            <li><Link to={user?.role === 'ADMIN' ? '/admin/import' : '/login'}>Excel Roster &amp; HODs</Link></li>
+            <li><Link to={user?.role === 'ADMIN' ? '/admin/projects' : '/login'}>Projects &amp; Achievements</Link></li>
+          </ul>
+        </div>
+      </div>
+
+      <div className="sb-footer-bottom">
+        <span>© {year} RVR &amp; JC College of Engineering · SkillBoard</span>
+        <span>Student · HOD · Admin</span>
+      </div>
+    </footer>
+  );
+}

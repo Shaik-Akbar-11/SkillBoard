@@ -78,6 +78,40 @@ create table if not exists public.system_settings (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create table if not exists public.student_projects (
+  id text primary key,
+  user_id text not null references public.users (id) on delete cascade,
+  title text not null,
+  summary text not null,
+  tech_stack text[] not null default '{}'::text[],
+  repo_url text,
+  live_url text,
+  team_size integer not null default 1 check (team_size >= 1 and team_size <= 20),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_student_projects_user_id on public.student_projects (user_id);
+create index if not exists idx_student_projects_created_at on public.student_projects (created_at desc);
+
+create table if not exists public.student_achievements (
+  id text primary key,
+  user_id text not null references public.users (id) on delete cascade,
+  title text not null,
+  category text not null check (category in ('HACKATHON_WIN', 'COMPETITION_WIN', 'PARTICIPATION', 'CERTIFICATION', 'AWARD')),
+  organizer text,
+  position text,
+  achieved_on date,
+  description text,
+  proof_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_student_achievements_user_id on public.student_achievements (user_id);
+create index if not exists idx_student_achievements_category on public.student_achievements (category);
+create index if not exists idx_student_achievements_date on public.student_achievements (achieved_on desc nulls last, created_at desc);
 `;
 
 function resolveSsl(connectionString, sslOverride = '') {

@@ -6,12 +6,14 @@ import { getPostgresHealth } from './db/postgres.js';
 import { createAuthMiddleware, createRateLimiter, errorHandler, requestGuard } from './middleware/auth.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createAdminRouter, createHodRouter } from './routes/roleRoutes.js';
+import { createAdminShowcaseRouter, createHodShowcaseRouter, createStudentShowcaseRouter } from './routes/showcaseRoutes.js';
 import { createStudentRouter } from './routes/studentRoutes.js';
 
 export function createApp({
   authService,
   studentService,
   adminStudentService,
+  showcaseService,
   jwtService,
   UserModel,
   RefreshTokenModel,
@@ -59,8 +61,17 @@ export function createApp({
     createAuthRouter({ authService, authMiddleware, rateLimiter, cookieSecure, cookieSameSite, allowPublicRegistration })
   );
   app.use('/api/v1/student', createStudentRouter({ studentService, authMiddleware }));
-  app.use('/api/v1/hod', createHodRouter({ authMiddleware, ProfileModel }));
-  app.use('/api/v1/admin', createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel }));
+  if (showcaseService) {
+    app.use('/api/v1/student', createStudentShowcaseRouter({ authMiddleware, showcaseService }));
+  }
+  app.use('/api/v1/hod', createHodRouter({ authMiddleware, ProfileModel, showcaseService }));
+  if (showcaseService) {
+    app.use('/api/v1/hod', createHodShowcaseRouter({ authMiddleware, showcaseService }));
+  }
+  app.use('/api/v1/admin', createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel, showcaseService }));
+  if (showcaseService) {
+    app.use('/api/v1/admin', createAdminShowcaseRouter({ authMiddleware, showcaseService }));
+  }
 
   app.use((_req, res) => {
     res.status(404).json({ message: 'Not found.' });

@@ -11,6 +11,7 @@ const STUDENT_TABS = [
   { to: '/student/leaderboard', label: 'Leaderboard', icon: 'trophy' },
   { to: '/student/contests', label: 'Contests', icon: 'flag' },
   { to: '/student/head-to-head', label: 'Head to Head', icon: 'vs' },
+  { to: '/student/projects', label: 'Projects', icon: 'folder' },
 ];
 
 function TabIcon({ name }) {
@@ -28,6 +29,8 @@ function TabIcon({ name }) {
       return <svg {...props}><path d="M5 21V4h11l-1.5 4L16 12H5" /></svg>;
     case 'vs':
       return <svg {...props}><path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13 5l-2 14" /></svg>;
+    case 'folder':
+      return <svg {...props}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" /></svg>;
     default:
       return null;
   }

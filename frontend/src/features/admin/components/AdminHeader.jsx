@@ -9,6 +9,7 @@ const ADMIN_TABS = [
   { to: '/admin', label: 'Overview', end: true, icon: 'home' },
   { to: '/admin/students', label: 'Students', icon: 'users' },
   { to: '/admin/leaderboard', label: 'Leaderboard', icon: 'trophy' },
+  { to: '/admin/projects', label: 'Projects', icon: 'folder' },
   { to: '/admin/import', label: 'Import Excel', icon: 'upload' },
   { to: '/admin/hods', label: 'HODs', icon: 'shield' },
   { to: '/admin/passwords', label: 'Passwords', icon: 'key' },
@@ -29,6 +30,8 @@ function TabIcon({ name }) {
       return <svg {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>;
     case 'key':
       return <svg {...props}><circle cx="7.5" cy="15.5" r="5.5" /><path d="m21 2-9.6 9.6M15.5 7.5l3 3" /></svg>;
+    case 'folder':
+      return <svg {...props}><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" /></svg>;
     default:
       return null;
   }

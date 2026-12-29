@@ -58,7 +58,7 @@ function toRosterRow(p) {
   };
 }
 
-export function createHodRouter({ authMiddleware, ProfileModel }) {
+export function createHodRouter({ authMiddleware, ProfileModel, showcaseService }) {
   const router = Router();
   const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -134,7 +134,8 @@ export function createHodRouter({ authMiddleware, ProfileModel }) {
           throw new AppError(403, 'Access denied. Student belongs to another branch.');
         }
         const plain = typeof profile.toObject === 'function' ? profile.toObject() : profile;
-        res.json({ student: plain });
+        const showcase = showcaseService ? await showcaseService.getStudentShowcase(plain.userId) : { projects: [], achievements: [] };
+        res.json({ student: plain, ...showcase });
       })
     );
   }
@@ -142,7 +143,7 @@ export function createHodRouter({ authMiddleware, ProfileModel }) {
   return router;
 }
 
-export function createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel }) {
+export function createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel, showcaseService }) {
   const router = Router();
   const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -236,7 +237,8 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
         const profile = await ProfileModel.findOne({ userId: req.params.userId });
         if (!profile) throw new AppError(404, 'Student not found.');
         const plain = typeof profile.toObject === 'function' ? profile.toObject() : profile;
-        res.json({ student: plain });
+        const showcase = showcaseService ? await showcaseService.getStudentShowcase(plain.userId) : { projects: [], achievements: [] };
+        res.json({ student: plain, ...showcase });
       })
     );
 

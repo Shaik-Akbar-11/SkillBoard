@@ -21,6 +21,8 @@ export default function HodStudentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [selectedProjects, setSelectedProjects] = useState([]);
+  const [selectedAchievements, setSelectedAchievements] = useState([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
 
@@ -57,11 +59,15 @@ export default function HodStudentsPage() {
   async function openStudent(userId) {
     if (!userId) return;
     setSelectedStudent(null);
+    setSelectedProjects([]);
+    setSelectedAchievements([]);
     setDetailError('');
     setDetailLoading(true);
     try {
       const res = await authorized(`/hod/students/${encodeURIComponent(userId)}`);
       setSelectedStudent(res.student);
+      setSelectedProjects(res.projects || []);
+      setSelectedAchievements(res.achievements || []);
     } catch (err) {
       setDetailError(err.message || 'Could not load student details.');
     } finally {
@@ -223,6 +229,8 @@ export default function HodStudentsPage() {
       {(selectedStudent || detailLoading || detailError) && (
         <StudentDetailDrawer
           student={selectedStudent}
+          projects={selectedProjects}
+          achievements={selectedAchievements}
           loading={detailLoading}
           error={detailError}
           onClose={closeDrawer}
