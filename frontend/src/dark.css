@@ -52,17 +52,65 @@ html[data-theme='dark'] .workspace .bg-slate-50 {
   background: linear-gradient(180deg, #0d1a30 0%, #0b1220 420px) !important;
 }
 html[data-theme='dark'] .summit {
-  background: linear-gradient(135deg, #0a1426 0%, #102442 60%, #0b1220 100%) !important;
+  background:
+    linear-gradient(95deg, rgba(6, 17, 36, 0.88) 0%, rgba(8, 22, 46, 0.68) 48%, rgba(6, 17, 36, 0.28) 100%),
+    url('/student-coding.png') center top / 100% 100svh no-repeat #0b1220 !important;
   color: #edf4ff;
 }
 html[data-theme='dark'] .summit header {
   color: #edf4ff;
 }
 html[data-theme='dark'] .summit .pitch p {
-  color: #bfd4ee;
+  color: #d6e6fa;
+}
+html[data-theme='dark'] .summit .pitch .actions a {
+  color: #edf4ff;
+}
+html[data-theme='dark'] .sb-landing-highlights {
+  background: #0b1424;
+  border-top: 1px solid #1e3354;
+}
+html[data-theme='dark'] .sb-highlight-stat,
+html[data-theme='dark'] .sb-module-card {
+  background: #122038;
+  border-color: #243857;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+html[data-theme='dark'] .sb-highlight-stat strong,
+html[data-theme='dark'] .sb-highlights-head h2,
+html[data-theme='dark'] .sb-module-card h3,
+html[data-theme='dark'] .sb-module-cta {
+  color: #edf4ff;
+}
+html[data-theme='dark'] .sb-highlight-stat b,
+html[data-theme='dark'] .sb-module-cta:hover {
+  color: #7cc4fa;
+}
+html[data-theme='dark'] .sb-highlight-stat small,
+html[data-theme='dark'] .sb-highlights-head p,
+html[data-theme='dark'] .sb-module-card li {
+  color: #b7cde8;
+}
+html[data-theme='dark'] .sb-module-card li::before {
+  color: #6ee7b7;
+}
+html[data-theme='dark'] .sb-module-cta {
+  border-top-color: #243857;
 }
 html[data-theme='dark'] .access {
-  background: linear-gradient(135deg, #0a1426 0%, #102442 60%, #0b1220 100%) !important;
+  background:
+    linear-gradient(95deg, rgba(6, 17, 36, 0.78) 0%, rgba(8, 22, 46, 0.52) 55%, rgba(6, 17, 36, 0.36) 100%),
+    url('/campus-lab.png') center / cover no-repeat #0b1220 !important;
+}
+@media (max-width: 1100px), (max-aspect-ratio: 5/4) {
+  html[data-theme='dark'] .summit {
+    background: #0b1424 !important;
+  }
+  html[data-theme='dark'] .summit .pitch:after {
+    background:
+      linear-gradient(180deg, rgba(11, 20, 36, 0.92), rgba(11, 20, 36, 0.25) 28%),
+      url('/student-coding.png') right center / cover no-repeat;
+  }
 }
 html[data-theme='dark'] .access header {
   background: rgba(15, 26, 46, 0.92) !important;
