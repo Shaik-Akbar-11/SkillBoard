@@ -125,8 +125,8 @@ export default function ProfilePage() {
         </div>
         <div className={`sb-hero-actions ${isVeryLongName ? 'sb-hero-actions-bar' : 'sb-hero-actions-grid'}`}>
           <Link className="secondary" to="/student/profile">My Profile</Link>
-          <Link className="secondary" to="/student/handles">
-            {connectedCount === 0 ? '+ Connect Handles' : `Manage Handles (${connectedCount}/${PLATFORMS.length})`}
+          <Link className="secondary" to="/student/platforms">
+            {connectedCount === 0 ? '+ Connect Platforms' : `Platforms (${connectedCount}/${PLATFORMS.length})`}
           </Link>
           <button type="button" className="primary" onClick={syncNow} disabled={syncing || connectedCount === 0}>
             {syncing ? 'Syncing…' : '↻ Sync Profiles'}
@@ -150,7 +150,7 @@ export default function ProfilePage() {
             </p>
           </div>
           <div className="sb-empty-cta-actions">
-            <Link className="sb-cta-btn" to="/student/handles">+ Connect Coding Handles</Link>
+            <Link className="sb-cta-btn" to="/student/platforms">+ Connect Coding Platforms</Link>
             <Link className="secondary" to="/student/profile">Open Profile View →</Link>
           </div>
         </section>
@@ -191,11 +191,11 @@ export default function ProfilePage() {
           <p className="sb-muted">Tap any of your {connectedCount} connected platforms to view complete stats, difficulty charts &amp; contest logs.</p>
           <b>Open Platforms →</b>
         </Link>
-        <Link className="sb-quick-card" to="/student/handles">
-          <span className="sb-eyebrow">Connect Accounts</span>
-          <h3>Coding Handles Manager</h3>
-          <p className="sb-muted">Connect up to {PLATFORMS.length} coding platforms including LeetCode, CodeChef, Codeforces, GFG, HackerRank, GitHub, AtCoder, Kaggle &amp; more.</p>
-          <b>Manage Handles →</b>
+        <Link className="sb-quick-card" to="/student/projects">
+          <span className="sb-eyebrow">Showcase</span>
+          <h3>Achievements &amp; Projects</h3>
+          <p className="sb-muted">Upload verified Merit/Participation PDF certificates and post projects with GitHub &amp; live demo links.</p>
+          <b>Open Achievements →</b>
         </Link>
         <Link className="sb-quick-card" to="/student/leaderboard">
           <span className="sb-eyebrow">Rankings</span>

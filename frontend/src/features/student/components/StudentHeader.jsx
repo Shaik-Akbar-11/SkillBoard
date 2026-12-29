@@ -8,7 +8,6 @@ import ThemeToggle from '../../../components/common/ThemeToggle.jsx';
 const STUDENT_TABS = [
   { to: '/student', label: 'Dashboard', end: true, icon: 'home' },
   { to: '/student/platforms', label: 'Platforms', icon: 'grid' },
-  { to: '/student/handles', label: 'Handles', icon: 'link' },
   { to: '/student/leaderboard', label: 'Leaderboard', icon: 'trophy' },
   { to: '/student/contests', label: 'Contests', icon: 'flag' },
   { to: '/student/head-to-head', label: 'Head to Head', icon: 'vs' },
@@ -20,8 +19,6 @@ function TabIcon({ name }) {
   switch (name) {
     case 'home':
       return <svg {...props}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /></svg>;
-    case 'link':
-      return <svg {...props}><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93" /><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.07" /></svg>;
     case 'grid':
       return <svg {...props}><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>;
     case 'trophy':

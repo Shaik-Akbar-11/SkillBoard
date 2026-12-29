@@ -11,7 +11,6 @@ import AccountSettings from './features/auth/pages/AccountSettings.jsx';
 import Dashboard from './features/student/pages/Dashboard.jsx';
 import StudentProfilePage from './features/student/pages/StudentProfilePage.jsx';
 import PlatformsPage from './features/student/pages/PlatformsPage.jsx';
-import HandlesPage from './features/student/pages/HandlesPage.jsx';
 import LeaderboardPage from './features/student/pages/LeaderboardPage.jsx';
 import ContestsPage from './features/student/pages/ContestsPage.jsx';
 import HeadToHeadPage from './features/student/pages/HeadToHeadPage.jsx';
@@ -92,7 +91,7 @@ function Shell() {
           <Route path="/student" element={<Dashboard />} />
           <Route path="/student/profile" element={<StudentProfilePage />} />
           <Route path="/student/platforms" element={<PlatformsPage />} />
-          <Route path="/student/handles" element={<HandlesPage />} />
+          <Route path="/student/handles" element={<Navigate to="/student/platforms" replace />} />
           <Route path="/student/leaderboard" element={<LeaderboardPage />} />
           <Route path="/student/contests" element={<ContestsPage />} />
           <Route path="/student/head-to-head" element={<HeadToHeadPage />} />

@@ -32,7 +32,6 @@ export default function PlatformsPage() {
   const [selected, setSelected] = useState(
     initialParam && PLATFORMS.some(p => p.key === initialParam) ? initialParam : null
   );
-  const [showAll, setShowAll] = useState(false);
   const [profile, setProfile] = useState(null);
   const [contestPage, setContestPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -182,10 +181,8 @@ export default function PlatformsPage() {
   }
 
   const connectedPlatforms = PLATFORMS.filter(p => Boolean(profile?.[p.key + 'Handle']));
+  const unconnectedPlatforms = PLATFORMS.filter(p => !profile?.[p.key + 'Handle']);
   const connectedCount = connectedPlatforms.length;
-  const visiblePlatforms = showAll || (selected && !connectedPlatforms.some(p => p.key === selected))
-    ? PLATFORMS
-    : connectedPlatforms;
   const activeMeta = selected ? PLATFORMS.find(p => p.key === selected) : null;
   const activeStats = activeMeta ? (profile?.platformStats?.[activeMeta.key] || {}) : null;
   const activeHandle = activeMeta ? profile?.[activeMeta.key + 'Handle'] : null;
@@ -195,19 +192,14 @@ export default function PlatformsPage() {
     <main className="sb-page">
       <header className="sb-compact-head">
         <div>
-          <h1>{showAll ? 'All Platforms' : 'Connected Platforms'}</h1>
-          <p>{connectedCount}/{PLATFORMS.length} connected · Last synced {fmtDateTime(profile?.lastSyncedAt)} · Tap any card to open full data</p>
+          <h1>Coding Platforms</h1>
+          <p>{connectedCount}/{PLATFORMS.length} connected · Last synced {fmtDateTime(profile?.lastSyncedAt)} · Tap any card to view stats, connect, or edit username</p>
         </div>
         <div className="sb-compact-right">
-          <div className="sb-segmented" role="tablist" aria-label="Filter platforms">
-            <button type="button" role="tab" aria-pressed={!showAll} onClick={() => setShowAll(false)}>
-              Connected ({connectedCount})
-            </button>
-            <button type="button" role="tab" aria-pressed={showAll} onClick={() => setShowAll(true)}>
-              All ({PLATFORMS.length})
-            </button>
-          </div>
-          <Link className="secondary" to="/student/handles">Manage Handles</Link>
+          <span className="sb-stat-badge">
+            <span>CONNECTED</span>
+            <strong>{connectedCount}/{PLATFORMS.length}</strong>
+          </span>
           <button type="button" className="primary" onClick={syncAll} disabled={syncing || connectedCount === 0}>
             {syncing ? 'Syncing…' : '↻ Sync All'}
           </button>
@@ -217,38 +209,44 @@ export default function PlatformsPage() {
       {error && <p role="alert" className="error sb-banner">{error}</p>}
       {notice && <p role="status" className="sb-notice sb-banner">{notice}</p>}
 
-      {visiblePlatforms.length === 0 ? (
-        <section className="sb-empty-cta" aria-label="No platforms connected">
-          <div className="sb-empty-cta-copy">
-            <span className="sb-eyebrow">Get Started</span>
-            <h2>No Coding Platforms Connected Yet</h2>
-            <p>Connect your LeetCode, CodeChef, Codeforces, GeeksforGeeks, HackerRank, GitHub, or AtCoder handles to see your live platform cards here.</p>
+      {connectedPlatforms.length > 0 && (
+        <section>
+          <div className="sb-section-head">
+            <h2>Connected Platforms ({connectedPlatforms.length})</h2>
+            <span className="sb-muted">Tap any card to view full data, edit username, or remove</span>
           </div>
-          <div className="sb-empty-cta-actions">
-            <Link className="sb-cta-btn" to="/student/handles">+ Connect Coding Handles</Link>
-            <button type="button" className="secondary" onClick={() => setShowAll(true)}>Browse All {PLATFORMS.length}</button>
-          </div>
-        </section>
-      ) : (
-        <div className="sb-active-grid">
-          {visiblePlatforms.map(meta => {
-            const isSelected = selected === meta.key;
-            const linked = Boolean(profile?.[meta.key + 'Handle']);
-            return (
+          <div className="sb-active-grid sb-mt">
+            {connectedPlatforms.map(meta => (
               <PlatformActiveCard
                 key={meta.key}
                 {...buildPlatformCardData(meta, profile, 'profile')}
-                selected={isSelected}
-                footerHint={
-                  linked
-                    ? 'Tap to open full profile data ↗'
-                    : 'Not connected — tap for connect link'
-                }
+                selected={selected === meta.key}
+                footerHint="Tap for full data & edit ↗"
                 onClick={() => toggleCard(meta.key)}
               />
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {unconnectedPlatforms.length > 0 && (
+        <section>
+          <div className="sb-section-head">
+            <h2>{connectedPlatforms.length === 0 ? 'Connect Your Coding Platforms' : `More Platforms to Connect (${unconnectedPlatforms.length})`}</h2>
+            <span className="sb-muted">Tap any card and enter just your username to connect</span>
+          </div>
+          <div className="sb-active-grid sb-mt">
+            {unconnectedPlatforms.map(meta => (
+              <PlatformActiveCard
+                key={meta.key}
+                {...buildPlatformCardData(meta, profile, 'profile')}
+                selected={selected === meta.key}
+                footerHint="Tap to connect username +"
+                onClick={() => toggleCard(meta.key)}
+              />
+            ))}
+          </div>
+        </section>
       )}
 
       {activeMeta && (
@@ -379,7 +377,16 @@ export default function PlatformsPage() {
                 <a className="primary" href={activeMeta.urlPrefix + encodeURIComponent(activeHandle)} target="_blank" rel="noreferrer">
                   Open @{activeHandle} on {activeMeta.name} ↗
                 </a>
-                <Link className="secondary" to="/student/handles">Edit Handle</Link>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setHandleInput(activeHandle);
+                    setEditingHandle(true);
+                  }}
+                >
+                  Edit Username
+                </button>
               </div>
             </div>
           ) : activeMeta.key === 'github' ? (

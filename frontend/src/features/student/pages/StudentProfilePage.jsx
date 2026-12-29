@@ -123,8 +123,8 @@ export default function StudentProfilePage() {
           <p>Identity details, connected coding handles, sync health &amp; quick account controls.</p>
         </div>
         <div className="sb-compact-right">
-          <Link className="secondary" to="/student/handles">
-            {connectedCount === 0 ? 'Connect Handles' : 'Manage Handles'}
+          <Link className="secondary" to="/student/platforms">
+            {connectedCount === 0 ? 'Connect Platforms' : 'Manage Platforms'}
           </Link>
           <button type="button" className="primary" onClick={syncNow} disabled={syncing || connectedCount === 0}>
             {syncing ? 'Syncing…' : '↻ Sync Profiles'}
@@ -214,7 +214,7 @@ export default function StudentProfilePage() {
             </div>
           </div>
           <div className="sb-empty-cta-actions">
-            <Link className="sb-cta-btn" to="/student/handles">
+            <Link className="sb-cta-btn" to="/student/platforms">
               + Connect Coding Handles
             </Link>
             <Link className="secondary" to="/student/leaderboard">
@@ -229,7 +229,7 @@ export default function StudentProfilePage() {
               <h2>Connected Coding Handles ({connectedCount})</h2>
               <p className="sb-muted">Live handles linked to your SkillBoard account and their latest sync status.</p>
             </div>
-            <Link className="secondary" to="/student/handles">Edit / Add Handles</Link>
+            <Link className="secondary" to="/student/platforms">Edit / Add Platforms</Link>
           </div>
 
           <div className="table-scroll">
@@ -298,7 +298,7 @@ export default function StudentProfilePage() {
               <h3>More Platforms Available ({unconnectedPlatforms.length})</h3>
               <p className="sb-muted">Boost your Skill Score and showcase more coding work by connecting additional profiles.</p>
             </div>
-            <Link className="primary" to="/student/handles">+ Connect More</Link>
+            <Link className="primary" to="/student/platforms">+ Connect More</Link>
           </div>
           <div className="sb-empty-cta-platforms sb-mt">
             {unconnectedPlatforms.map(p => (

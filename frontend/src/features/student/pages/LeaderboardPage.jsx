@@ -99,7 +99,7 @@ export default function LeaderboardPage() {
             <h3>You are currently Unranked</h3>
             <p>Connect at least one coding platform handle so SkillBoard can calculate your Skill Score and place you on the leaderboard.</p>
           </div>
-          <Link className="sb-cta-btn" to="/student/handles">+ Connect Coding Handles</Link>
+          <Link className="sb-cta-btn" to="/student/platforms">+ Connect Coding Platforms</Link>
         </section>
       )}
 
@@ -167,7 +167,7 @@ export default function LeaderboardPage() {
           <div className="sb-empty-state">
             <h3>No students found in this scope</h3>
             <p className="sb-muted">Try switching to Branch or College scope, or clearing the search filter.</p>
-            <Link className="primary sb-inline-btn" to="/student/handles">Connect Handles</Link>
+            <Link className="primary sb-inline-btn" to="/student/platforms">Connect Platforms</Link>
           </div>
         ) : (
           <>
@@ -222,7 +222,7 @@ export default function LeaderboardPage() {
                       <td>
                         {student.isCurrentUser ? (
                           unranked ? (
-                            <Link className="sb-link-pill" to="/student/handles">Connect →</Link>
+                            <Link className="sb-link-pill" to="/student/platforms">Connect →</Link>
                           ) : (
                             <span className="sb-muted">—</span>
                           )
