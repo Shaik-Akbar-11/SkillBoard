@@ -19,11 +19,31 @@ export default function StudentDetailDrawer({
 }) {
   const [copied, setCopied] = useState('');
   const [contestPage, setContestPage] = useState(1);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState('');
+  const [resetErr, setResetErr] = useState('');
 
   useEffect(() => {
     setContestPage(1);
     setCopied('');
+    setResetMsg('');
+    setResetErr('');
   }, [student?.userId]);
+
+  async function handleResetClick(rollNo) {
+    if (!onResetPassword || !rollNo) return;
+    setResetBusy(true);
+    setResetMsg('');
+    setResetErr('');
+    try {
+      await onResetPassword(rollNo);
+      setResetMsg(`Password for ${rollNo} reset to the common default password.`);
+    } catch (err) {
+      setResetErr(err?.message || 'Could not reset password.');
+    } finally {
+      setResetBusy(false);
+    }
+  }
 
   useEffect(() => {
     function onKey(e) {
@@ -116,12 +136,14 @@ export default function StudentDetailDrawer({
                   </button>
                 )}
                 {onResetPassword && roll && (
-                  <button type="button" className="secondary" onClick={() => onResetPassword(roll)}>
-                    Reset Password
+                  <button type="button" className="secondary" disabled={resetBusy} onClick={() => handleResetClick(roll)}>
+                    {resetBusy ? 'Resetting…' : 'Reset Password'}
                   </button>
                 )}
               </div>
             </section>
+            {resetMsg && <p role="status" className="sb-notice sb-banner">{resetMsg}</p>}
+            {resetErr && <p role="alert" className="error sb-banner">{resetErr}</p>}
 
             {/* Quick KPI Summary */}
             <div className="sb-kpi-grid">

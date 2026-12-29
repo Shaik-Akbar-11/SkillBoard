@@ -66,6 +66,7 @@ export default function AdminStudentsPage() {
       setNotice(`Password for ${roll} reset to the current common default password.`);
     } catch (err) {
       setError(err.message);
+      throw err;
     }
   }
 

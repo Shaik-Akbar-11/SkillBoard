@@ -16,6 +16,14 @@ test('validateProjectBody enforces safe URLs and normalizes tech stack', () => {
 
   assert.throws(
     () => validateProjectBody({
+      title: 'Missing URLs',
+      summary: 'A project missing repository and demo URLs.',
+    }),
+    /required/i
+  );
+
+  assert.throws(
+    () => validateProjectBody({
       title: 'Bad URL',
       summary: 'A project trying to store javascript link.',
       repoUrl: 'javascript:alert(1)',

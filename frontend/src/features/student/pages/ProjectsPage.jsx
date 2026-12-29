@@ -38,7 +38,7 @@ const EMPTY_ACHIEVEMENT = {
 export default function ProjectsPage() {
   const { authorized } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [tab, setTab] = useState(params.get('tab') === 'achievements' ? 'achievements' : 'projects');
+  const [tab, setTab] = useState(params.get('tab') === 'projects' ? 'projects' : 'achievements');
   const [projects, setProjects] = useState([]);
   const [achievements, setAchievements] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -77,7 +77,7 @@ export default function ProjectsPage() {
     setTab(next);
     setError('');
     setNotice('');
-    setParams(next === 'achievements' ? { tab: 'achievements' } : {});
+    setParams(next === 'projects' ? { tab: 'projects' } : {});
   }
 
   function openNewProject() {
@@ -209,22 +209,22 @@ export default function ProjectsPage() {
     <main className="sb-page">
       <header className="sb-compact-head">
         <div>
-          <h1>Projects &amp; Achievements</h1>
-          <p>Showcase your built projects, hackathon wins, competition results, and participations to your HOD and Admin.</p>
+          <h1>Achievements &amp; Projects</h1>
+          <p>Showcase your hackathon wins, competition results, participations, and built projects to your HOD and Admin.</p>
         </div>
         <div className="sb-compact-right">
-          <div className="sb-segmented" role="tablist" aria-label="Switch Projects or Achievements">
-            <button type="button" role="tab" aria-pressed={tab === 'projects'} onClick={() => switchTab('projects')}>
-              Projects ({projects.length})
-            </button>
+          <div className="sb-segmented" role="tablist" aria-label="Switch Achievements or Projects">
             <button type="button" role="tab" aria-pressed={tab === 'achievements'} onClick={() => switchTab('achievements')}>
               Achievements ({achievements.length})
             </button>
+            <button type="button" role="tab" aria-pressed={tab === 'projects'} onClick={() => switchTab('projects')}>
+              Projects ({projects.length})
+            </button>
           </div>
-          {tab === 'projects' ? (
-            <button type="button" className="primary" onClick={openNewProject}>+ Post Project</button>
-          ) : (
+          {tab === 'achievements' ? (
             <button type="button" className="primary" onClick={openNewAchievement}>+ Add Achievement</button>
+          ) : (
+            <button type="button" className="primary" onClick={openNewProject}>+ Post Project</button>
           )}
         </div>
       </header>
@@ -257,12 +257,12 @@ export default function ProjectsPage() {
                     <input className="input" type="number" min="1" max="20" value={projForm.teamSize} onChange={e => setProjForm({ ...projForm, teamSize: e.target.value })} />
                   </label>
                   <label className="field">
-                    GitHub / Repository URL (optional)
-                    <input className="input" type="url" placeholder="https://github.com/..." value={projForm.repoUrl} onChange={e => setProjForm({ ...projForm, repoUrl: e.target.value })} />
+                    GitHub / Repository URL
+                    <input className="input" type="url" required placeholder="https://github.com/..." value={projForm.repoUrl} onChange={e => setProjForm({ ...projForm, repoUrl: e.target.value })} />
                   </label>
                   <label className="field">
-                    Live Demo URL (optional)
-                    <input className="input" type="url" placeholder="https://your-demo.vercel.app" value={projForm.liveUrl} onChange={e => setProjForm({ ...projForm, liveUrl: e.target.value })} />
+                    Live Demo URL
+                    <input className="input" type="url" required placeholder="https://your-demo.vercel.app" value={projForm.liveUrl} onChange={e => setProjForm({ ...projForm, liveUrl: e.target.value })} />
                   </label>
                 </div>
                 <label className="field">
@@ -280,11 +280,13 @@ export default function ProjectsPage() {
           )}
 
           {projects.length === 0 ? (
-            <section className="sb-card sb-empty-state">
-              <h3>No projects posted yet</h3>
-              <p className="sb-muted">Share your web apps, AI/ML models, hardware builds, or hackathon projects so your HOD and Admin can review your work.</p>
-              <button type="button" className="primary sb-inline-btn" onClick={openNewProject}>+ Post Your First Project</button>
-            </section>
+            showProjForm ? null : (
+              <section className="sb-card sb-empty-state">
+                <h3>No projects posted yet</h3>
+                <p className="sb-muted">Share your web apps, AI/ML models, hardware builds, or hackathon projects so your HOD and Admin can review your work.</p>
+                <button type="button" className="primary sb-inline-btn" onClick={openNewProject}>+ Post Your First Project</button>
+              </section>
+            )
           ) : (
             <div className="sb-showcase-grid">
               {projects.map(p => (
@@ -370,11 +372,13 @@ export default function ProjectsPage() {
           )}
 
           {achievements.length === 0 ? (
-            <section className="sb-card sb-empty-state">
-              <h3>No achievements added yet</h3>
-              <p className="sb-muted">Record your hackathon winnings, coding competition prizes, participations, and certifications.</p>
-              <button type="button" className="primary sb-inline-btn" onClick={openNewAchievement}>+ Add Your First Achievement</button>
-            </section>
+            showAchForm ? null : (
+              <section className="sb-card sb-empty-state">
+                <h3>No achievements added yet</h3>
+                <p className="sb-muted">Record your hackathon winnings, coding competition prizes, participations, and certifications.</p>
+                <button type="button" className="primary sb-inline-btn" onClick={openNewAchievement}>+ Add Your First Achievement</button>
+              </section>
+            )
           ) : (
             <div className="sb-showcase-grid">
               {achievements.map(a => {

@@ -123,7 +123,9 @@ export function validateProjectBody(body = {}) {
   if (summary.length < 10) throw new AppError(400, 'Add a short project summary (at least 10 characters).');
   const techStack = normalizeTechStack(body.techStack);
   const repoUrl = normalizeUrl(body.repoUrl, 'GitHub / Repository');
+  if (!repoUrl) throw new AppError(400, 'GitHub / Repository URL is required.');
   const liveUrl = normalizeUrl(body.liveUrl, 'Live Demo');
+  if (!liveUrl) throw new AppError(400, 'Live Demo URL is required.');
   let teamSize = 1;
   if (body.teamSize !== undefined && body.teamSize !== null && body.teamSize !== '') {
     teamSize = Number(body.teamSize);

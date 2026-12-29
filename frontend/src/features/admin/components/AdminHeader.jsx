@@ -9,7 +9,7 @@ const ADMIN_TABS = [
   { to: '/admin', label: 'Overview', end: true, icon: 'home' },
   { to: '/admin/students', label: 'Students', icon: 'users' },
   { to: '/admin/leaderboard', label: 'Leaderboard', icon: 'trophy' },
-  { to: '/admin/projects', label: 'Projects', icon: 'folder' },
+  { to: '/admin/projects', label: 'Achievements', icon: 'folder' },
   { to: '/admin/import', label: 'Import Excel', icon: 'upload' },
   { to: '/admin/hods', label: 'HODs', icon: 'shield' },
   { to: '/admin/passwords', label: 'Passwords', icon: 'key' },

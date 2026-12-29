@@ -294,7 +294,9 @@ export default function HandlesPage() {
           <div className="sb-sticky-save">
             <div>
               <strong>{pendingChanges ? 'Unsaved handle changes' : `${savedConnected} connected · ${unconnectedCount} available`}</strong>
-              <small className="sb-muted">Saved connected platforms hide automatically until you click Edit Connected.</small>
+              <small className="sb-muted">
+                {notice || 'Saved connected platforms hide automatically until you click Edit Connected.'}
+              </small>
             </div>
             <div className="sb-hero-actions">
               <button

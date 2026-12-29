@@ -344,6 +344,7 @@ export default function RoleLeaderboardPage({ role }) {
       setNotice(`Password for ${roll} reset to the current common default password.`);
     } catch (err) {
       setError(err.message);
+      throw err;
     }
   }
 

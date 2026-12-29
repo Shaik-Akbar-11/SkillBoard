@@ -12,7 +12,7 @@ export default function RoleShowcasePage({ role }) {
   const isAdmin = role === 'ADMIN';
   const { authorized } = useAuth();
 
-  const [tab, setTab] = useState('projects');
+  const [tab, setTab] = useState('achievements');
   const [branchLabel, setBranchLabel] = useState('');
   const [availableBranches, setAvailableBranches] = useState([]);
   const [branchFilter, setBranchFilter] = useState('');
@@ -88,16 +88,16 @@ export default function RoleShowcasePage({ role }) {
     <main className="sb-page">
       <header className="sb-compact-head">
         <div>
-          <h1>{isAdmin ? 'College Projects & Achievements' : `${branchLabel || 'Department'} Projects & Achievements`}</h1>
-          <p>Review projects posted by students, hackathon winnings, competition results, and participations.</p>
+          <h1>{isAdmin ? 'College Achievements & Projects' : `${branchLabel || 'Department'} Achievements & Projects`}</h1>
+          <p>Review hackathon winnings, competition results, participations, and projects posted by students.</p>
         </div>
         <div className="sb-compact-right">
-          <div className="sb-segmented" role="tablist" aria-label="Switch Projects or Achievements">
-            <button type="button" role="tab" aria-pressed={tab === 'projects'} onClick={() => { setTab('projects'); setPage(1); }}>
-              Projects ({projects.length})
-            </button>
+          <div className="sb-segmented" role="tablist" aria-label="Switch Achievements or Projects">
             <button type="button" role="tab" aria-pressed={tab === 'achievements'} onClick={() => { setTab('achievements'); setPage(1); }}>
               Achievements ({achievements.length})
+            </button>
+            <button type="button" role="tab" aria-pressed={tab === 'projects'} onClick={() => { setTab('projects'); setPage(1); }}>
+              Projects ({projects.length})
             </button>
           </div>
         </div>

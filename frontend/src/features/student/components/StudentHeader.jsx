@@ -11,7 +11,7 @@ const STUDENT_TABS = [
   { to: '/student/leaderboard', label: 'Leaderboard', icon: 'trophy' },
   { to: '/student/contests', label: 'Contests', icon: 'flag' },
   { to: '/student/head-to-head', label: 'Head to Head', icon: 'vs' },
-  { to: '/student/projects', label: 'Projects', icon: 'folder' },
+  { to: '/student/projects', label: 'Achievements', icon: 'folder' },
 ];
 
 function TabIcon({ name }) {
