@@ -13,6 +13,7 @@ export default function ProfilePage() {
   const api = useMemo(() => createStudentApi(authorized), [authorized]);
 
   const [profile, setProfile] = useState(null);
+  const [collegeStanding, setCollegeStanding] = useState({ rank: null, total: 0, ranked: 0, loaded: false });
   const [formula, setFormula] = useState('');
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -24,9 +25,24 @@ export default function ProfilePage() {
     setError('');
     setLoading(true);
     try {
-      const res = await api.getProfile();
-      setProfile(res.profile);
-      setFormula(res.scoringFormula || '');
+      const [profileRes, boardRes] = await Promise.allSettled([
+        api.getProfile(),
+        api.getLeaderboard({ scope: 'college' }),
+      ]);
+      if (profileRes.status === 'fulfilled') {
+        setProfile(profileRes.value.profile);
+        setFormula(profileRes.value.scoringFormula || '');
+      } else {
+        throw profileRes.reason;
+      }
+      if (boardRes.status === 'fulfilled') {
+        setCollegeStanding({
+          rank: boardRes.value.myRank ?? null,
+          total: boardRes.value.totalStudents || 0,
+          ranked: boardRes.value.rankedStudents || 0,
+          loaded: true,
+        });
+      }
     } catch (e) {
       setError(e.message || 'Could not load your dashboard.');
     } finally {
@@ -43,6 +59,14 @@ export default function ProfilePage() {
     try {
       const res = await api.syncProfile();
       setProfile(res.profile);
+      api.getLeaderboard({ scope: 'college' })
+        .then(board => setCollegeStanding({
+          rank: board.myRank ?? null,
+          total: board.totalStudents || 0,
+          ranked: board.rankedStudents || 0,
+          loaded: true,
+        }))
+        .catch(() => {});
       const errors = AUTO_SYNC_PLATFORMS
         .map(p => ({ name: p.name, s: res.profile?.platformStats?.[p.key] }))
         .filter(x => x.s?.status === 'ERROR');
@@ -122,6 +146,30 @@ export default function ProfilePage() {
               {errorCount > 0 && <span className="sb-status sb-status-error">{errorCount} Error{errorCount === 1 ? '' : 's'}</span>}
             </div>
           </div>
+        </div>
+        <div className="sb-hero-stats-grid" aria-label="College rank and overall score">
+          <Link className="sb-hero-stat-card sb-hero-stat-rank" to="/student/leaderboard">
+            <small>College Rank</small>
+            <strong>
+              {collegeStanding.rank != null
+                ? `#${collegeStanding.rank}`
+                : collegeStanding.loaded
+                  ? 'Unranked'
+                  : '—'}
+            </strong>
+            <span>
+              {collegeStanding.rank != null
+                ? `of ${fmtNum(collegeStanding.total)} students`
+                : collegeStanding.loaded
+                  ? 'Link a platform'
+                  : 'Loading…'}
+            </span>
+          </Link>
+          <Link className="sb-hero-stat-card sb-hero-stat-score" to="/student/leaderboard">
+            <small>Overall Score</small>
+            <strong>{fmtNum(profile?.skillScore)}</strong>
+            <span>Skill Score</span>
+          </Link>
         </div>
         <div className={`sb-hero-actions ${isVeryLongName ? 'sb-hero-actions-bar' : 'sb-hero-actions-grid'}`}>
           <Link className="secondary" to="/student/profile">My Profile</Link>

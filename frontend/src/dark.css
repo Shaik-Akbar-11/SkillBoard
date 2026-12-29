@@ -296,6 +296,26 @@ html[data-theme='dark'] .sb-hero-avatar {
   background: #7cc4fa;
   color: #061b3d;
 }
+html[data-theme='dark'] .sb-hero-stat-rank {
+  background: #091324;
+  border-color: #365785;
+}
+html[data-theme='dark'] .sb-hero-stat-rank small {
+  color: #7cc4fa;
+}
+html[data-theme='dark'] .sb-hero-stat-score {
+  background: #172744;
+  border-color: #2f4b75;
+}
+html[data-theme='dark'] .sb-hero-stat-score small {
+  color: #7cc4fa;
+}
+html[data-theme='dark'] .sb-hero-stat-score strong {
+  color: #edf4ff;
+}
+html[data-theme='dark'] .sb-hero-stat-score span {
+  color: #a9c3e0;
+}
 html[data-theme='dark'] .sb-stat-badge {
   background: #0a1426;
   border: 1px solid #2b446b;
