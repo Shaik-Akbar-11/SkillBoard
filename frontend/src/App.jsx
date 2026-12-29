@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, NavLink, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import Home, { Brand } from './Home.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import ProtectedRoute, { SessionGate } from './routes/ProtectedRoute.jsx';
 import { roleHome } from './features/auth/auth.validation.js';
@@ -29,6 +30,7 @@ import AdminPasswordsPage from './features/admin/pages/AdminPasswordsPage.jsx';
 import RoleLeaderboardPage from './components/common/RoleLeaderboardPage.jsx';
 import RoleShowcasePage from './components/common/RoleShowcasePage.jsx';
 import SiteFooter from './components/common/SiteFooter.jsx';
+import ThemeToggle from './components/common/ThemeToggle.jsx';
 
 function Shell() {
   const { user, status, logout } = useAuth();
@@ -76,6 +78,7 @@ function Shell() {
             )}
             {user && <button className="secondary" onClick={signout} disabled={busy}>{busy ? 'Signing out…' : 'Sign out'}</button>}
             {status === 'anonymous' && path !== '/login' && <Link to="/login">Sign in</Link>}
+            <ThemeToggle />
           </nav>
         </header>
       )}
@@ -127,9 +130,11 @@ function Shell() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Shell />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <Shell />
+        </AuthProvider>
+      </ThemeProvider>
     </BrowserRouter>
   );
 }

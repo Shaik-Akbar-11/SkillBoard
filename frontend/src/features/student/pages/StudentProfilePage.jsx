@@ -309,6 +309,36 @@ export default function StudentProfilePage() {
           </div>
         </section>
       )}
+
+      <section className="sb-card">
+        <div className="spread">
+          <div>
+            <h2>How Skill Score Is Calculated</h2>
+            <p className="sb-muted">Every category below contributes to your total Skill Score on leaderboards.</p>
+          </div>
+          <span className="sb-score-chip">Total: {fmtNum(profile?.skillScore || 0)} pts</span>
+        </div>
+        <div className="sb-showcase-grid sb-mt">
+          {[
+            ['Problems Solved', 'School ×0.5 · Basic ×0.75 · Easy ×1 · Medium ×2.5 · Hard ×5 · Uncategorized ×2 (LC, CC, CF, GFG, AtCoder)', profile?.scoreBreakdown?.problems || 0, '#126597'],
+            ['Contest Ratings', 'LeetCode ×0.15 · CodeChef ×0.12 · Codeforces ×0.18 · AtCoder ×0.12', profile?.scoreBreakdown?.ratings || 0, '#e99820'],
+            ['Contest Participation', 'Each rated contest attended ×8 pts (LC, CC, CF, AtCoder)', profile?.scoreBreakdown?.contests || 0, '#21817c'],
+            ['Consistency', 'Best active streak ×3 (up to 100d) + Active days ×0.5 (up to 365d)', profile?.scoreBreakdown?.consistency || 0, '#16af68'],
+            ['GitHub Activity', 'Contributions ×0.4 (cap 1000) + Repos ×4 (cap 50) + Stars ×2 (cap 100)', profile?.scoreBreakdown?.github || 0, '#181717'],
+            ['HackerRank', 'Stars ×10 pts + Badges ×8 pts', profile?.scoreBreakdown?.hackerrank || 0, '#059669'],
+            ['Achievements', 'Merit: +50 pts · Participation: +20 pts (cap 500 pts)', profile?.scoreBreakdown?.achievements || 0, '#086342'],
+            ['Projects', 'Each posted project with GitHub & Demo URL: +40 pts (cap 400 pts)', profile?.scoreBreakdown?.projects || 0, '#3730a3'],
+          ].map(([title, rule, earned, color]) => (
+            <article key={title} className="sb-showcase-card sb-showcase-compact" style={{ borderLeftColor: color }}>
+              <div className="spread">
+                <b>{title}</b>
+                <span className="sb-score-chip">{fmtNum(earned)} pts</span>
+              </div>
+              <p className="sb-muted">{rule}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

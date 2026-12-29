@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import SiteFooter from './components/common/SiteFooter.jsx';
+import ThemeToggle from './components/common/ThemeToggle.jsx';
 
 export function Brand(){
   return <Link className="brand" to="/"><i aria-hidden="true"/>SkillBoard</Link>;
@@ -11,7 +12,10 @@ export default function Home(){
       <main className="summit">
         <header>
           <Brand/>
-          <Link className="pill" to="/login">Sign in <span>↗</span></Link>
+          <div className="sb-header-right">
+            <ThemeToggle />
+            <Link className="pill" to="/login">Sign in <span>↗</span></Link>
+          </div>
         </header>
         <div className="pitch">
           <h1>Your campus<br/>coding hub</h1>

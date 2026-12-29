@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Brand } from '../../../Home.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { initialsOf } from '../../student/studentConstants.js';
+import ThemeToggle from '../../../components/common/ThemeToggle.jsx';
 import '../../student/pages/student.css';
 
 const ADMIN_TABS = [
@@ -83,7 +84,9 @@ export default function AdminHeader() {
             </NavLink>
           ))}
         </nav>
-        <div className="sb-account-wrap" ref={menuRef}>
+        <div className="sb-header-right">
+          <ThemeToggle />
+          <div className="sb-account-wrap" ref={menuRef}>
           <button
             type="button"
             className="sb-account-btn"
@@ -109,6 +112,7 @@ export default function AdminHeader() {
               </button>
             </div>
           )}
+        </div>
         </div>
       </header>
       {error && <p role="alert" className="error mx-6 mt-4">{error}</p>}

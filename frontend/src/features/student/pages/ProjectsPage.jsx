@@ -243,7 +243,7 @@ export default function ProjectsPage() {
       <header className="sb-compact-head">
         <div>
           <h1>Achievements &amp; Projects</h1>
-          <p>Merit: +50 pts · Participation: +20 pts (cap 500) · Project: +40 pts (cap 400) — added to your Skill Score.</p>
+          <p>Showcase your hackathon winnings, competition results, participations, and built projects to your HOD and Admin.</p>
         </div>
         <div className="sb-compact-right">
           <div className="sb-segmented" role="tablist" aria-label="Switch Achievements or Projects">
