@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAuth } from '../../hooks/useAuth.js';
 import {
   PLATFORMS, classTag, fmtDate, fmtDateTime, fmtNum, initialsOf, platformMeta,
 } from '../../features/student/studentConstants.js';
@@ -17,6 +18,7 @@ export default function StudentDetailDrawer({
   onClose,
   onResetPassword,
 }) {
+  const { user, authorizedFetch } = useAuth();
   const [copied, setCopied] = useState('');
   const [contestPage, setContestPage] = useState(1);
   const [resetBusy, setResetBusy] = useState(false);
@@ -60,6 +62,21 @@ export default function StudentDetailDrawer({
       setCopied(key);
       setTimeout(() => setCopied(''), 2000);
     } catch { /* ignore clipboard denial */ }
+  }
+
+  async function openCertificatePdf(a) {
+    setResetErr('');
+    try {
+      const prefix = user?.role === 'ADMIN' ? '/admin' : user?.role === 'HOD' ? '/hod' : '/student';
+      const res = await authorizedFetch(`${prefix}/achievements/${encodeURIComponent(a.id)}/certificate`);
+      if (!res.ok) throw new Error('Could not open certificate PDF.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      setResetErr(err?.message || 'Could not open certificate PDF.');
+    }
   }
 
   const email = student?.email || '';
@@ -315,9 +332,15 @@ export default function StudentDetailDrawer({
                         </small>
                       )}
                       {a.description && <p className="sb-muted">{a.description}</p>}
-                      {a.proofUrl && (
+                      {a.hasCertificatePdf ? (
+                        <div>
+                          <button type="button" className="sb-link-pill" onClick={() => openCertificatePdf(a)}>
+                            Certificate PDF ↗
+                          </button>
+                        </div>
+                      ) : a.proofUrl ? (
                         <div><a className="sb-link-pill" href={a.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a></div>
-                      )}
+                      ) : null}
                     </article>
                   ))}
                 </div>

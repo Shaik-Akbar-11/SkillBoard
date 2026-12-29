@@ -9,6 +9,41 @@ export const ACHIEVEMENT_CATEGORIES = [
   'AWARD',
 ];
 
+export const ACHIEVEMENT_RESULTS = ['Merit', 'Participation'];
+export const MAX_CERT_PDF_BYTES = 2 * 1024 * 1024; // 2 MB
+
+const ACH_SELECT_COLS = `
+  ac.id, ac.user_id, ac.title, ac.category, ac.organizer, ac.position,
+  ac.achieved_on, ac.description, ac.proof_url,
+  ac.certificate_filename, ac.certificate_size,
+  (ac.certificate_pdf is not null) as has_certificate_pdf,
+  ac.created_at, ac.updated_at
+`;
+
+function sanitizePdfFilename(raw) {
+  const base = String(raw || 'certificate.pdf').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+  return base.toLowerCase().endsWith('.pdf') ? base : `${base || 'certificate'}.pdf`;
+}
+
+export function validateCertificatePdf(file, { required = false } = {}) {
+  if (!file || !file.buffer || !file.buffer.length) {
+    if (required) throw new AppError(400, 'Upload your certificate PDF file.');
+    return null;
+  }
+  if (file.buffer.length > MAX_CERT_PDF_BYTES) {
+    throw new AppError(400, 'Certificate PDF must be 2 MB or smaller.');
+  }
+  const magic = file.buffer.subarray(0, 5).toString('ascii');
+  if (magic !== '%PDF-') {
+    throw new AppError(400, 'Only valid PDF files (.pdf) are allowed.');
+  }
+  return {
+    buffer: file.buffer,
+    filename: sanitizePdfFilename(file.originalname),
+    size: file.buffer.length,
+  };
+}
+
 function cleanStr(v, maxLen = 200) {
   return String(v ?? '').trim().slice(0, maxLen);
 }
@@ -100,6 +135,9 @@ function rowToAchievement(row) {
     achievedOn: achieved,
     description: row.description || null,
     proofUrl: row.proof_url || null,
+    hasCertificatePdf: Boolean(row.has_certificate_pdf),
+    certificateFilename: row.certificate_filename || null,
+    certificateSize: row.certificate_size ? Number(row.certificate_size) : null,
     createdAt: row.created_at ? new Date(row.created_at).toISOString() : null,
     updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
     ...(row.student_full_name !== undefined && {
@@ -143,10 +181,17 @@ export function validateAchievementBody(body = {}) {
   if (!ACHIEVEMENT_CATEGORIES.includes(category)) {
     throw new AppError(400, 'Select a valid achievement category.');
   }
-  const organizer = cleanStr(body.organizer, 140) || null;
-  const position = cleanStr(body.position, 80) || null;
+  const organizer = cleanStr(body.organizer, 140);
+  if (organizer.length < 2) throw new AppError(400, 'Enter the organizer / host name.');
+  const rawResult = String(body.position || body.result || '').trim().toLowerCase();
+  const position = rawResult === 'merit' ? 'Merit' : rawResult === 'participation' ? 'Participation' : '';
+  if (!position) {
+    throw new AppError(400, 'Select Merit or Participation.');
+  }
   const achievedOn = normalizeDate(body.achievedOn);
-  const description = cleanStr(body.description, 1000) || null;
+  if (!achievedOn) throw new AppError(400, 'Select the achievement date.');
+  const description = cleanStr(body.description, 1000);
+  if (description.length < 5) throw new AppError(400, 'Enter a brief description (at least 5 characters).');
   const proofUrl = normalizeUrl(body.proofUrl, 'Certificate / Proof');
   return { title, category, organizer, position, achievedOn, description, proofUrl };
 }
@@ -197,38 +242,73 @@ export function createShowcaseService(pool) {
 
     async listMyAchievements(userId) {
       const res = await pool.query(
-        `select * from public.student_achievements
-          where user_id = $1
-          order by achieved_on desc nulls last, created_at desc`,
+        `select ${ACH_SELECT_COLS}
+           from public.student_achievements ac
+          where ac.user_id = $1
+          order by ac.achieved_on desc nulls last, ac.created_at desc`,
         [String(userId)]
       );
       return res.rows.map(rowToAchievement);
     },
 
-    async createAchievement(userId, body) {
+    async createAchievement(userId, body, file) {
       const v = validateAchievementBody(body);
+      const pdf = validateCertificatePdf(file, { required: true });
       const id = crypto.randomUUID();
       const res = await pool.query(
         `insert into public.student_achievements
-           (id, user_id, title, category, organizer, position, achieved_on, description, proof_url)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         returning *`,
-        [id, String(userId), v.title, v.category, v.organizer, v.position, v.achievedOn, v.description, v.proofUrl]
+           (id, user_id, title, category, organizer, position, achieved_on, description, proof_url, certificate_pdf, certificate_filename, certificate_size)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         returning id, user_id, title, category, organizer, position, achieved_on, description, proof_url, certificate_filename, certificate_size, (certificate_pdf is not null) as has_certificate_pdf, created_at, updated_at`,
+        [id, String(userId), v.title, v.category, v.organizer, v.position, v.achievedOn, v.description, v.proofUrl, pdf.buffer, pdf.filename, pdf.size]
       );
       return rowToAchievement(res.rows[0]);
     },
 
-    async updateAchievement(userId, id, body) {
+    async updateAchievement(userId, id, body, file) {
       const v = validateAchievementBody(body);
-      const res = await pool.query(
-        `update public.student_achievements
-            set title = $3, category = $4, organizer = $5, position = $6, achieved_on = $7, description = $8, proof_url = $9, updated_at = now()
-          where id = $1 and user_id = $2
-          returning *`,
-        [String(id), String(userId), v.title, v.category, v.organizer, v.position, v.achievedOn, v.description, v.proofUrl]
-      );
+      const pdf = validateCertificatePdf(file, { required: false });
+      const res = pdf
+        ? await pool.query(
+            `update public.student_achievements
+                set title = $3, category = $4, organizer = $5, position = $6, achieved_on = $7, description = $8, proof_url = $9,
+                    certificate_pdf = $10, certificate_filename = $11, certificate_size = $12, updated_at = now()
+              where id = $1 and user_id = $2
+              returning id, user_id, title, category, organizer, position, achieved_on, description, proof_url, certificate_filename, certificate_size, (certificate_pdf is not null) as has_certificate_pdf, created_at, updated_at`,
+            [String(id), String(userId), v.title, v.category, v.organizer, v.position, v.achievedOn, v.description, v.proofUrl, pdf.buffer, pdf.filename, pdf.size]
+          )
+        : await pool.query(
+            `update public.student_achievements
+                set title = $3, category = $4, organizer = $5, position = $6, achieved_on = $7, description = $8, proof_url = $9, updated_at = now()
+              where id = $1 and user_id = $2
+              returning id, user_id, title, category, organizer, position, achieved_on, description, proof_url, certificate_filename, certificate_size, (certificate_pdf is not null) as has_certificate_pdf, created_at, updated_at`,
+            [String(id), String(userId), v.title, v.category, v.organizer, v.position, v.achievedOn, v.description, v.proofUrl]
+          );
       if (!res.rows[0]) throw new AppError(404, 'Achievement not found.');
       return rowToAchievement(res.rows[0]);
+    },
+
+    async getAchievementCertificate(id, { userId = null, branch = null } = {}) {
+      const res = await pool.query(
+        `select ac.user_id, ac.certificate_pdf, ac.certificate_filename, sp.branch
+           from public.student_achievements ac
+           left join public.student_profiles sp on sp.user_id = ac.user_id
+          where ac.id = $1
+          limit 1`,
+        [String(id)]
+      );
+      const row = res.rows[0];
+      if (!row || !row.certificate_pdf) throw new AppError(404, 'Certificate PDF not found.');
+      if (userId && String(row.user_id) !== String(userId)) {
+        throw new AppError(403, 'Access denied.');
+      }
+      if (branch && String(row.branch || '').trim().toUpperCase() !== String(branch).trim().toUpperCase()) {
+        throw new AppError(403, 'Access denied. Achievement belongs to another branch.');
+      }
+      return {
+        buffer: row.certificate_pdf,
+        filename: sanitizePdfFilename(row.certificate_filename),
+      };
     },
 
     async deleteAchievement(userId, id) {
@@ -287,7 +367,7 @@ export function createShowcaseService(pool) {
       }
       const aWhere = aConds.length ? `where ${aConds.join(' and ')}` : '';
       const achRes = await pool.query(
-        `select ac.*,
+        `select ${ACH_SELECT_COLS},
                 sp.full_name as student_full_name,
                 sp.roll_number as student_roll_number,
                 sp.branch as student_branch,

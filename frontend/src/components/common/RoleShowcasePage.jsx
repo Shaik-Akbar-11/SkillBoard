@@ -10,7 +10,7 @@ const PAGE_SIZE = 12;
 
 export default function RoleShowcasePage({ role }) {
   const isAdmin = role === 'ADMIN';
-  const { authorized } = useAuth();
+  const { authorized, authorizedFetch } = useAuth();
 
   const [tab, setTab] = useState('achievements');
   const [branchLabel, setBranchLabel] = useState('');
@@ -77,6 +77,21 @@ export default function RoleShowcasePage({ role }) {
       setDetailError(err.message || 'Could not load student details.');
     } finally {
       setDetailLoading(false);
+    }
+  }
+
+  async function openCertificatePdf(a) {
+    setError('');
+    try {
+      const prefix = isAdmin ? '/admin' : '/hod';
+      const res = await authorizedFetch(`${prefix}/achievements/${encodeURIComponent(a.id)}/certificate`);
+      if (!res.ok) throw new Error('Could not open certificate PDF.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      setError(err.message || 'Could not open certificate PDF.');
     }
   }
 
@@ -205,7 +220,13 @@ export default function RoleShowcasePage({ role }) {
                       {a.description && <p className="sb-muted">{a.description}</p>}
                       <div className="sb-showcase-foot">
                         <div className="sb-hero-actions">
-                          {a.proofUrl && <a className="sb-link-pill" href={a.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a>}
+                          {a.hasCertificatePdf ? (
+                            <button type="button" className="sb-link-pill" onClick={() => openCertificatePdf(a)}>
+                              Certificate PDF ↗
+                            </button>
+                          ) : a.proofUrl ? (
+                            <a className="sb-link-pill" href={a.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a>
+                          ) : null}
                         </div>
                         <button type="button" className="sb-link-pill" onClick={() => openStudent(a.student?.userId)}>View Student →</button>
                       </div>

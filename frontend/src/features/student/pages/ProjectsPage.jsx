@@ -29,14 +29,13 @@ const EMPTY_ACHIEVEMENT = {
   title: '',
   category: 'HACKATHON_WIN',
   organizer: '',
-  position: '',
+  position: 'Merit',
   achievedOn: '',
   description: '',
-  proofUrl: '',
 };
 
 export default function ProjectsPage() {
-  const { authorized } = useAuth();
+  const { authorized, authorizedFetch } = useAuth();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState(params.get('tab') === 'projects' ? 'projects' : 'achievements');
   const [projects, setProjects] = useState([]);
@@ -53,6 +52,7 @@ export default function ProjectsPage() {
   const [showAchForm, setShowAchForm] = useState(false);
   const [editingAchId, setEditingAchId] = useState(null);
   const [achForm, setAchForm] = useState(EMPTY_ACHIEVEMENT);
+  const [certFile, setCertFile] = useState(null);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -147,6 +147,7 @@ export default function ProjectsPage() {
   function openNewAchievement() {
     setEditingAchId(null);
     setAchForm(EMPTY_ACHIEVEMENT);
+    setCertFile(null);
     setShowAchForm(true);
     setError('');
     setNotice('');
@@ -158,11 +159,11 @@ export default function ProjectsPage() {
       title: a.title || '',
       category: a.category || 'HACKATHON_WIN',
       organizer: a.organizer || '',
-      position: a.position || '',
+      position: a.position === 'Participation' ? 'Participation' : 'Merit',
       achievedOn: a.achievedOn || '',
       description: a.description || '',
-      proofUrl: a.proofUrl || '',
     });
+    setCertFile(null);
     setShowAchForm(true);
     setError('');
     setNotice('');
@@ -170,26 +171,58 @@ export default function ProjectsPage() {
 
   async function saveAchievement(e) {
     e.preventDefault();
+    if (!editingAchId && !certFile) {
+      setError('Upload your certificate PDF file (.pdf, max 2 MB).');
+      return;
+    }
+    if (certFile && certFile.size > 2 * 1024 * 1024) {
+      setError('Certificate PDF must be 2 MB or smaller.');
+      return;
+    }
     setBusy(true);
     setError('');
     setNotice('');
     try {
+      const fd = new FormData();
+      fd.append('title', achForm.title);
+      fd.append('category', achForm.category);
+      fd.append('organizer', achForm.organizer);
+      fd.append('position', achForm.position);
+      fd.append('achievedOn', achForm.achievedOn);
+      fd.append('description', achForm.description);
+      if (certFile) fd.append('certificate', certFile);
+
       if (editingAchId) {
-        const res = await authorized(`/student/achievements/${encodeURIComponent(editingAchId)}`, { method: 'PUT', body: achForm });
+        const res = await authorized(`/student/achievements/${encodeURIComponent(editingAchId)}`, { method: 'PUT', body: fd });
         setAchievements(prev => prev.map(a => (a.id === editingAchId ? res.achievement : a)));
         setNotice('Achievement updated.');
       } else {
-        const res = await authorized('/student/achievements', { method: 'POST', body: achForm });
+        const res = await authorized('/student/achievements', { method: 'POST', body: fd });
         setAchievements(prev => [res.achievement, ...prev]);
         setNotice('Achievement added — now visible to your HOD and Admin.');
       }
       setShowAchForm(false);
       setEditingAchId(null);
       setAchForm(EMPTY_ACHIEVEMENT);
+      setCertFile(null);
     } catch (err) {
       setError(err.message || 'Could not save achievement.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function openCertificatePdf(a) {
+    setError('');
+    try {
+      const res = await authorizedFetch(`/student/achievements/${encodeURIComponent(a.id)}/certificate`);
+      if (!res.ok) throw new Error('Could not open certificate PDF.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (err) {
+      setError(err.message || 'Could not open certificate PDF.');
     }
   }
 
@@ -341,25 +374,43 @@ export default function ProjectsPage() {
                     <input className="input" required minLength={2} maxLength={140} placeholder="e.g. Smart India Hackathon 2026" value={achForm.title} onChange={e => setAchForm({ ...achForm, title: e.target.value })} />
                   </label>
                   <label className="field">
-                    Organizer / Host (optional)
-                    <input className="input" maxLength={140} placeholder="e.g. Ministry of Education / RVR & JC" value={achForm.organizer} onChange={e => setAchForm({ ...achForm, organizer: e.target.value })} />
+                    Organizer / Host
+                    <input className="input" required minLength={2} maxLength={140} placeholder="e.g. Ministry of Education / RVR & JC" value={achForm.organizer} onChange={e => setAchForm({ ...achForm, organizer: e.target.value })} />
+                  </label>
+                  <div className="field">
+                    <span>Result Type</span>
+                    <div className="sb-segmented" role="tablist" aria-label="Result type">
+                      {['Merit', 'Participation'].map(opt => (
+                        <button
+                          key={opt}
+                          type="button"
+                          role="tab"
+                          aria-pressed={achForm.position === opt}
+                          onClick={() => setAchForm({ ...achForm, position: opt })}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className="field">
+                    Date
+                    <input className="input" type="date" required value={achForm.achievedOn} onChange={e => setAchForm({ ...achForm, achievedOn: e.target.value })} />
                   </label>
                   <label className="field">
-                    Position / Result (optional)
-                    <input className="input" maxLength={80} placeholder="e.g. 1st Place / Finalist / Participant" value={achForm.position} onChange={e => setAchForm({ ...achForm, position: e.target.value })} />
-                  </label>
-                  <label className="field">
-                    Date (optional)
-                    <input className="input" type="date" value={achForm.achievedOn} onChange={e => setAchForm({ ...achForm, achievedOn: e.target.value })} />
-                  </label>
-                  <label className="field">
-                    Certificate / Proof URL (optional)
-                    <input className="input" type="url" placeholder="https://drive.google.com/..." value={achForm.proofUrl} onChange={e => setAchForm({ ...achForm, proofUrl: e.target.value })} />
+                    {editingAchId ? 'Replace Certificate PDF (optional, max 2 MB)' : 'Certificate PDF (max 2 MB)'}
+                    <input
+                      className="input"
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      required={!editingAchId}
+                      onChange={e => setCertFile(e.target.files?.[0] || null)}
+                    />
                   </label>
                 </div>
                 <label className="field">
-                  Description (optional)
-                  <textarea className="input" rows={3} maxLength={1000} placeholder="Briefly describe what you won, built, or achieved." value={achForm.description} onChange={e => setAchForm({ ...achForm, description: e.target.value })} />
+                  Description
+                  <textarea className="input" rows={3} required minLength={5} maxLength={1000} placeholder="Briefly describe what you won, built, or achieved." value={achForm.description} onChange={e => setAchForm({ ...achForm, description: e.target.value })} />
                 </label>
                 <div className="sb-form-actions">
                   <button type="button" className="secondary" onClick={() => setShowAchForm(false)}>Cancel</button>
@@ -400,7 +451,13 @@ export default function ProjectsPage() {
                     {a.description && <p className="sb-muted">{a.description}</p>}
                     <div className="sb-showcase-foot">
                       <div className="sb-hero-actions">
-                        {a.proofUrl && <a className="sb-link-pill" href={a.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a>}
+                        {a.hasCertificatePdf ? (
+                          <button type="button" className="sb-link-pill" onClick={() => openCertificatePdf(a)}>
+                            Certificate PDF ↗
+                          </button>
+                        ) : a.proofUrl ? (
+                          <a className="sb-link-pill" href={a.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a>
+                        ) : null}
                       </div>
                       <div className="sb-hero-actions">
                         <button type="button" className="sb-link-pill" onClick={() => openEditAchievement(a)}>Edit</button>

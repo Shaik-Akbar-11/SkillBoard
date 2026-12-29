@@ -105,9 +105,16 @@ create table if not exists public.student_achievements (
   achieved_on date,
   description text,
   proof_url text,
+  certificate_pdf bytea,
+  certificate_filename text,
+  certificate_size integer,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.student_achievements add column if not exists certificate_pdf bytea;
+alter table public.student_achievements add column if not exists certificate_filename text;
+alter table public.student_achievements add column if not exists certificate_size integer;
 
 create index if not exists idx_student_achievements_user_id on public.student_achievements (user_id);
 create index if not exists idx_student_achievements_category on public.student_achievements (category);

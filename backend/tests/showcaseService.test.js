@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createShowcaseService, validateAchievementBody, validateProjectBody } from '../src/services/showcaseService.js';
+import { createShowcaseService, validateAchievementBody, validateCertificatePdf, validateProjectBody } from '../src/services/showcaseService.js';
 
 test('validateProjectBody enforces safe URLs and normalizes tech stack', () => {
   const valid = validateProjectBody({
@@ -32,26 +32,64 @@ test('validateProjectBody enforces safe URLs and normalizes tech stack', () => {
   );
 });
 
-test('validateAchievementBody enforces valid categories and date format', () => {
+test('validateAchievementBody enforces mandatory fields, Merit/Participation, and PDF upload', () => {
   const ok = validateAchievementBody({
     title: 'SIH 2026 Winner',
     category: 'hackathon_win',
     organizer: 'RVR & JC',
-    position: '1st Place',
+    position: 'merit',
     achievedOn: '2026-11-15',
-    proofUrl: 'https://example.com/cert.pdf',
+    description: 'Won smart campus innovation track.',
   });
   assert.equal(ok.category, 'HACKATHON_WIN');
+  assert.equal(ok.position, 'Merit');
   assert.equal(ok.achievedOn, '2026-11-15');
 
   assert.throws(
-    () => validateAchievementBody({ title: 'Event Name', category: 'INVALID_TYPE' }),
+    () => validateAchievementBody({
+      title: 'Event Name',
+      category: 'INVALID_TYPE',
+      organizer: 'RVR & JC',
+      position: 'Merit',
+      achievedOn: '2026-11-15',
+      description: 'Valid description.',
+    }),
     /category/i
   );
   assert.throws(
-    () => validateAchievementBody({ title: 'Event Name', category: 'PARTICIPATION', achievedOn: '15-11-2026' }),
+    () => validateAchievementBody({
+      title: 'Event Name',
+      category: 'PARTICIPATION',
+      organizer: 'RVR & JC',
+      position: 'Winner',
+      achievedOn: '2026-11-15',
+      description: 'Valid description.',
+    }),
+    /Merit or Participation/i
+  );
+  assert.throws(
+    () => validateAchievementBody({
+      title: 'Event Name',
+      category: 'PARTICIPATION',
+      organizer: 'RVR & JC',
+      position: 'Participation',
+      achievedOn: '15-11-2026',
+      description: 'Valid description.',
+    }),
     /YYYY-MM-DD/i
   );
+
+  // PDF validation
+  assert.throws(() => validateCertificatePdf(null, { required: true }), /Upload your certificate PDF/i);
+  assert.throws(
+    () => validateCertificatePdf({ buffer: Buffer.from('not a pdf'), originalname: 'fake.pdf' }, { required: true }),
+    /Only valid PDF/i
+  );
+  const validPdf = validateCertificatePdf(
+    { buffer: Buffer.from('%PDF-1.4\n%test'), originalname: 'my cert (1).pdf' },
+    { required: true }
+  );
+  assert.equal(validPdf.filename, 'my_cert__1_.pdf');
 });
 
 test('showcaseService scopes updates/deletes by owner and filters HOD branch', async () => {

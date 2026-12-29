@@ -1,5 +1,19 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { AppError } from '../middleware/auth.js';
+import { MAX_CERT_PDF_BYTES } from '../services/showcaseService.js';
+
+const uploadPdf = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_CERT_PDF_BYTES },
+});
+
+function sendPdf(res, { buffer, filename }) {
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.send(buffer);
+}
 
 export function createStudentShowcaseRouter({ authMiddleware, showcaseService }) {
   const router = Router();
@@ -32,14 +46,19 @@ export function createStudentShowcaseRouter({ authMiddleware, showcaseService })
     res.json({ achievements });
   }));
 
-  router.post('/achievements', asyncHandler(async (req, res) => {
-    const achievement = await showcaseService.createAchievement(req.user._id, req.body);
+  router.post('/achievements', uploadPdf.single('certificate'), asyncHandler(async (req, res) => {
+    const achievement = await showcaseService.createAchievement(req.user._id, req.body, req.file);
     res.status(201).json({ achievement });
   }));
 
-  router.put('/achievements/:id', asyncHandler(async (req, res) => {
-    const achievement = await showcaseService.updateAchievement(req.user._id, req.params.id, req.body);
+  router.put('/achievements/:id', uploadPdf.single('certificate'), asyncHandler(async (req, res) => {
+    const achievement = await showcaseService.updateAchievement(req.user._id, req.params.id, req.body, req.file);
     res.json({ achievement });
+  }));
+
+  router.get('/achievements/:id/certificate', asyncHandler(async (req, res) => {
+    const pdf = await showcaseService.getAchievementCertificate(req.params.id, { userId: req.user._id });
+    sendPdf(res, pdf);
   }));
 
   router.delete('/achievements/:id', asyncHandler(async (req, res) => {
@@ -68,6 +87,13 @@ export function createHodShowcaseRouter({ authMiddleware, showcaseService }) {
     res.json({ branch, ...data });
   }));
 
+  router.get('/achievements/:id/certificate', asyncHandler(async (req, res) => {
+    const branch = String(req.user.branch || '').trim().toUpperCase();
+    if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+    const pdf = await showcaseService.getAchievementCertificate(req.params.id, { branch });
+    sendPdf(res, pdf);
+  }));
+
   return router;
 }
 
@@ -85,6 +111,11 @@ export function createAdminShowcaseRouter({ authMiddleware, showcaseService }) {
       category: req.query.category,
     });
     res.json(data);
+  }));
+
+  router.get('/achievements/:id/certificate', asyncHandler(async (req, res) => {
+    const pdf = await showcaseService.getAchievementCertificate(req.params.id);
+    sendPdf(res, pdf);
   }));
 
   return router;
