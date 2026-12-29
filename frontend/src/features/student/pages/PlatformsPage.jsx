@@ -39,6 +39,9 @@ export default function PlatformsPage() {
   const [handleInput, setHandleInput] = useState('');
   const [editingHandle, setEditingHandle] = useState(false);
   const [savingHandle, setSavingHandle] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [selectedForReset, setSelectedForReset] = useState([]);
+  const [resettingSelected, setResettingSelected] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -66,15 +69,72 @@ export default function PlatformsPage() {
   }
 
   useEffect(() => {
-    if (!selected) return undefined;
+    if (!selected && !resetMode) return undefined;
     function onKey(e) {
-      if (e.key === 'Escape') closeDrawer();
+      if (e.key === 'Escape') {
+        if (selected) closeDrawer();
+        else if (resetMode) {
+          setResetMode(false);
+          setSelectedForReset([]);
+        }
+      }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected]);
+  }, [selected, resetMode]);
+
+  function enterResetMode() {
+    setSelected(null);
+    setParams({});
+    setError('');
+    setNotice('');
+    setSelectedForReset([]);
+    setResetMode(true);
+  }
+
+  function exitResetMode() {
+    setResetMode(false);
+    setSelectedForReset([]);
+  }
+
+  function toggleSelectForReset(key) {
+    setSelectedForReset(prev => (
+      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+    ));
+  }
+
+  async function removeSelectedPlatforms() {
+    if (!profile || selectedForReset.length === 0) return;
+    setError('');
+    setNotice('');
+    setResettingSelected(true);
+    try {
+      const removedSet = new Set(selectedForReset);
+      const removedNames = PLATFORMS.filter(p => removedSet.has(p.key)).map(p => p.name);
+      const payload = {
+        rollNumber: profile.rollNumber || '',
+        branch: profile.branch || '',
+        section: profile.section || '',
+        year: profile.year || null,
+        ...Object.fromEntries(
+          PLATFORMS.map(p => [`${p.key}Handle`, removedSet.has(p.key) ? '' : (profile[`${p.key}Handle`] || '')])
+        ),
+      };
+      const updated = await api.updateProfile(payload);
+      setProfile(updated.profile);
+      setResetMode(false);
+      setSelectedForReset([]);
+      if (selected && removedSet.has(selected)) closeDrawer();
+      setNotice(`Removed username${removedNames.length > 1 ? 's' : ''} for: ${removedNames.join(', ')}.`);
+    } catch (err) {
+      setError(err.message || 'Could not remove selected platform usernames.');
+    } finally {
+      setResettingSelected(false);
+    }
+  }
 
   function toggleCard(key) {
+    if (resetMode) exitResetMode();
     if (selected === key) {
       closeDrawer();
       return;
@@ -196,13 +256,55 @@ export default function PlatformsPage() {
           <p>{connectedCount}/{PLATFORMS.length} connected · Last synced {fmtDateTime(profile?.lastSyncedAt)} · Tap any card to view stats, connect, or edit username</p>
         </div>
         <div className="sb-compact-right">
-          <span className="sb-stat-badge">
-            <span>CONNECTED</span>
-            <strong>{connectedCount}/{PLATFORMS.length}</strong>
-          </span>
-          <button type="button" className="primary" onClick={syncAll} disabled={syncing || connectedCount === 0}>
-            {syncing ? 'Syncing…' : '↻ Sync All'}
-          </button>
+          {resetMode ? (
+            <>
+              <button
+                type="button"
+                className="secondary"
+                disabled={resettingSelected}
+                onClick={() => setSelectedForReset(
+                  selectedForReset.length === connectedPlatforms.length
+                    ? []
+                    : connectedPlatforms.map(p => p.key)
+                )}
+              >
+                {selectedForReset.length === connectedPlatforms.length ? 'Clear' : 'Select All'}
+              </button>
+              <button
+                type="button"
+                className="sb-danger-btn"
+                disabled={selectedForReset.length === 0 || resettingSelected}
+                onClick={removeSelectedPlatforms}
+              >
+                {resettingSelected
+                  ? 'Removing…'
+                  : `Remove Selected (${selectedForReset.length})`}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                disabled={resettingSelected}
+                onClick={exitResetMode}
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="sb-stat-badge">
+                <span>CONNECTED</span>
+                <strong>{connectedCount}/{PLATFORMS.length}</strong>
+              </span>
+              {connectedCount > 0 && (
+                <button type="button" className="secondary" onClick={enterResetMode} disabled={syncing}>
+                  Reset
+                </button>
+              )}
+              <button type="button" className="primary" onClick={syncAll} disabled={syncing || connectedCount === 0}>
+                {syncing ? 'Syncing…' : '↻ Sync All'}
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -213,18 +315,31 @@ export default function PlatformsPage() {
         <section>
           <div className="sb-section-head">
             <h2>Connected Platforms ({connectedPlatforms.length})</h2>
-            <span className="sb-muted">Tap any card to view full data, edit username, or remove</span>
+            <span className="sb-muted">
+              {resetMode
+                ? 'Tap connected cards to select platforms, then click Remove Selected'
+                : 'Tap any card to view full data, edit username, or remove'}
+            </span>
           </div>
           <div className="sb-active-grid sb-mt">
-            {connectedPlatforms.map(meta => (
-              <PlatformActiveCard
-                key={meta.key}
-                {...buildPlatformCardData(meta, profile, 'profile')}
-                selected={selected === meta.key}
-                footerHint="Tap for full data & edit ↗"
-                onClick={() => toggleCard(meta.key)}
-              />
-            ))}
+            {connectedPlatforms.map(meta => {
+              const isResetSelected = selectedForReset.includes(meta.key);
+              return (
+                <PlatformActiveCard
+                  key={meta.key}
+                  {...buildPlatformCardData(meta, profile, 'profile')}
+                  selected={!resetMode && selected === meta.key}
+                  selectMode={resetMode}
+                  resetSelected={resetMode && isResetSelected}
+                  footerHint={
+                    resetMode
+                      ? (isResetSelected ? '✓ Selected to remove' : 'Tap to select for removal')
+                      : 'Tap for full data & edit ↗'
+                  }
+                  onClick={() => (resetMode ? toggleSelectForReset(meta.key) : toggleCard(meta.key))}
+                />
+              );
+            })}
           </div>
         </section>
       )}

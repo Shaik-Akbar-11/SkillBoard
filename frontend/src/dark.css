@@ -259,6 +259,25 @@ html[data-theme='dark'] .sb-platform-card.selected,
 html[data-theme='dark'] .sb-quick-card:hover {
   border-color: #7cc4fa;
 }
+html[data-theme='dark'] .sb-active-card.reset-mode {
+  border-color: #3c5880;
+}
+html[data-theme='dark'] .sb-active-card.reset-selected {
+  border-color: #ff6b7a;
+  background: #2b1824;
+  box-shadow: 0 10px 26px rgba(255, 107, 122, 0.2);
+}
+html[data-theme='dark'] .sb-active-card.reset-selected .sb-active-hint {
+  color: #ff99a4;
+}
+html[data-theme='dark'] .sb-active-badge.select {
+  background: #1d3557;
+  color: #a8d7f7;
+}
+html[data-theme='dark'] .sb-active-badge.remove {
+  background: #4b1d28;
+  color: #ffb3bc;
+}
 html[data-theme='dark'] .sb-hero-card,
 html[data-theme='dark'] .sb-page-banner {
   background: linear-gradient(125deg, #13294a 0%, #10203a 60%, #162b4c 100%);

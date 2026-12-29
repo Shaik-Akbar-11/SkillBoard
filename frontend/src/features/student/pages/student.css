@@ -610,9 +610,30 @@
 .sb-platforms-page .sb-stat-badge strong {
   font-size: 14px;
 }
-.sb-platforms-page .sb-compact-right .primary {
+.sb-platforms-page .sb-compact-right .primary,
+.sb-platforms-page .sb-compact-right .secondary,
+.sb-platforms-page .sb-compact-right .sb-danger-btn {
   padding: 8px 16px;
   font-size: 13px;
+}
+.sb-danger-btn {
+  background: #c62839;
+  color: #ffffff;
+  border: 1.5px solid #c62839;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+}
+.sb-danger-btn:hover:not(:disabled) {
+  background: #a61e2e;
+  border-color: #a61e2e;
+  transform: translateY(-1px);
+}
+.sb-danger-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .sb-platforms-page .sb-notice,
 .sb-platforms-page .sb-banner {
@@ -762,6 +783,22 @@
 .sb-active-badge.unlinked { background: #e8f3fc; color: #0f568d; }
 .sb-active-badge.pending { background: #fff3db; color: #925600; }
 .sb-active-badge.err { background: #ffe7ea; color: #9e1c2b; }
+.sb-active-badge.select { background: #edf5fc; color: #1d4e7c; }
+.sb-active-badge.remove { background: #ffe4e8; color: #a61e2e; }
+.sb-active-card.reset-mode {
+  border-style: dashed;
+  border-color: #b7cde2;
+  border-left-style: solid;
+}
+.sb-active-card.reset-selected {
+  border-style: solid;
+  border-color: #c62839;
+  background: #fff6f7;
+  box-shadow: 0 10px 26px rgba(198, 40, 57, 0.14);
+}
+.sb-active-card.reset-selected .sb-active-hint {
+  color: #a61e2e;
+}
 .sb-active-divider {
   height: 1px;
   background: #edf2f7;

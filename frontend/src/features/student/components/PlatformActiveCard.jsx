@@ -82,18 +82,28 @@ export default function PlatformActiveCard({
   accentColor,
   statsPairs = [],
   selected = false,
+  selectMode = false,
+  resetSelected = false,
   dark = false,
   notConnected = false,
   badgeText,
   footerHint,
   onClick,
 }) {
+  const effectiveBadge = selectMode ? (resetSelected ? 'Remove' : 'Select') : badgeText;
+  const badgeClass = selectMode
+    ? (resetSelected ? ' remove' : ' select')
+    : (notConnected ? ' unlinked' : badgeText === 'Error' ? ' err' : badgeText === 'Pending' ? ' pending' : '');
+
   return (
     <button
       type="button"
+      aria-pressed={selectMode ? resetSelected : undefined}
       className={
         'sb-active-card' +
         (selected ? ' selected' : '') +
+        (selectMode ? ' reset-mode' : '') +
+        (resetSelected ? ' reset-selected' : '') +
         (dark ? ' dark' : '') +
         (notConnected ? ' unlinked' : '')
       }
@@ -113,9 +123,9 @@ export default function PlatformActiveCard({
       <div className="sb-active-metric">
         <strong>{primaryValue}</strong>
         {primaryUnit && <span>{primaryUnit}</span>}
-        {badgeText && (
-          <em className={'sb-active-badge' + (notConnected ? ' unlinked' : badgeText === 'Error' ? ' err' : badgeText === 'Pending' ? ' pending' : '')}>
-            {badgeText}
+        {effectiveBadge && (
+          <em className={'sb-active-badge' + badgeClass}>
+            {effectiveBadge}
           </em>
         )}
       </div>
