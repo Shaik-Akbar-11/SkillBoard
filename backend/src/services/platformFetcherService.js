@@ -527,7 +527,7 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
   async function fetchGeeksForGeeks(handle) {
     try {
       const enc = encodeURIComponent(handle);
-      let stats = {
+      const stats = {
         ...createNotConnectedStats('gfg'),
         handle,
         connected: true,
@@ -535,35 +535,73 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
         lastSyncedAt: new Date(),
       };
 
-      // Try GeeksforGeeks profile JSON API first, then fall back to HTML page scraping.
+      // Primary: GeeksforGeeks's own live JSON APIs (authapi + practiceapi).
       let fetched = false;
       try {
-        const res = await fetchImpl(`https://geeks-for-geeks-api.vercel.app/${enc}`, {
-          headers: { 'User-Agent': 'SkillBoard/1.0', Accept: 'application/json' },
+        const res = await fetchImpl(`https://authapi.geeksforgeeks.org/api-get/user-profile-info/?handle=${enc}`, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SkillBoard/1.0',
+            Accept: 'application/json',
+          },
           signal: AbortSignal.timeout(9_000),
         });
+        if (res.status === 400 || res.status === 404) {
+          return { stats: createErrorStats('gfg', handle, `GeeksforGeeks user "${handle}" not found. Check your exact username.`), contests: [] };
+        }
         if (res.ok) {
           const json = await res.json();
-          const info = json?.info;
-          const solved = json?.solvedStats;
-          if (info && !json?.error) {
-            stats.totalSolved = Number(info.totalProblemsSolved || 0);
-            stats.codingScore = Number(info.codingScore || 0);
-            stats.currentStreak = Number(info.currentStreak || 0);
-            stats.maxStreak = Number(info.maxStreak || info.currentStreak || 0);
-            if (info.instituteRank) stats.rankLabel = `#${info.instituteRank}`;
-            stats.schoolSolved = Number(solved?.school?.count || 0);
-            stats.basicSolved = Number(solved?.basic?.count || 0);
-            stats.easySolved = Number(solved?.easy?.count || 0);
-            stats.mediumSolved = Number(solved?.medium?.count || 0);
-            stats.hardSolved = Number(solved?.hard?.count || 0);
+          const data = json?.data;
+          if (data && typeof data === 'object') {
+            stats.totalSolved = Number(data.total_problems_solved || 0);
+            stats.codingScore = Number(data.score || 0);
+            stats.currentStreak = Number(data.pod_solved_current_streak || 0);
+            stats.maxStreak = Number(data.pod_solved_longest_streak || stats.currentStreak || 0);
+            const rankNum = Number(data.institute_rank || 0);
+            if (rankNum > 0) stats.rankLabel = `#${rankNum}`;
             fetched = true;
+          } else if (/not\s+found/i.test(String(json?.message || ''))) {
+            return { stats: createErrorStats('gfg', handle, `GeeksforGeeks user "${handle}" not found. Check your exact username.`), contests: [] };
           }
         }
-      } catch { /* fall back to direct page */ }
+      } catch { /* fall back to profile HTML */ }
+
+      if (fetched) {
+        try {
+          const subRes = await fetchImpl('https://practiceapi.geeksforgeeks.org/api/v1/user/problems/submissions/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SkillBoard/1.0',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({ handle, requestType: '', year: '', month: '' }),
+            signal: AbortSignal.timeout(9_000),
+          });
+          if (subRes.ok) {
+            const subJson = await subRes.json();
+            const result = subJson?.result && typeof subJson.result === 'object' ? subJson.result : {};
+            const countBucket = (key) => {
+              const entry = Object.entries(result).find(([k]) => k.toLowerCase() === key);
+              if (!entry) return 0;
+              const val = entry[1];
+              return val && typeof val === 'object' ? Object.keys(val).length : Number(val || 0);
+            };
+            stats.schoolSolved = countBucket('school');
+            stats.basicSolved = countBucket('basic');
+            stats.easySolved = countBucket('easy');
+            stats.mediumSolved = countBucket('medium');
+            stats.hardSolved = countBucket('hard');
+            const sumDiff = stats.schoolSolved + stats.basicSolved + stats.easySolved + stats.mediumSolved + stats.hardSolved;
+            if (!stats.totalSolved) {
+              stats.totalSolved = Number(subJson?.count || 0) || sumDiff;
+            }
+          }
+        } catch { /* keep primary profile stats even if difficulty breakdown times out */ }
+      }
 
       if (!fetched) {
-        const res = await fetchImpl(`https://www.geeksforgeeks.org/user/${enc}/`, {
+        // Fallback: new canonical Next.js profile page (/profile/<handle>) with escaped __next_f JSON.
+        const res = await fetchImpl(`https://www.geeksforgeeks.org/profile/${enc}`, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SkillBoard/1.0',
             Accept: 'text/html,application/xhtml+xml',
@@ -571,22 +609,27 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
           signal: AbortSignal.timeout(10_000),
         });
         if (res.status === 404) {
-          return { stats: createErrorStats('gfg', handle, 'GeeksforGeeks user not found.'), contests: [] };
+          return { stats: createErrorStats('gfg', handle, `GeeksforGeeks user "${handle}" not found. Check your exact username.`), contests: [] };
         }
         if (!res.ok) {
           return { stats: createErrorStats('gfg', handle, `GeeksforGeeks returned HTTP ${res.status}`), contests: [] };
         }
-        const html = await res.text();
-        if (html.includes('User Not Found') || html.includes('404 - GeeksforGeeks')) {
-          return { stats: createErrorStats('gfg', handle, 'GeeksforGeeks user not found.'), contests: [] };
+        const rawHtml = await res.text();
+        if (rawHtml.includes('User Not Found') || rawHtml.includes('404 - GeeksforGeeks')) {
+          return { stats: createErrorStats('gfg', handle, `GeeksforGeeks user "${handle}" not found. Check your exact username.`), contests: [] };
+        }
+        const html = rawHtml.replace(/\\"/g, '"');
+        if (!html.includes('"total_problems_solved"') && !html.includes('Coding Score')) {
+          return { stats: createErrorStats('gfg', handle, 'Could not parse GeeksforGeeks profile data right now.'), contests: [] };
         }
         stats.totalSolved = extractInt(/"total_problems_solved"\s*:\s*(\d+)/, html)
           || extractInt(/Problems?\s+Solved[^0-9]{0,40}(\d+)/i, html);
         stats.codingScore = extractInt(/"score"\s*:\s*(\d+)/, html)
           || extractInt(/Coding\s+Score[^0-9]{0,40}(\d+)/i, html);
-        stats.currentStreak = extractInt(/"pod_solved_longest_streak"\s*:\s*(\d+)/, html)
+        stats.currentStreak = extractInt(/"pod_solved_current_streak"\s*:\s*(\d+)/, html)
           || extractInt(/(\d+)\s*\/\s*\d+\s*day/i, html);
-        stats.maxStreak = stats.currentStreak;
+        stats.maxStreak = extractInt(/"pod_solved_longest_streak"\s*:\s*(\d+)/, html)
+          || stats.currentStreak;
         stats.schoolSolved = extractInt(/"School"\s*:\s*\{[^}]*"count"\s*:\s*(\d+)/i, html) || extractInt(/SCHOOL\s*\((\d+)\)/i, html);
         stats.basicSolved = extractInt(/"Basic"\s*:\s*\{[^}]*"count"\s*:\s*(\d+)/i, html) || extractInt(/BASIC\s*\((\d+)\)/i, html);
         stats.easySolved = extractInt(/"Easy"\s*:\s*\{[^}]*"count"\s*:\s*(\d+)/i, html) || extractInt(/EASY\s*\((\d+)\)/i, html);

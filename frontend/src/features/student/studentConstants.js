@@ -25,7 +25,7 @@ export const PLATFORMS = [
     key: 'gfg', name: 'GeeksforGeeks', short: 'GFG', color: '#16a34a', mode: 'sync', category: 'DSA & CS',
     description: 'Coding score, institute rank & School→Hard difficulty counts.',
     placeholder: 'your gfg username',
-    urlPrefix: 'https://www.geeksforgeeks.org/user/', signupUrl: 'https://www.geeksforgeeks.org',
+    urlPrefix: 'https://www.geeksforgeeks.org/profile/', signupUrl: 'https://www.geeksforgeeks.org',
   },
   {
     key: 'hackerrank', name: 'HackerRank', short: 'HR', color: '#059669', mode: 'sync', category: 'Skills & Badges',
