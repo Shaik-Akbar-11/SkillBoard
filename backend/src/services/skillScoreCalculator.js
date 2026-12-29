@@ -1,5 +1,6 @@
 export const ACHIEVEMENT_MERIT_POINTS = 50;
 export const ACHIEVEMENT_PARTICIPATION_POINTS = 20;
+export const CERTIFICATION_POINTS = 30;
 export const ACHIEVEMENT_POINTS_CAP = 500;
 export const PROJECT_POINTS = 40;
 export const PROJECT_POINTS_CAP = 400;
@@ -9,7 +10,7 @@ export const FORMULA_SUMMARY =
   'Ratings (LC×0.15, CC×0.12, CF×0.18, AtCoder×0.12) + Contests (×8) + ' +
   'Consistency (Streak×3 up to 100, Active days×0.5 up to 365) + ' +
   'GitHub (Contributions×0.4, Repos×4, Stars×2) + HackerRank (Stars×10, Badges×8) + ' +
-  `Achievements (Merit×${ACHIEVEMENT_MERIT_POINTS}, Participation×${ACHIEVEMENT_PARTICIPATION_POINTS}, cap ${ACHIEVEMENT_POINTS_CAP}) + ` +
+  `Achievements & Certificates (Merit×${ACHIEVEMENT_MERIT_POINTS}, Certification×${CERTIFICATION_POINTS}, Participation×${ACHIEVEMENT_PARTICIPATION_POINTS}, cap ${ACHIEVEMENT_POINTS_CAP}) + ` +
   `Projects (×${PROJECT_POINTS}, cap ${PROJECT_POINTS_CAP})`;
 
 const safe = n => Math.max(0, Number.isFinite(Number(n)) ? Number(n) : 0);
@@ -80,7 +81,13 @@ export function recalculateSkillScore(profile, showcaseCounts = null) {
   if (showcaseCounts && typeof showcaseCounts === 'object') {
     const merit = safe(showcaseCounts.meritCount);
     const participation = safe(showcaseCounts.participationCount);
-    achievements = Math.min(ACHIEVEMENT_POINTS_CAP, merit * ACHIEVEMENT_MERIT_POINTS + participation * ACHIEVEMENT_PARTICIPATION_POINTS);
+    const certifications = safe(showcaseCounts.certificationCount);
+    achievements = Math.min(
+      ACHIEVEMENT_POINTS_CAP,
+      merit * ACHIEVEMENT_MERIT_POINTS +
+        certifications * CERTIFICATION_POINTS +
+        participation * ACHIEVEMENT_PARTICIPATION_POINTS
+    );
     projects = Math.min(PROJECT_POINTS_CAP, safe(showcaseCounts.projectsCount) * PROJECT_POINTS);
   } else {
     achievements = Math.min(ACHIEVEMENT_POINTS_CAP, safe(profile.scoreBreakdown?.achievements));

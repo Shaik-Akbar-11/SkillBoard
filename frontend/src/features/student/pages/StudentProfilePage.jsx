@@ -336,7 +336,7 @@ export default function StudentProfilePage() {
             ['Consistency', 'Best active streak ×3 (up to 100d) + Active days ×0.5 (up to 365d)', profile?.scoreBreakdown?.consistency || 0, '#16af68'],
             ['GitHub Activity', 'Contributions ×0.4 (cap 1000) + Repos ×4 (cap 50) + Stars ×2 (cap 100)', profile?.scoreBreakdown?.github || 0, '#181717'],
             ['HackerRank', 'Stars ×10 pts + Badges ×8 pts', profile?.scoreBreakdown?.hackerrank || 0, '#059669'],
-            ['Achievements', 'Merit: +50 pts · Participation: +20 pts (cap 500 pts)', profile?.scoreBreakdown?.achievements || 0, '#086342'],
+            ['Achievements & Certificates', 'Merit: +50 pts · Certificate: +30 pts · Participation: +20 pts (cap 500 pts)', profile?.scoreBreakdown?.achievements || 0, '#086342'],
             ['Projects', 'Each posted project with GitHub & Demo URL: +40 pts (cap 400 pts)', profile?.scoreBreakdown?.projects || 0, '#3730a3'],
           ].map(([title, rule, earned, color]) => (
             <article key={title} className="sb-showcase-card sb-showcase-compact" style={{ borderLeftColor: color }}>

@@ -48,6 +48,10 @@ create table if not exists public.student_profiles (
   gfg_handle text,
   hackerrank_handle text,
   atcoder_handle text,
+  codewars_handle text,
+  neetcode_handle text,
+  cses_handle text,
+  exercism_handle text,
   kaggle_handle text,
   hackerearth_handle text,
   spoj_handle text,
@@ -67,6 +71,11 @@ create table if not exists public.student_profiles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.student_profiles add column if not exists codewars_handle text;
+alter table public.student_profiles add column if not exists neetcode_handle text;
+alter table public.student_profiles add column if not exists cses_handle text;
+alter table public.student_profiles add column if not exists exercism_handle text;
 
 create index if not exists idx_student_profiles_roll_upper on public.student_profiles (upper(roll_number)) where roll_number is not null;
 create index if not exists idx_student_profiles_branch_sec_score on public.student_profiles (branch, section, skill_score desc);

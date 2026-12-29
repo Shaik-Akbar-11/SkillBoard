@@ -54,6 +54,16 @@ test('validateAchievementBody enforces mandatory fields, Merit/Participation, an
     description: 'Valid description.',
   });
   assert.equal(defaulted.category, 'AWARD');
+
+  const cert = validateAchievementBody({
+    title: 'AWS Cloud Practitioner',
+    category: 'CERTIFICATION',
+    organizer: 'Amazon Web Services',
+    achievedOn: '2026-10-20',
+    description: 'Completed foundational AWS cloud certification.',
+  });
+  assert.equal(cert.category, 'CERTIFICATION');
+  assert.equal(cert.position, 'Certification');
   assert.throws(
     () => validateAchievementBody({
       title: 'Event Name',
@@ -113,16 +123,16 @@ test('showcaseService scopes updates/deletes by owner and filters HOD branch', a
 
 test('recalculateSkillScore scores achievements and projects with caps and preserves across platform syncs', () => {
   const profile = { platformStats: {}, scoreBreakdown: {} };
-  recalculateSkillScore(profile, { meritCount: 2, participationCount: 3, projectsCount: 2 });
-  assert.equal(profile.scoreBreakdown.achievements, 160); // 2*50 + 3*20
+  recalculateSkillScore(profile, { meritCount: 2, certificationCount: 2, participationCount: 3, projectsCount: 2 });
+  assert.equal(profile.scoreBreakdown.achievements, 220); // 2*50 + 2*30 + 3*20
   assert.equal(profile.scoreBreakdown.projects, 80); // 2*40
-  assert.equal(profile.skillScore, 240);
+  assert.equal(profile.skillScore, 300);
 
   // Preserves achievement/project points when platform sync calls recalculateSkillScore without counts
   recalculateSkillScore(profile);
-  assert.equal(profile.scoreBreakdown.achievements, 160);
+  assert.equal(profile.scoreBreakdown.achievements, 220);
   assert.equal(profile.scoreBreakdown.projects, 80);
-  assert.equal(profile.skillScore, 240);
+  assert.equal(profile.skillScore, 300);
 
   // Caps prevent score spam
   recalculateSkillScore(profile, { meritCount: 20, participationCount: 20, projectsCount: 20 });

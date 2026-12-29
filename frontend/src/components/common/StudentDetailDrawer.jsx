@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.js';
 import {
-  PLATFORMS, classTag, fmtDate, fmtDateTime, fmtNum, initialsOf, platformMeta,
+  PLATFORMS, classTag, fmtDate, fmtDateTime, fmtNum, initialsOf,
 } from '../../features/student/studentConstants.js';
 import PlatformActiveCard, { buildPlatformCardData } from '../../features/student/components/PlatformActiveCard.jsx';
-import PaginationBar from '../../features/student/components/PaginationBar.jsx';
 import '../../features/student/pages/student.css';
-
-const CONTEST_PAGE = 8;
 
 export default function StudentDetailDrawer({
   student,
@@ -22,14 +19,12 @@ export default function StudentDetailDrawer({
 }) {
   const { user, authorizedFetch } = useAuth();
   const [copied, setCopied] = useState('');
-  const [contestPage, setContestPage] = useState(1);
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState('');
   const [resetErr, setResetErr] = useState('');
   const [pdfLabel, setPdfLabel] = useState('Download PDF');
 
   useEffect(() => {
-    setContestPage(1);
     setCopied('');
     setResetMsg('');
     setResetErr('');
@@ -119,13 +114,13 @@ export default function StudentDetailDrawer({
     ['Consistency', breakdown.consistency || 0, '#16af68'],
     ['GitHub Activity', breakdown.github || 0, '#181717'],
     ['HackerRank Badges & Stars', breakdown.hackerrank || 0, '#059669'],
-    ['Achievements (Merit/Participation)', breakdown.achievements || 0, '#086342'],
+    ['Achievements & Certificates', breakdown.achievements || 0, '#086342'],
     ['Projects', breakdown.projects || 0, '#3730a3'],
   ];
   const maxBreakdown = Math.max(1, ...breakdownEntries.map(([, v]) => v));
 
-  const contests = student?.contests || [];
-  const visibleContests = contests.slice((contestPage - 1) * CONTEST_PAGE, contestPage * CONTEST_PAGE);
+  const achList = achievements.filter(a => a.category !== 'CERTIFICATION');
+  const certList = achievements.filter(a => a.category === 'CERTIFICATION');
 
   return (
     <div className="sb-drawer-backdrop" role="dialog" aria-modal="true" aria-label="Student full statistics" onClick={onClose}>
@@ -153,13 +148,9 @@ export default function StudentDetailDrawer({
             {/* Contact Student Card */}
             <section className="sb-contact-card">
               <div>
-                <span className="sb-eyebrow">Contact Student</span>
+                <span className="sb-eyebrow">Contact</span>
                 <h3>{student.fullName}</h3>
-                <p className="sb-muted">
-                  {isPlaceholderEmail
-                    ? 'No official email added yet — update via Excel roster import or contact by Roll Number.'
-                    : email}
-                </p>
+                {!isPlaceholderEmail && <p className="sb-muted">{email}</p>}
               </div>
               <div className="sb-hero-actions">
                 {!isPlaceholderEmail && (
@@ -225,30 +216,23 @@ export default function StudentDetailDrawer({
             </div>
 
             {/* Connected Platform Cards */}
-            <section>
-              <div className="spread">
-                <h3>Connected Platforms ({connectedPlatforms.length})</h3>
-                <span className="sb-muted">External links open in a new tab</span>
-              </div>
-              {connectedPlatforms.length === 0 ? (
-                <div className="sb-empty-inline sb-mt">
-                  This student has not connected any coding platform handles yet. Use the Contact section above to remind them.
+            {connectedPlatforms.length > 0 && (
+              <section>
+                <div className="spread">
+                  <h3>Connected Platforms ({connectedPlatforms.length})</h3>
                 </div>
-              ) : (
-                <>
-                  <div className="sb-active-grid sb-mt">
-                    {connectedPlatforms.map(meta => (
-                      <PlatformActiveCard
-                        key={meta.key}
-                        {...buildPlatformCardData(meta, student, 'profile')}
-                        footerHint={`@${student[meta.key + 'Handle']} ↗`}
-                        onClick={() => window.open(meta.urlPrefix + encodeURIComponent(student[meta.key + 'Handle']), '_blank', 'noopener,noreferrer')}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-            </section>
+                <div className="sb-active-grid sb-mt">
+                  {connectedPlatforms.map(meta => (
+                    <PlatformActiveCard
+                      key={meta.key}
+                      {...buildPlatformCardData(meta, student, 'profile')}
+                      footerHint={`@${student[meta.key + 'Handle']} ↗`}
+                      onClick={() => window.open(meta.urlPrefix + encodeURIComponent(student[meta.key + 'Handle']), '_blank', 'noopener,noreferrer')}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Score Breakdown */}
             <section className="sb-card">
@@ -265,59 +249,68 @@ export default function StudentDetailDrawer({
               </div>
             </section>
 
-            {/* Contest History */}
-            {contests.length > 0 && (
+            {/* Achievements (shown when student has any) */}
+            {achList.length > 0 && (
               <section className="sb-card">
-                <div className="spread">
-                  <h3>Contest History ({contests.length})</h3>
+                <h3>Achievements ({achList.length})</h3>
+                <div className="sb-showcase-grid sb-mt">
+                  {achList.map(a => (
+                    <article key={a.id} className="sb-showcase-card sb-showcase-compact sb-ach-card">
+                      <div className="spread">
+                        <span className={`sb-status ${a.position === 'Merit' ? 'sb-status-synced' : 'sb-status-linked'}`}>
+                          {a.position || 'Merit'}
+                        </span>
+                        <small className="sb-muted">{a.achievedOn ? fmtDate(a.achievedOn) : ''}</small>
+                      </div>
+                      <b>{a.title}</b>
+                      {a.organizer && <small className="sb-ach-meta">{a.organizer}</small>}
+                      {a.hasCertificatePdf ? (
+                        <div>
+                          <button type="button" className="sb-link-pill" onClick={() => openCertificatePdf(a)}>
+                            Certificate PDF ↗
+                          </button>
+                        </div>
+                      ) : a.proofUrl ? (
+                        <div><a className="sb-link-pill" href={a.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a></div>
+                      ) : null}
+                    </article>
+                  ))}
                 </div>
-                <div className="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Platform</th>
-                        <th>Contest Name</th>
-                        <th>Date</th>
-                        <th>Rank</th>
-                        <th>Rating</th>
-                        <th>Change</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleContests.map((c, idx) => {
-                        const pm = platformMeta(c.platform);
-                        return (
-                          <tr key={c.contestId ? `${c.platform}-${c.contestId}-${idx}` : idx}>
-                            <td><span className="sb-platform-badge" style={{ background: pm.color }}>{pm.short}</span></td>
-                            <td>{c.contestName}</td>
-                            <td>{fmtDate(c.contestDate)}</td>
-                            <td>{c.rank > 0 ? '#' + c.rank : '—'}</td>
-                            <td>{c.rating > 0 ? c.rating : '—'}</td>
-                            <td className={c.ratingChange > 0 ? 'sb-pos' : c.ratingChange < 0 ? 'sb-neg' : ''}>
-                              {c.ratingChange > 0 ? '+' + c.ratingChange : c.ratingChange}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                <PaginationBar
-                  page={contestPage}
-                  totalItems={contests.length}
-                  pageSize={CONTEST_PAGE}
-                  onPageChange={setContestPage}
-                  itemLabel="contests"
-                />
               </section>
             )}
 
-            {/* Projects */}
-            <section className="sb-card">
-              <h3>Projects ({projects.length})</h3>
-              {projects.length === 0 ? (
-                <p className="sb-muted sb-mt">No projects posted by this student yet.</p>
-              ) : (
+            {/* Certificates (shown when student has any) */}
+            {certList.length > 0 && (
+              <section className="sb-card">
+                <h3>Certificates ({certList.length})</h3>
+                <div className="sb-showcase-grid sb-mt">
+                  {certList.map(c => (
+                    <article key={c.id} className="sb-showcase-card sb-showcase-compact sb-cert-card">
+                      <div className="spread">
+                        <span className="sb-status sb-status-pending">Certificate</span>
+                        <small className="sb-muted">{c.achievedOn ? fmtDate(c.achievedOn) : ''}</small>
+                      </div>
+                      <b>{c.title}</b>
+                      {c.organizer && <small className="sb-ach-meta">{c.organizer}</small>}
+                      {c.hasCertificatePdf ? (
+                        <div>
+                          <button type="button" className="sb-link-pill" onClick={() => openCertificatePdf(c)}>
+                            Certificate PDF ↗
+                          </button>
+                        </div>
+                      ) : c.proofUrl ? (
+                        <div><a className="sb-link-pill" href={c.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a></div>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Projects (shown when student has any) */}
+            {projects.length > 0 && (
+              <section className="sb-card">
+                <h3>Projects ({projects.length})</h3>
                 <div className="sb-showcase-grid sb-mt">
                   {projects.map(p => (
                     <article key={p.id} className="sb-showcase-card sb-showcase-compact">
@@ -325,7 +318,6 @@ export default function StudentDetailDrawer({
                         <b>{p.title}</b>
                         <span className="sb-status sb-status-linked">Team {p.teamSize || 1}</span>
                       </div>
-                      <p className="sb-muted">{p.summary}</p>
                       {p.techStack?.length > 0 && (
                         <div className="sb-chip-row">
                           {p.techStack.map(t => <span key={t} className="sb-mini-chip">{t}</span>)}
@@ -340,41 +332,8 @@ export default function StudentDetailDrawer({
                     </article>
                   ))}
                 </div>
-              )}
-            </section>
-
-            {/* Achievements */}
-            <section className="sb-card">
-              <h3>Achievements ({achievements.length})</h3>
-              {achievements.length === 0 ? (
-                <p className="sb-muted sb-mt">No achievements recorded by this student yet.</p>
-              ) : (
-                <div className="sb-showcase-grid sb-mt">
-                  {achievements.map(a => (
-                    <article key={a.id} className="sb-showcase-card sb-showcase-compact sb-ach-card">
-                      <div className="spread">
-                        <span className={`sb-status ${a.position === 'Merit' ? 'sb-status-synced' : 'sb-status-linked'}`}>
-                          {a.position || 'Merit'}
-                        </span>
-                        <small className="sb-muted">{a.achievedOn ? fmtDate(a.achievedOn) : ''}</small>
-                      </div>
-                      <b>{a.title}</b>
-                      {a.organizer && <small className="sb-ach-meta">{a.organizer}</small>}
-                      {a.description && <p className="sb-muted">{a.description}</p>}
-                      {a.hasCertificatePdf ? (
-                        <div>
-                          <button type="button" className="sb-link-pill" onClick={() => openCertificatePdf(a)}>
-                            Certificate PDF ↗
-                          </button>
-                        </div>
-                      ) : a.proofUrl ? (
-                        <div><a className="sb-link-pill" href={a.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a></div>
-                      ) : null}
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
+              </section>
+            )}
           </div>
         ) : null}
       </div>

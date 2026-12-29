@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { fmtDate } from '../studentConstants.js';
@@ -27,23 +27,42 @@ const EMPTY_PROJECT = {
 
 const EMPTY_ACHIEVEMENT = {
   title: '',
-  category: 'HACKATHON_WIN',
+  category: 'AWARD',
   organizer: '',
   position: 'Merit',
   achievedOn: '',
   description: '',
 };
 
+const EMPTY_CERTIFICATE = {
+  title: '',
+  category: 'CERTIFICATION',
+  organizer: '',
+  position: 'Certification',
+  achievedOn: '',
+  description: '',
+};
+
+function initialTab(param) {
+  if (param === 'certificates') return 'certificates';
+  if (param === 'projects') return 'projects';
+  return 'achievements';
+}
+
 export default function ProjectsPage() {
   const { authorized, authorizedFetch } = useAuth();
   const [params, setParams] = useSearchParams();
-  const [tab, setTab] = useState(params.get('tab') === 'projects' ? 'projects' : 'achievements');
+  const [tab, setTab] = useState(() => initialTab(params.get('tab')));
   const [projects, setProjects] = useState([]);
-  const [achievements, setAchievements] = useState([]);
+  const [allRecords, setAllRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  // 3-bar add dropdown menu
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const addMenuRef = useRef(null);
 
   const [showProjForm, setShowProjForm] = useState(false);
   const [editingProjId, setEditingProjId] = useState(null);
@@ -52,7 +71,15 @@ export default function ProjectsPage() {
   const [showAchForm, setShowAchForm] = useState(false);
   const [editingAchId, setEditingAchId] = useState(null);
   const [achForm, setAchForm] = useState(EMPTY_ACHIEVEMENT);
-  const [certFile, setCertFile] = useState(null);
+  const [achCertFile, setAchCertFile] = useState(null);
+
+  const [showCertForm, setShowCertForm] = useState(false);
+  const [editingCertId, setEditingCertId] = useState(null);
+  const [certForm, setCertForm] = useState(EMPTY_CERTIFICATE);
+  const [courseCertFile, setCourseCertFile] = useState(null);
+
+  const achievements = allRecords.filter(a => a.category !== 'CERTIFICATION');
+  const certificates = allRecords.filter(a => a.category === 'CERTIFICATION');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -63,9 +90,9 @@ export default function ProjectsPage() {
         authorized('/student/achievements'),
       ]);
       setProjects(pRes.projects || []);
-      setAchievements(aRes.achievements || []);
+      setAllRecords(aRes.achievements || []);
     } catch (err) {
-      setError(err.message || 'Could not load projects and achievements.');
+      setError(err.message || 'Could not load showcase records.');
     } finally {
       setLoading(false);
     }
@@ -73,22 +100,48 @@ export default function ProjectsPage() {
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
+  useEffect(() => {
+    if (!addMenuOpen) return undefined;
+    function onDocClick(e) {
+      if (addMenuRef.current && !addMenuRef.current.contains(e.target)) {
+        setAddMenuOpen(false);
+      }
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') setAddMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [addMenuOpen]);
+
   function switchTab(next) {
     setTab(next);
+    setAddMenuOpen(false);
     setError('');
     setNotice('');
-    setParams(next === 'projects' ? { tab: 'projects' } : {});
+    setParams(next === 'achievements' ? {} : { tab: next });
+  }
+
+  function closeAllForms() {
+    setShowProjForm(false);
+    setShowAchForm(false);
+    setShowCertForm(false);
   }
 
   function openNewProject() {
+    closeAllForms();
+    switchTab('projects');
     setEditingProjId(null);
     setProjForm(EMPTY_PROJECT);
     setShowProjForm(true);
-    setError('');
-    setNotice('');
   }
 
   function openEditProject(p) {
+    closeAllForms();
     setEditingProjId(p.id);
     setProjForm({
       title: p.title || '',
@@ -109,10 +162,7 @@ export default function ProjectsPage() {
     setError('');
     setNotice('');
     try {
-      const body = {
-        ...projForm,
-        teamSize: Number(projForm.teamSize) || 1,
-      };
+      const body = { ...projForm, teamSize: Number(projForm.teamSize) || 1 };
       if (editingProjId) {
         const res = await authorized(`/student/projects/${encodeURIComponent(editingProjId)}`, { method: 'PUT', body });
         setProjects(prev => prev.map(p => (p.id === editingProjId ? res.project : p)));
@@ -145,25 +195,26 @@ export default function ProjectsPage() {
   }
 
   function openNewAchievement() {
+    closeAllForms();
+    switchTab('achievements');
     setEditingAchId(null);
     setAchForm(EMPTY_ACHIEVEMENT);
-    setCertFile(null);
+    setAchCertFile(null);
     setShowAchForm(true);
-    setError('');
-    setNotice('');
   }
 
   function openEditAchievement(a) {
+    closeAllForms();
     setEditingAchId(a.id);
     setAchForm({
       title: a.title || '',
-      category: a.category || 'HACKATHON_WIN',
+      category: a.category && a.category !== 'CERTIFICATION' ? a.category : 'AWARD',
       organizer: a.organizer || '',
       position: a.position === 'Participation' ? 'Participation' : 'Merit',
       achievedOn: a.achievedOn || '',
       description: a.description || '',
     });
-    setCertFile(null);
+    setAchCertFile(null);
     setShowAchForm(true);
     setError('');
     setNotice('');
@@ -171,11 +222,11 @@ export default function ProjectsPage() {
 
   async function saveAchievement(e) {
     e.preventDefault();
-    if (!editingAchId && !certFile) {
+    if (!editingAchId && !achCertFile) {
       setError('Upload your certificate PDF file (.pdf, max 2 MB).');
       return;
     }
-    if (certFile && certFile.size > 2 * 1024 * 1024) {
+    if (achCertFile && achCertFile.size > 2 * 1024 * 1024) {
       setError('Certificate PDF must be 2 MB or smaller.');
       return;
     }
@@ -185,28 +236,97 @@ export default function ProjectsPage() {
     try {
       const fd = new FormData();
       fd.append('title', achForm.title);
-      fd.append('category', achForm.category);
+      fd.append('category', achForm.category || 'AWARD');
       fd.append('organizer', achForm.organizer);
       fd.append('position', achForm.position);
       fd.append('achievedOn', achForm.achievedOn);
       fd.append('description', achForm.description);
-      if (certFile) fd.append('certificate', certFile);
+      if (achCertFile) fd.append('certificate', achCertFile);
 
       if (editingAchId) {
         const res = await authorized(`/student/achievements/${encodeURIComponent(editingAchId)}`, { method: 'PUT', body: fd });
-        setAchievements(prev => prev.map(a => (a.id === editingAchId ? res.achievement : a)));
+        setAllRecords(prev => prev.map(a => (a.id === editingAchId ? res.achievement : a)));
         setNotice('Achievement updated.');
       } else {
         const res = await authorized('/student/achievements', { method: 'POST', body: fd });
-        setAchievements(prev => [res.achievement, ...prev]);
+        setAllRecords(prev => [res.achievement, ...prev]);
         setNotice('Achievement added — now visible to your HOD and Admin.');
       }
       setShowAchForm(false);
       setEditingAchId(null);
       setAchForm(EMPTY_ACHIEVEMENT);
-      setCertFile(null);
+      setAchCertFile(null);
     } catch (err) {
       setError(err.message || 'Could not save achievement.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function openNewCertificate() {
+    closeAllForms();
+    switchTab('certificates');
+    setEditingCertId(null);
+    setCertForm(EMPTY_CERTIFICATE);
+    setCourseCertFile(null);
+    setShowCertForm(true);
+  }
+
+  function openEditCertificate(c) {
+    closeAllForms();
+    setEditingCertId(c.id);
+    setCertForm({
+      title: c.title || '',
+      category: 'CERTIFICATION',
+      organizer: c.organizer || '',
+      position: 'Certification',
+      achievedOn: c.achievedOn || '',
+      description: c.description || '',
+    });
+    setCourseCertFile(null);
+    setShowCertForm(true);
+    setError('');
+    setNotice('');
+  }
+
+  async function saveCertificate(e) {
+    e.preventDefault();
+    if (!editingCertId && !courseCertFile) {
+      setError('Upload your certificate PDF file (.pdf, max 2 MB).');
+      return;
+    }
+    if (courseCertFile && courseCertFile.size > 2 * 1024 * 1024) {
+      setError('Certificate PDF must be 2 MB or smaller.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const fd = new FormData();
+      fd.append('title', certForm.title);
+      fd.append('category', 'CERTIFICATION');
+      fd.append('organizer', certForm.organizer);
+      fd.append('position', 'Certification');
+      fd.append('achievedOn', certForm.achievedOn);
+      fd.append('description', certForm.description);
+      if (courseCertFile) fd.append('certificate', courseCertFile);
+
+      if (editingCertId) {
+        const res = await authorized(`/student/achievements/${encodeURIComponent(editingCertId)}`, { method: 'PUT', body: fd });
+        setAllRecords(prev => prev.map(a => (a.id === editingCertId ? res.achievement : a)));
+        setNotice('Certificate updated.');
+      } else {
+        const res = await authorized('/student/achievements', { method: 'POST', body: fd });
+        setAllRecords(prev => [res.achievement, ...prev]);
+        setNotice('Certificate added — now visible to your HOD and Admin.');
+      }
+      setShowCertForm(false);
+      setEditingCertId(null);
+      setCertForm(EMPTY_CERTIFICATE);
+      setCourseCertFile(null);
+    } catch (err) {
+      setError(err.message || 'Could not save certificate.');
     } finally {
       setBusy(false);
     }
@@ -226,15 +346,15 @@ export default function ProjectsPage() {
     }
   }
 
-  async function deleteAchievement(id) {
+  async function deleteRecord(id, label = 'Achievement') {
     setError('');
     setNotice('');
     try {
       await authorized(`/student/achievements/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      setAchievements(prev => prev.filter(a => a.id !== id));
-      setNotice('Achievement deleted.');
+      setAllRecords(prev => prev.filter(a => a.id !== id));
+      setNotice(`${label} deleted.`);
     } catch (err) {
-      setError(err.message || 'Could not delete achievement.');
+      setError(err.message || `Could not delete ${label.toLowerCase()}.`);
     }
   }
 
@@ -242,23 +362,51 @@ export default function ProjectsPage() {
     <main className="sb-page">
       <header className="sb-compact-head">
         <div>
-          <h1>Achievements &amp; Projects</h1>
-          <p>Showcase your hackathon winnings, competition results, participations, and built projects to your HOD and Admin.</p>
+          <h1>Achievements, Certificates &amp; Projects</h1>
+          <p>Showcase hackathon winnings, learning certificates, and built projects to your HOD and Admin.</p>
         </div>
         <div className="sb-compact-right">
-          <div className="sb-segmented" role="tablist" aria-label="Switch Achievements or Projects">
+          <div className="sb-segmented" role="tablist" aria-label="Switch Achievements, Certificates, or Projects">
             <button type="button" role="tab" aria-pressed={tab === 'achievements'} onClick={() => switchTab('achievements')}>
               Achievements ({achievements.length})
+            </button>
+            <button type="button" role="tab" aria-pressed={tab === 'certificates'} onClick={() => switchTab('certificates')}>
+              Certificates ({certificates.length})
             </button>
             <button type="button" role="tab" aria-pressed={tab === 'projects'} onClick={() => switchTab('projects')}>
               Projects ({projects.length})
             </button>
           </div>
-          {tab === 'achievements' ? (
-            <button type="button" className="primary" onClick={openNewAchievement}>+ Add Achievement</button>
-          ) : (
-            <button type="button" className="primary" onClick={openNewProject}>+ Post Project</button>
-          )}
+          <div className="sb-add-menu-wrap" ref={addMenuRef}>
+            <button
+              type="button"
+              className="sb-hamburger-btn"
+              aria-label="Open add menu"
+              aria-haspopup="menu"
+              aria-expanded={addMenuOpen}
+              onClick={() => setAddMenuOpen(v => !v)}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+            {addMenuOpen && (
+              <div className="sb-add-dropdown" role="menu">
+                <button type="button" role="menuitem" onClick={openNewAchievement}>
+                  <span>+ Add Achievement</span>
+                  <small>Merit / Participation · +50 / +20 pts</small>
+                </button>
+                <button type="button" role="menuitem" onClick={openNewCertificate}>
+                  <span>+ Add Certificate</span>
+                  <small>Course / Learning PDF · +30 pts</small>
+                </button>
+                <button type="button" role="menuitem" onClick={openNewProject}>
+                  <span>+ New Project</span>
+                  <small>GitHub &amp; Live Demo · +40 pts</small>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -266,7 +414,7 @@ export default function ProjectsPage() {
       {notice && <p role="status" className="sb-notice sb-banner">{notice}</p>}
 
       {loading ? (
-        <div className="sb-card sb-loading">Loading your projects and achievements…</div>
+        <div className="sb-card sb-loading">Loading your achievements, certificates, and projects…</div>
       ) : tab === 'projects' ? (
         <>
           {showProjForm && (
@@ -316,7 +464,7 @@ export default function ProjectsPage() {
             showProjForm ? null : (
               <section className="sb-card sb-empty-state">
                 <h3>No projects posted yet</h3>
-                <p className="sb-muted">Share your web apps, AI/ML models, hardware builds, or hackathon projects so your HOD and Admin can review your work.</p>
+                <p className="sb-muted">Use the menu icon (☰) at the top right to post your first project.</p>
                 <button type="button" className="primary sb-inline-btn" onClick={openNewProject}>+ Post Your First Project</button>
               </section>
             )
@@ -345,6 +493,97 @@ export default function ProjectsPage() {
                     <div className="sb-hero-actions">
                       <button type="button" className="sb-link-pill" onClick={() => openEditProject(p)}>Edit</button>
                       <button type="button" className="sb-link-pill sb-pill-danger" onClick={() => deleteProject(p.id)}>Delete</button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      ) : tab === 'certificates' ? (
+        <>
+          {showCertForm && (
+            <section className="sb-card">
+              <div className="spread">
+                <h2>{editingCertId ? 'Edit Certificate' : 'Add a Learning Certificate'}</h2>
+                <button type="button" className="sb-link-pill" onClick={() => setShowCertForm(false)}>Cancel</button>
+              </div>
+              <form className="sb-profile-split-form" onSubmit={saveCertificate}>
+                <div className="sb-form-grid">
+                  <label className="field">
+                    Course / Certificate Title
+                    <input className="input" required minLength={2} maxLength={140} placeholder="e.g. NPTEL Cloud Computing / AWS Practitioner" value={certForm.title} onChange={e => setCertForm({ ...certForm, title: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    Issuer / Platform
+                    <input className="input" required minLength={2} maxLength={140} placeholder="e.g. NPTEL, Coursera, AWS, Google, Infosys" value={certForm.organizer} onChange={e => setCertForm({ ...certForm, organizer: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    Completion Date
+                    <input className="input" type="date" required value={certForm.achievedOn} onChange={e => setCertForm({ ...certForm, achievedOn: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    {editingCertId ? 'Replace Certificate PDF (optional, max 2 MB)' : 'Certificate PDF (max 2 MB)'}
+                    <input
+                      className="input"
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      required={!editingCertId}
+                      onChange={e => setCourseCertFile(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                </div>
+                <label className="field">
+                  Description / Skills Learned
+                  <textarea className="input" rows={3} required minLength={5} maxLength={1000} placeholder="Briefly describe what you learned or the certification scope." value={certForm.description} onChange={e => setCertForm({ ...certForm, description: e.target.value })} />
+                </label>
+                <div className="sb-form-actions">
+                  <button type="button" className="secondary" onClick={() => setShowCertForm(false)}>Cancel</button>
+                  <button type="submit" className="primary" disabled={busy}>
+                    {busy ? 'Saving…' : (editingCertId ? 'Save Changes' : 'Add Certificate')}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          {certificates.length === 0 ? (
+            showCertForm ? null : (
+              <section className="sb-card sb-empty-state">
+                <h3>No certificates added yet</h3>
+                <p className="sb-muted">Upload NPTEL, Coursera, AWS, Google, Udemy, or other learning certificates as PDF files.</p>
+                <button type="button" className="primary sb-inline-btn" onClick={openNewCertificate}>+ Add Your First Certificate</button>
+              </section>
+            )
+          ) : (
+            <div className="sb-showcase-grid">
+              {certificates.map(c => (
+                <article key={c.id} className="sb-showcase-card sb-cert-card">
+                  <div className="spread">
+                    <div className="sb-hero-actions" style={{ gap: 6 }}>
+                      <span className="sb-status sb-status-pending">Certificate</span>
+                      <span className="sb-score-chip">+30 pts</span>
+                    </div>
+                    <small className="sb-muted">{c.achievedOn ? fmtDate(c.achievedOn) : 'Date N/A'}</small>
+                  </div>
+                  <h3>{c.title}</h3>
+                  {c.organizer && (
+                    <p className="sb-ach-meta"><span>{c.organizer}</span></p>
+                  )}
+                  {c.description && <p className="sb-muted">{c.description}</p>}
+                  <div className="sb-showcase-foot">
+                    <div className="sb-hero-actions">
+                      {c.hasCertificatePdf ? (
+                        <button type="button" className="sb-link-pill" onClick={() => openCertificatePdf(c)}>
+                          Certificate PDF ↗
+                        </button>
+                      ) : c.proofUrl ? (
+                        <a className="sb-link-pill" href={c.proofUrl} target="_blank" rel="noreferrer">Certificate ↗</a>
+                      ) : null}
+                    </div>
+                    <div className="sb-hero-actions">
+                      <button type="button" className="sb-link-pill" onClick={() => openEditCertificate(c)}>Edit</button>
+                      <button type="button" className="sb-link-pill sb-pill-danger" onClick={() => deleteRecord(c.id, 'Certificate')}>Delete</button>
                     </div>
                   </div>
                 </article>
@@ -397,7 +636,7 @@ export default function ProjectsPage() {
                       type="file"
                       accept="application/pdf,.pdf"
                       required={!editingAchId}
-                      onChange={e => setCertFile(e.target.files?.[0] || null)}
+                      onChange={e => setAchCertFile(e.target.files?.[0] || null)}
                     />
                   </label>
                 </div>
@@ -419,7 +658,7 @@ export default function ProjectsPage() {
             showAchForm ? null : (
               <section className="sb-card sb-empty-state">
                 <h3>No achievements added yet</h3>
-                <p className="sb-muted">Record your hackathon winnings, coding competition prizes, participations, and certifications.</p>
+                <p className="sb-muted">Record your hackathon winnings, coding competition prizes, and event participations.</p>
                 <button type="button" className="primary sb-inline-btn" onClick={openNewAchievement}>+ Add Your First Achievement</button>
               </section>
             )
@@ -455,7 +694,7 @@ export default function ProjectsPage() {
                       </div>
                       <div className="sb-hero-actions">
                         <button type="button" className="sb-link-pill" onClick={() => openEditAchievement(a)}>Edit</button>
-                        <button type="button" className="sb-link-pill sb-pill-danger" onClick={() => deleteAchievement(a.id)}>Delete</button>
+                        <button type="button" className="sb-link-pill sb-pill-danger" onClick={() => deleteRecord(a.id, 'Achievement')}>Delete</button>
                       </div>
                     </div>
                   </article>

@@ -121,7 +121,7 @@ export default function ProfilePage() {
     ['Consistency', breakdown.consistency || 0, '#16af68'],
     ['GitHub Activity', breakdown.github || 0, '#181717'],
     ['HackerRank Badges & Stars', breakdown.hackerrank || 0, '#059669'],
-    ['Achievements (Merit/Participation)', breakdown.achievements || 0, '#086342'],
+    ['Achievements & Certificates', breakdown.achievements || 0, '#086342'],
     ['Projects', breakdown.projects || 0, '#3730a3'],
   ];
   const maxBreakdown = Math.max(1, ...breakdownEntries.map(([, v]) => v));
@@ -251,7 +251,7 @@ export default function ProfilePage() {
         <Link className="sb-quick-card" to="/student/projects">
           <span className="sb-eyebrow">Showcase</span>
           <h3>Achievements &amp; Projects</h3>
-          <p className="sb-muted">Upload verified Merit/Participation PDF certificates and post projects with GitHub &amp; live demo links.</p>
+          <p className="sb-muted">Upload achievement &amp; learning certificate PDFs and post projects with GitHub &amp; live demo links.</p>
           <b>Open Achievements →</b>
         </Link>
         <Link className="sb-quick-card" to="/student/leaderboard">

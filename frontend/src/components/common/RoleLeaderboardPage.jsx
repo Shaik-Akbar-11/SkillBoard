@@ -353,8 +353,8 @@ export default function RoleLeaderboardPage({ role }) {
   const podium = rankedAll.filter(e => e.isRanked).slice(0, 3);
   const topLabel = topN > 0 ? `top-${topN}` : 'all';
   const heading = isAdmin
-    ? (branchFilter ? `${branchFilter} Leaderboard` : 'College Leaderboard')
-    : (branchLabel ? `${branchLabel} Leaderboard` : 'Department Leaderboard');
+    ? (branchFilter ? `${branchFilter} Rankings` : 'College Rankings')
+    : (branchLabel ? `${branchLabel} Rankings` : 'Department Rankings');
 
   const mailtoHref = realSelectedEmails.length
     ? `mailto:?bcc=${encodeURIComponent(realSelectedEmails.join(','))}&subject=${encodeURIComponent('SkillBoard — Selected Students Notice')}`
@@ -568,7 +568,7 @@ export default function RoleLeaderboardPage({ role }) {
       {/* Table */}
       <section className="sb-card">
         {loading ? (
-          <div className="sb-loading">Loading leaderboard…</div>
+          <div className="sb-loading">Loading rankings…</div>
         ) : displayedEntries.length === 0 ? (
           <div className="sb-empty-state">
             <h3>No students match this shortlist</h3>
@@ -607,6 +607,7 @@ export default function RoleLeaderboardPage({ role }) {
                     <th className={metric === 'consistencyStreak' ? 'sb-th-active' : ''}>Streak</th>
                     <th className={['leetcodeRating', 'codechefRating', 'codeforcesRating'].includes(metric) ? 'sb-th-active' : ''}>LC / CC / CF</th>
                     <th className={metric === 'githubContributions' ? 'sb-th-active' : ''}>GitHub</th>
+                    <th>Portfolio</th>
                     <th>Handles</th>
                     <th>Details</th>
                   </tr>
@@ -661,6 +662,15 @@ export default function RoleLeaderboardPage({ role }) {
                         </td>
                         <td className={metric === 'githubContributions' ? 'sb-td-active' : ''}>
                           {entry.isRanked ? fmtNum(s.githubContributions) : '—'}
+                        </td>
+                        <td className="sb-nowrap">
+                          {(s.achievementsCount || 0) + (s.certificatesCount || 0) + (s.projectsCount || 0) > 0 ? (
+                            <span className="sb-chip-row">
+                              {s.achievementsCount > 0 && <span className="sb-mini-chip">{s.achievementsCount} Ach</span>}
+                              {s.certificatesCount > 0 && <span className="sb-mini-chip">{s.certificatesCount} Cert</span>}
+                              {s.projectsCount > 0 && <span className="sb-mini-chip">{s.projectsCount} Proj</span>}
+                            </span>
+                          ) : '—'}
                         </td>
                         <td>
                           <span className={`sb-status ${entry.isRanked ? 'sb-status-synced' : 'sb-status-unranked'}`}>

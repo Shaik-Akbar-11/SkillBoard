@@ -103,7 +103,7 @@ export default function AdminStudentsPage() {
       <header className="sb-compact-head">
         <div>
           <h1>All Students</h1>
-          <p>Coding statistics first across all branches. Tap any student row to view full stats, contact options, or reset password.</p>
+          <p>Tap any student row to view full stats, contact options, or reset password.</p>
         </div>
         <div className="sb-compact-right">
           <span className="sb-stat-badge">
@@ -111,7 +111,7 @@ export default function AdminStudentsPage() {
             <strong>{fmtNum(students.length)}</strong>
           </span>
           <Link to="/admin/leaderboard" className="secondary sb-header-link-btn">
-            Top 10 / 50 Leaderboard →
+            Top 10 / 50 Rankings →
           </Link>
         </div>
       </header>
@@ -174,6 +174,7 @@ export default function AdminStudentsPage() {
                     <th>Streak</th>
                     <th>LC / CC / CF</th>
                     <th>GitHub</th>
+                    <th>Portfolio</th>
                     <th>Handles</th>
                     <th>Details</th>
                   </tr>
@@ -197,6 +198,15 @@ export default function AdminStudentsPage() {
                             : 'No linked data'}
                         </td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.githubContributions) : '—'}</td>
+                        <td className="sb-nowrap">
+                          {(s.achievementsCount || 0) + (s.certificatesCount || 0) + (s.projectsCount || 0) > 0 ? (
+                            <span className="sb-chip-row">
+                              {s.achievementsCount > 0 && <span className="sb-mini-chip">{s.achievementsCount} Ach</span>}
+                              {s.certificatesCount > 0 && <span className="sb-mini-chip">{s.certificatesCount} Cert</span>}
+                              {s.projectsCount > 0 && <span className="sb-mini-chip">{s.projectsCount} Proj</span>}
+                            </span>
+                          ) : '—'}
+                        </td>
                         <td>
                           <span className={`sb-status ${s.connectedCount > 0 ? 'sb-status-synced' : 'sb-status-unranked'}`}>
                             {s.connectedCount > 0 ? `${s.connectedCount} linked` : 'Unranked'}

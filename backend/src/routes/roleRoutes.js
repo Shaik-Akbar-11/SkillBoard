@@ -84,6 +84,7 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService 
         const branchProfiles = await ProfileModel.find({ branch: new RegExp(`^${branch}$`, 'i') }).sort({ skillScore: -1 });
         const summary = summarizeProfiles(branchProfiles);
 
+        const countsMap = showcaseService?.getCountsMap ? await showcaseService.getCountsMap() : new Map();
         const filtered = branchProfiles
           .filter(p => !sectionFilter || (p.section || '').toUpperCase() === sectionFilter)
           .filter(
@@ -91,7 +92,10 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService 
               !q ||
               [p.rollNumber, p.fullName, p.section].some(v => String(v || '').toLowerCase().includes(q))
           )
-          .map(toRosterRow);
+          .map(p => {
+            const c = countsMap.get(String(p.userId)) || { achievementsCount: 0, certificatesCount: 0, projectsCount: 0 };
+            return { ...toRosterRow(p), ...c };
+          });
 
         res.json({
           branch,
@@ -215,7 +219,14 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
     router.get(
       '/students',
       asyncHandler(async (req, res) => {
-        const students = await adminStudentService.listStudents(req.query);
+        const [rawStudents, countsMap] = await Promise.all([
+          adminStudentService.listStudents(req.query),
+          showcaseService?.getCountsMap ? showcaseService.getCountsMap() : Promise.resolve(new Map()),
+        ]);
+        const students = rawStudents.map(s => {
+          const c = countsMap.get(String(s.userId)) || { achievementsCount: 0, certificatesCount: 0, projectsCount: 0 };
+          return { ...s, ...c };
+        });
         res.json({ students, total: students.length });
       })
     );

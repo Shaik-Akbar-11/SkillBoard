@@ -583,3 +583,24 @@ html[data-theme='dark'] .sb-footer {
   background: #070e1b;
   border-top-color: #1f3b61;
 }
+html[data-theme='dark'] .sb-hamburger-btn {
+  background: #1d3557;
+  border-color: #365785;
+}
+html[data-theme='dark'] .sb-hamburger-btn:hover {
+  background: #274775;
+}
+html[data-theme='dark'] .sb-add-dropdown {
+  background: #101e36;
+  border-color: #2b446b;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.52);
+}
+html[data-theme='dark'] .sb-add-dropdown button:hover {
+  background: #192d50;
+}
+html[data-theme='dark'] .sb-add-dropdown button span {
+  color: #edf4ff;
+}
+html[data-theme='dark'] .sb-add-dropdown button small {
+  color: #9cb8d6;
+}

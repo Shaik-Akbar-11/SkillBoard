@@ -105,7 +105,7 @@ export default function HodStudentsPage() {
       <header className="sb-compact-head">
         <div>
           <h1>{branch ? `${branch} Students` : 'Department Students'}</h1>
-          <p>Coding statistics first. Tap any student row to inspect full platform stats, contest history, and contact options.</p>
+          <p>Tap any student row to view full stats and contact options.</p>
         </div>
         <div className="sb-compact-right">
           <span className="sb-stat-badge">
@@ -113,7 +113,7 @@ export default function HodStudentsPage() {
             <strong>{fmtNum(students.length)}</strong>
           </span>
           <Link to="/hod/leaderboard" className="secondary sb-header-link-btn">
-            Top 10 / 50 Leaderboard →
+            Top 10 / 50 Rankings →
           </Link>
           <button type="button" className="primary" onClick={exportCsv} disabled={!branch || !students.length}>
             ↓ Export CSV
@@ -169,6 +169,7 @@ export default function HodStudentsPage() {
                     <th>Streak</th>
                     <th>LC / CC / CF</th>
                     <th>GitHub</th>
+                    <th>Portfolio</th>
                     <th>Handles</th>
                     <th>Details</th>
                   </tr>
@@ -192,6 +193,15 @@ export default function HodStudentsPage() {
                             : 'No linked data'}
                         </td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.githubContributions) : '—'}</td>
+                        <td className="sb-nowrap">
+                          {(s.achievementsCount || 0) + (s.certificatesCount || 0) + (s.projectsCount || 0) > 0 ? (
+                            <span className="sb-chip-row">
+                              {s.achievementsCount > 0 && <span className="sb-mini-chip">{s.achievementsCount} Ach</span>}
+                              {s.certificatesCount > 0 && <span className="sb-mini-chip">{s.certificatesCount} Cert</span>}
+                              {s.projectsCount > 0 && <span className="sb-mini-chip">{s.projectsCount} Proj</span>}
+                            </span>
+                          ) : '—'}
+                        </td>
                         <td>
                           <span className={`sb-status ${s.connectedCount > 0 ? 'sb-status-synced' : 'sb-status-unranked'}`}>
                             {s.connectedCount > 0 ? `${s.connectedCount} linked` : 'Unranked'}

@@ -94,23 +94,28 @@ export default function RoleShowcasePage({ role }) {
   }
 
   const branchChoices = Array.from(new Set([...availableBranches, ...BRANCHES])).sort();
+  const achievementsOnly = achievements.filter(a => a.category !== 'CERTIFICATION');
+  const certificatesOnly = achievements.filter(a => a.category === 'CERTIFICATION');
   const filteredAchievements = resultFilter
-    ? achievements.filter(a => a.position === resultFilter)
-    : achievements;
-  const activeItems = tab === 'projects' ? projects : filteredAchievements;
+    ? achievementsOnly.filter(a => a.position === resultFilter)
+    : achievementsOnly;
+  const activeItems = tab === 'projects' ? projects : tab === 'certificates' ? certificatesOnly : filteredAchievements;
   const visible = activeItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <main className="sb-page">
       <header className="sb-compact-head">
         <div>
-          <h1>{isAdmin ? 'College Achievements & Projects' : `${branchLabel || 'Department'} Achievements & Projects`}</h1>
-          <p>Review hackathon winnings, competition results, participations, and projects posted by students.</p>
+          <h1>{isAdmin ? 'College Showcase' : `${branchLabel || 'Department'} Showcase`}</h1>
+          <p>Review hackathon winnings, learning certificates, participations, and projects posted by students.</p>
         </div>
         <div className="sb-compact-right">
-          <div className="sb-segmented" role="tablist" aria-label="Switch Achievements or Projects">
+          <div className="sb-segmented" role="tablist" aria-label="Switch Achievements, Certificates, or Projects">
             <button type="button" role="tab" aria-pressed={tab === 'achievements'} onClick={() => { setTab('achievements'); setPage(1); }}>
-              Achievements ({achievements.length})
+              Achievements ({achievementsOnly.length})
+            </button>
+            <button type="button" role="tab" aria-pressed={tab === 'certificates'} onClick={() => { setTab('certificates'); setPage(1); }}>
+              Certificates ({certificatesOnly.length})
             </button>
             <button type="button" role="tab" aria-pressed={tab === 'projects'} onClick={() => { setTab('projects'); setPage(1); }}>
               Projects ({projects.length})
@@ -197,12 +202,13 @@ export default function RoleShowcasePage({ role }) {
                   </article>
                 ))
               : visible.map(a => {
-                  const isMerit = a.position === 'Merit';
+                  const isCert = a.category === 'CERTIFICATION';
+                  const isMerit = !isCert && a.position === 'Merit';
                   return (
-                    <article key={a.id} className="sb-showcase-card sb-ach-card">
+                    <article key={a.id} className={`sb-showcase-card ${isCert ? 'sb-cert-card' : 'sb-ach-card'}`}>
                       <div className="spread">
-                        <span className={`sb-status ${isMerit ? 'sb-status-synced' : 'sb-status-linked'}`}>
-                          {a.position || 'Merit'}
+                        <span className={`sb-status ${isCert ? 'sb-status-pending' : isMerit ? 'sb-status-synced' : 'sb-status-linked'}`}>
+                          {isCert ? 'Certificate' : (a.position || 'Merit')}
                         </span>
                         <small className="sb-muted">{a.achievedOn ? fmtDate(a.achievedOn) : 'Date N/A'}</small>
                       </div>

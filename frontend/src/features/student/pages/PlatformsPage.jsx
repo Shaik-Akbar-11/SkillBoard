@@ -504,6 +504,14 @@ export default function PlatformsPage() {
                 </button>
               </div>
             </div>
+          ) : activeMeta.key === 'codewars' ? (
+            <dl className="sb-stat-strip">
+              <div><dt>Kata Completed</dt><dd>{fmtNum(activeStats.totalSolved)}</dd></div>
+              <div><dt>Kyu / Dan Rank</dt><dd>{activeStats.rankLabel || '—'}</dd></div>
+              <div><dt>Honor Points</dt><dd>{fmtNum(activeStats.codingScore)}</dd></div>
+              <div><dt>Rank Score</dt><dd>{fmtNum(activeStats.currentRating)}</dd></div>
+              <div><dt>Kata Authored</dt><dd>{fmtNum(activeStats.badgesCount)}</dd></div>
+            </dl>
           ) : activeMeta.key === 'github' ? (
             <dl className="sb-stat-strip">
               <div><dt>Public Repos</dt><dd>{fmtNum(activeStats.repos)}</dd></div>

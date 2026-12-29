@@ -183,7 +183,14 @@ export function validateAchievementBody(body = {}) {
   const organizer = cleanStr(body.organizer, 140);
   if (organizer.length < 2) throw new AppError(400, 'Enter the organizer / host name.');
   const rawResult = String(body.position || body.result || '').trim().toLowerCase();
-  const position = rawResult === 'merit' ? 'Merit' : rawResult === 'participation' ? 'Participation' : '';
+  let position = '';
+  if (category === 'CERTIFICATION') {
+    position = 'Certification';
+  } else if (rawResult === 'merit') {
+    position = 'Merit';
+  } else if (rawResult === 'participation') {
+    position = 'Participation';
+  }
   if (!position) {
     throw new AppError(400, 'Select Merit or Participation.');
   }
@@ -203,8 +210,9 @@ export function createShowcaseService(pool, { ProfileModel = null } = {}) {
     const [achCounts, projCount] = await Promise.all([
       pool.query(
         `select
-           count(*) filter (where position = 'Merit') as merit_count,
-           count(*) filter (where position = 'Participation') as participation_count
+           count(*) filter (where position = 'Merit' and category <> 'CERTIFICATION') as merit_count,
+           count(*) filter (where position = 'Participation' and category <> 'CERTIFICATION') as participation_count,
+           count(*) filter (where category = 'CERTIFICATION') as certification_count
          from public.student_achievements
          where user_id = $1`,
         [String(userId)]
@@ -217,6 +225,7 @@ export function createShowcaseService(pool, { ProfileModel = null } = {}) {
     recalculateSkillScore(profile, {
       meritCount: Number(achCounts.rows[0]?.merit_count || 0),
       participationCount: Number(achCounts.rows[0]?.participation_count || 0),
+      certificationCount: Number(achCounts.rows[0]?.certification_count || 0),
       projectsCount: Number(projCount.rows[0]?.projects_count || 0),
     });
     await profile.save();
@@ -357,6 +366,38 @@ export function createShowcaseService(pool, { ProfileModel = null } = {}) {
         this.listMyAchievements(userId),
       ]);
       return { projects, achievements };
+    },
+
+    async getCountsMap() {
+      const [achRes, projRes] = await Promise.all([
+        pool.query(
+          `select user_id,
+                  count(*) filter (where category <> 'CERTIFICATION') as achievements_count,
+                  count(*) filter (where category = 'CERTIFICATION') as certificates_count
+             from public.student_achievements
+            group by user_id`
+        ),
+        pool.query(
+          `select user_id, count(*) as projects_count
+             from public.student_projects
+            group by user_id`
+        ),
+      ]);
+      const map = new Map();
+      for (const r of achRes.rows) {
+        map.set(String(r.user_id), {
+          achievementsCount: Number(r.achievements_count || 0),
+          certificatesCount: Number(r.certificates_count || 0),
+          projectsCount: 0,
+        });
+      }
+      for (const r of projRes.rows) {
+        const uid = String(r.user_id);
+        const cur = map.get(uid) || { achievementsCount: 0, certificatesCount: 0, projectsCount: 0 };
+        cur.projectsCount = Number(r.projects_count || 0);
+        map.set(uid, cur);
+      }
+      return map;
     },
 
     async listShowcase({ branch = '', section = '', q = '', category = '' } = {}) {

@@ -346,6 +346,20 @@ function buildPlatformCardContent(meta, profile) {
           ['Streak', `${fmtNum(s.currentStreak || 0)}d`],
         ],
       };
+    case 'codewars':
+      return {
+        ...base,
+        title: 'Codewars',
+        accent: [177, 54, 30],
+        subtitle: 'Kata Completed',
+        value: fmtNum(s.totalSolved || 0),
+        statsPairs: [
+          ['Rank', safePdfText(s.rankLabel || '-')],
+          ['Honor', fmtNum(s.codingScore || 0)],
+          ['Score', s.currentRating > 0 ? fmtNum(s.currentRating) : '-'],
+          ['Authored', fmtNum(s.badgesCount || 0)],
+        ],
+      };
     case 'atcoder':
       return {
         ...base,
@@ -617,10 +631,14 @@ export function exportStudentPdf(profile, options = {}) {
     }
   }
 
-  // Achievements section (no mid-row page splits)
-  if (achievements.length > 0) {
+  // Split Achievements and Learning Certificates cleanly
+  const achOnly = achievements.filter(a => a.category !== 'CERTIFICATION');
+  const certOnly = achievements.filter(a => a.category === 'CERTIFICATION');
+
+  const renderRecordSection = (title, items, fallbackLabel) => {
+    if (!items.length) return;
     const innerW = CONTENT_W - 11;
-    const measureAchievement = (a) => {
+    const measureRow = (a) => {
       const titleLine = safePdfText(a.organizer ? `${a.title} - ${a.organizer}` : a.title);
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(8.8);
@@ -637,10 +655,10 @@ export function exportStudentPdf(profile, options = {}) {
 
     y = drawSectionBlock(
       pdf,
-      `Achievements (${achievements.length})`,
-      achievements,
+      `${title} (${items.length})`,
+      items,
       y,
-      measureAchievement,
+      measureRow,
       (a, x, rowY, w) => {
         const titleLine = safePdfText(a.organizer ? `${a.title} - ${a.organizer}` : a.title);
         pdf.setFont('helvetica', 'bold');
@@ -651,7 +669,7 @@ export function exportStudentPdf(profile, options = {}) {
         let nextY = rowY + 3.2 + titleLines.length * 3.8;
 
         const metaLine = safePdfText([
-          a.position || 'Merit',
+          a.position || fallbackLabel,
           a.achievedOn ? fmtDate(a.achievedOn) : '',
           a.hasCertificatePdf ? 'Certificate PDF Attached' : '',
         ].filter(Boolean).join('  |  '));
@@ -671,7 +689,10 @@ export function exportStudentPdf(profile, options = {}) {
       },
       ensureSpace
     );
-  }
+  };
+
+  renderRecordSection('Achievements', achOnly, 'Merit');
+  renderRecordSection('Certificates', certOnly, 'Certification');
 
   // Projects section (no mid-row page splits)
   if (projects.length > 0) {

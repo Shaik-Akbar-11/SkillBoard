@@ -9,8 +9,7 @@ import '../../student/pages/student.css';
 const HOD_TABS = [
   { to: '/hod', label: 'Overview', end: true, icon: 'home' },
   { to: '/hod/students', label: 'Students', icon: 'users' },
-  { to: '/hod/leaderboard', label: 'Leaderboard', icon: 'trophy' },
-  { to: '/hod/projects', label: 'Achievements', icon: 'folder' },
+  { to: '/hod/leaderboard', label: 'Rankings', icon: 'trophy' },
   { to: '/hod/reports', label: 'Reports', icon: 'file' },
 ];
 
