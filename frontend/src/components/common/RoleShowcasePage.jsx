@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.js';
 import { BRANCHES, fmtDate } from '../../features/student/studentConstants.js';
-import { ACHIEVEMENT_TYPES, achievementMeta } from '../../features/student/pages/ProjectsPage.jsx';
 import PaginationBar from '../../features/student/components/PaginationBar.jsx';
 import StudentDetailDrawer from './StudentDetailDrawer.jsx';
 import '../../features/student/pages/student.css';
@@ -17,7 +16,7 @@ export default function RoleShowcasePage({ role }) {
   const [availableBranches, setAvailableBranches] = useState([]);
   const [branchFilter, setBranchFilter] = useState('');
   const [sectionFilter, setSectionFilter] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [resultFilter, setResultFilter] = useState('');
   const [search, setSearch] = useState('');
   const [projects, setProjects] = useState([]);
   const [achievements, setAchievements] = useState([]);
@@ -38,7 +37,6 @@ export default function RoleShowcasePage({ role }) {
       const qs = new URLSearchParams();
       if (isAdmin && branchFilter) qs.set('branch', branchFilter);
       if (sectionFilter) qs.set('section', sectionFilter);
-      if (categoryFilter) qs.set('category', categoryFilter);
       if (search.trim()) qs.set('q', search.trim());
       const endpoint = (isAdmin ? '/admin/showcase' : '/hod/showcase') + (qs.toString() ? '?' + qs.toString() : '');
       const requests = [authorized(endpoint)];
@@ -54,7 +52,7 @@ export default function RoleShowcasePage({ role }) {
     } finally {
       setLoading(false);
     }
-  }, [authorized, isAdmin, branchFilter, sectionFilter, categoryFilter, search]);
+  }, [authorized, isAdmin, branchFilter, sectionFilter, search]);
 
   useEffect(() => {
     const t = setTimeout(load, 180);
@@ -96,7 +94,10 @@ export default function RoleShowcasePage({ role }) {
   }
 
   const branchChoices = Array.from(new Set([...availableBranches, ...BRANCHES])).sort();
-  const activeItems = tab === 'projects' ? projects : achievements;
+  const filteredAchievements = resultFilter
+    ? achievements.filter(a => a.position === resultFilter)
+    : achievements;
+  const activeItems = tab === 'projects' ? projects : filteredAchievements;
   const visible = activeItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
@@ -149,14 +150,11 @@ export default function RoleShowcasePage({ role }) {
 
         {tab === 'achievements' && (
           <div className="sb-lb-row">
-            <span className="sb-lb-label">Category</span>
-            <div className="sb-segmented" role="tablist" aria-label="Filter by achievement category">
-              <button type="button" role="tab" aria-pressed={categoryFilter === ''} onClick={() => setCategoryFilter('')}>All</button>
-              {ACHIEVEMENT_TYPES.map(t => (
-                <button key={t.key} type="button" role="tab" aria-pressed={categoryFilter === t.key} onClick={() => setCategoryFilter(t.key)}>
-                  {t.label}
-                </button>
-              ))}
+            <span className="sb-lb-label">Result</span>
+            <div className="sb-segmented" role="tablist" aria-label="Filter by result type">
+              <button type="button" role="tab" aria-pressed={resultFilter === ''} onClick={() => { setResultFilter(''); setPage(1); }}>All</button>
+              <button type="button" role="tab" aria-pressed={resultFilter === 'Merit'} onClick={() => { setResultFilter('Merit'); setPage(1); }}>Merit</button>
+              <button type="button" role="tab" aria-pressed={resultFilter === 'Participation'} onClick={() => { setResultFilter('Participation'); setPage(1); }}>Participation</button>
             </div>
           </div>
         )}
@@ -199,23 +197,21 @@ export default function RoleShowcasePage({ role }) {
                   </article>
                 ))
               : visible.map(a => {
-                  const meta = achievementMeta(a.category);
+                  const isMerit = a.position === 'Merit';
                   return (
                     <article key={a.id} className="sb-showcase-card sb-ach-card">
                       <div className="spread">
-                        <span className={`sb-status sb-status-${meta.tone}`}>{meta.label}</span>
+                        <span className={`sb-status ${isMerit ? 'sb-status-synced' : 'sb-status-linked'}`}>
+                          {a.position || 'Merit'}
+                        </span>
                         <small className="sb-muted">{a.achievedOn ? fmtDate(a.achievedOn) : 'Date N/A'}</small>
                       </div>
                       <h3>{a.title}</h3>
                       <button type="button" className="sb-inline-link" onClick={() => openStudent(a.student?.userId)}>
                         {a.student?.fullName} ({a.student?.rollNumber || '—'} · {a.student?.branch}{a.student?.section ? `/${a.student.section}` : ''})
                       </button>
-                      {(a.position || a.organizer) && (
-                        <p className="sb-ach-meta">
-                          {a.position && <strong>{a.position}</strong>}
-                          {a.position && a.organizer && <span> · </span>}
-                          {a.organizer && <span>{a.organizer}</span>}
-                        </p>
+                      {a.organizer && (
+                        <p className="sb-ach-meta"><span>{a.organizer}</span></p>
                       )}
                       {a.description && <p className="sb-muted">{a.description}</p>}
                       <div className="sb-showcase-foot">

@@ -320,17 +320,13 @@ export default function StudentDetailDrawer({
                   {achievements.map(a => (
                     <article key={a.id} className="sb-showcase-card sb-showcase-compact sb-ach-card">
                       <div className="spread">
-                        <span className="sb-status sb-status-synced">{String(a.category || '').replace(/_/g, ' ')}</span>
+                        <span className={`sb-status ${a.position === 'Merit' ? 'sb-status-synced' : 'sb-status-linked'}`}>
+                          {a.position || 'Merit'}
+                        </span>
                         <small className="sb-muted">{a.achievedOn ? fmtDate(a.achievedOn) : ''}</small>
                       </div>
                       <b>{a.title}</b>
-                      {(a.position || a.organizer) && (
-                        <small className="sb-ach-meta">
-                          {a.position && <strong>{a.position}</strong>}
-                          {a.position && a.organizer && ' · '}
-                          {a.organizer}
-                        </small>
-                      )}
+                      {a.organizer && <small className="sb-ach-meta">{a.organizer}</small>}
                       {a.description && <p className="sb-muted">{a.description}</p>}
                       {a.hasCertificatePdf ? (
                         <div>

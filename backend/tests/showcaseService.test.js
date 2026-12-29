@@ -45,17 +45,14 @@ test('validateAchievementBody enforces mandatory fields, Merit/Participation, an
   assert.equal(ok.position, 'Merit');
   assert.equal(ok.achievedOn, '2026-11-15');
 
-  assert.throws(
-    () => validateAchievementBody({
-      title: 'Event Name',
-      category: 'INVALID_TYPE',
-      organizer: 'RVR & JC',
-      position: 'Merit',
-      achievedOn: '2026-11-15',
-      description: 'Valid description.',
-    }),
-    /category/i
-  );
+  const defaulted = validateAchievementBody({
+    title: 'Event Name',
+    organizer: 'RVR & JC',
+    position: 'Merit',
+    achievedOn: '2026-11-15',
+    description: 'Valid description.',
+  });
+  assert.equal(defaulted.category, 'AWARD');
   assert.throws(
     () => validateAchievementBody({
       title: 'Event Name',

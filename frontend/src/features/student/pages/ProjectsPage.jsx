@@ -358,16 +358,6 @@ export default function ProjectsPage() {
                 <button type="button" className="sb-link-pill" onClick={() => setShowAchForm(false)}>Cancel</button>
               </div>
               <form className="sb-profile-split-form" onSubmit={saveAchievement}>
-                <div>
-                  <span className="sb-eyebrow" style={{ marginBottom: 8 }}>Category</span>
-                  <div className="sb-segmented" role="tablist" aria-label="Achievement category">
-                    {ACHIEVEMENT_TYPES.map(t => (
-                      <button key={t.key} type="button" role="tab" aria-pressed={achForm.category === t.key} onClick={() => setAchForm({ ...achForm, category: t.key })}>
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
                 <div className="sb-form-grid">
                   <label className="field">
                     Title / Event Name
@@ -433,20 +423,18 @@ export default function ProjectsPage() {
           ) : (
             <div className="sb-showcase-grid">
               {achievements.map(a => {
-                const meta = achievementMeta(a.category);
+                const isMerit = a.position === 'Merit';
                 return (
                   <article key={a.id} className="sb-showcase-card sb-ach-card">
                     <div className="spread">
-                      <span className={`sb-status sb-status-${meta.tone}`}>{meta.label}</span>
+                      <span className={`sb-status ${isMerit ? 'sb-status-synced' : 'sb-status-linked'}`}>
+                        {a.position || 'Merit'}
+                      </span>
                       <small className="sb-muted">{a.achievedOn ? fmtDate(a.achievedOn) : 'Date N/A'}</small>
                     </div>
                     <h3>{a.title}</h3>
-                    {(a.position || a.organizer) && (
-                      <p className="sb-ach-meta">
-                        {a.position && <strong>{a.position}</strong>}
-                        {a.position && a.organizer && <span> · </span>}
-                        {a.organizer && <span>{a.organizer}</span>}
-                      </p>
+                    {a.organizer && (
+                      <p className="sb-ach-meta"><span>{a.organizer}</span></p>
                     )}
                     {a.description && <p className="sb-muted">{a.description}</p>}
                     <div className="sb-showcase-foot">

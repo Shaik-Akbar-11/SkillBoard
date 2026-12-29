@@ -177,10 +177,8 @@ export function validateProjectBody(body = {}) {
 export function validateAchievementBody(body = {}) {
   const title = cleanStr(body.title, 140);
   if (title.length < 2) throw new AppError(400, 'Enter an achievement title (at least 2 characters).');
-  const category = String(body.category || '').trim().toUpperCase();
-  if (!ACHIEVEMENT_CATEGORIES.includes(category)) {
-    throw new AppError(400, 'Select a valid achievement category.');
-  }
+  const rawCat = String(body.category || '').trim().toUpperCase();
+  const category = ACHIEVEMENT_CATEGORIES.includes(rawCat) ? rawCat : 'AWARD';
   const organizer = cleanStr(body.organizer, 140);
   if (organizer.length < 2) throw new AppError(400, 'Enter the organizer / host name.');
   const rawResult = String(body.position || body.result || '').trim().toLowerCase();
