@@ -189,7 +189,7 @@ export default function PlatformsPage() {
   const activeContests = activeMeta ? (profile?.contests || []).filter(c => c.platform === activeMeta.key) : [];
 
   return (
-    <main className="sb-page">
+    <main className="sb-page sb-platforms-page">
       <header className="sb-compact-head">
         <div>
           <h1>Coding Platforms</h1>
