@@ -582,6 +582,9 @@
   border-style: dashed;
   border-color: #cfe0ef;
   border-left-style: solid;
+  min-height: 116px;
+  padding: 13px 16px;
+  gap: 8px;
 }
 .sb-active-card:hover {
   transform: translateY(-3px);

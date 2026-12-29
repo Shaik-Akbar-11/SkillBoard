@@ -120,16 +120,20 @@ export default function PlatformActiveCard({
         )}
       </div>
 
-      <div className="sb-active-divider" />
+      {!notConnected && (
+        <>
+          <div className="sb-active-divider" />
 
-      <div className="sb-active-kv-grid">
-        {statsPairs.map(([label, value]) => (
-          <div className="sb-active-kv" key={label}>
-            <span>{label}</span>
-            <b>{value}</b>
+          <div className="sb-active-kv-grid">
+            {statsPairs.map(([label, value]) => (
+              <div className="sb-active-kv" key={label}>
+                <span>{label}</span>
+                <b>{value}</b>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
 
       {footerHint && <div className="sb-active-hint">{footerHint}</div>}
     </button>
