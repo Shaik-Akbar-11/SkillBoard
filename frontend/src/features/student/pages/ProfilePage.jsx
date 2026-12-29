@@ -86,8 +86,17 @@ export default function ProfilePage() {
     if (!profile) return;
     setPdfLabel('Preparing…');
     try {
-      const { exportStudentPdf } = await import('./report.js');
-      exportStudentPdf(profile);
+      const [{ exportStudentPdf }, achRes, projRes] = await Promise.all([
+        import('./report.js'),
+        authorized('/student/achievements').catch(() => ({ achievements: [] })),
+        authorized('/student/projects').catch(() => ({ projects: [] })),
+      ]);
+      exportStudentPdf(profile, {
+        achievements: achRes?.achievements || [],
+        projects: projRes?.projects || [],
+        rank: collegeStanding.rank,
+        totalStudents: collegeStanding.total,
+      });
       setPdfLabel('Download PDF');
     } catch {
       setPdfLabel('Retry PDF');

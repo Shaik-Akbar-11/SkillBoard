@@ -13,6 +13,8 @@ export default function StudentDetailDrawer({
   student,
   projects = [],
   achievements = [],
+  rank = null,
+  totalStudents = 0,
   loading = false,
   error = '',
   onClose,
@@ -24,13 +26,34 @@ export default function StudentDetailDrawer({
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState('');
   const [resetErr, setResetErr] = useState('');
+  const [pdfLabel, setPdfLabel] = useState('Download PDF');
 
   useEffect(() => {
     setContestPage(1);
     setCopied('');
     setResetMsg('');
     setResetErr('');
+    setPdfLabel('Download PDF');
   }, [student?.userId]);
+
+  async function downloadStudentPdf() {
+    if (!student) return;
+    setPdfLabel('Preparing…');
+    setResetErr('');
+    try {
+      const { exportStudentPdf } = await import('../../features/student/pages/report.js');
+      exportStudentPdf(student, {
+        achievements,
+        projects,
+        rank,
+        totalStudents,
+      });
+      setPdfLabel('Download PDF');
+    } catch {
+      setPdfLabel('Retry PDF');
+      setResetErr('Could not generate student PDF.');
+    }
+  }
 
   async function handleResetClick(rollNo) {
     if (!onResetPassword || !rollNo) return;
@@ -154,6 +177,14 @@ export default function StudentDetailDrawer({
                     {copied === 'roll' ? '✓ Roll Copied' : `Copy ${roll}`}
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={pdfLabel === 'Preparing…'}
+                  onClick={downloadStudentPdf}
+                >
+                  ↓ {pdfLabel}
+                </button>
                 {onResetPassword && roll && (
                   <button type="button" className="secondary" disabled={resetBusy} onClick={() => handleResetClick(roll)}>
                     {resetBusy ? 'Resetting…' : 'Reset Password'}

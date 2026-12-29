@@ -696,23 +696,31 @@ export default function RoleLeaderboardPage({ role }) {
         )}
       </section>
 
-      {(selectedStudent || detailLoading || detailError) && (
-        <StudentDetailDrawer
-          student={selectedStudent}
-          projects={selectedProjects}
-          achievements={selectedAchievements}
-          loading={detailLoading}
-          error={detailError}
-          onClose={() => {
-            setSelectedStudent(null);
-            setSelectedProjects([]);
-            setSelectedAchievements([]);
-            setDetailError('');
-            setDetailLoading(false);
-          }}
-          onResetPassword={isAdmin ? resetSingleStudent : undefined}
-        />
-      )}
+      {(selectedStudent || detailLoading || detailError) && (() => {
+        const isCollegeScoreBoard = isAdmin && !branchFilter && !sectionFilter && metric === 'skillScore';
+        const matchedEntry = isCollegeScoreBoard && selectedStudent
+          ? rankedAll.find(e => String(e.student?.userId) === String(selectedStudent.userId))
+          : null;
+        return (
+          <StudentDetailDrawer
+            student={selectedStudent}
+            projects={selectedProjects}
+            achievements={selectedAchievements}
+            rank={matchedEntry?.isRanked ? matchedEntry.rank : null}
+            totalStudents={isCollegeScoreBoard ? rankedAll.length : 0}
+            loading={detailLoading}
+            error={detailError}
+            onClose={() => {
+              setSelectedStudent(null);
+              setSelectedProjects([]);
+              setSelectedAchievements([]);
+              setDetailError('');
+              setDetailLoading(false);
+            }}
+            onResetPassword={isAdmin ? resetSingleStudent : undefined}
+          />
+        );
+      })()}
     </main>
   );
 }

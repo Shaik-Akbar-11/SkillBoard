@@ -89,8 +89,18 @@ export default function StudentProfilePage() {
     if (!profile) return;
     setPdfLabel('Preparing…');
     try {
-      const { exportStudentPdf } = await import('./report.js');
-      exportStudentPdf(profile);
+      const [{ exportStudentPdf }, achRes, projRes, boardRes] = await Promise.all([
+        import('./report.js'),
+        authorized('/student/achievements').catch(() => ({ achievements: [] })),
+        authorized('/student/projects').catch(() => ({ projects: [] })),
+        api.getLeaderboard({ scope: 'college' }).catch(() => null),
+      ]);
+      exportStudentPdf(profile, {
+        achievements: achRes?.achievements || [],
+        projects: projRes?.projects || [],
+        rank: boardRes?.myRank ?? null,
+        totalStudents: boardRes?.totalStudents || 0,
+      });
       setPdfLabel('Download PDF');
     } catch {
       setPdfLabel('Retry PDF');

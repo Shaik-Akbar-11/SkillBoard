@@ -1,82 +1,629 @@
 import { jsPDF } from 'jspdf';
-import { autoTable } from 'jspdf-autotable';
-import { PLATFORMS, fmtDate, fmtDateTime, fmtNum } from '../studentConstants.js';
+import { PLATFORMS, fmtDate, fmtNum, initialsOf } from '../studentConstants.js';
 
-export function exportStudentPdf(profile) {
-  const pdf = new jsPDF();
-  const studentName = profile?.fullName || 'Student';
-  const roll = profile?.rollNumber || 'No Roll No';
-  const meta = [profile?.branch, profile?.section ? 'Sec ' + profile.section : '', profile?.year ? 'Year ' + profile.year : '']
-    .filter(Boolean).join(' · ') || 'Academic details pending';
+const PAGE_W = 210;
+const PAGE_H = 297;
+const MARGIN = 12;
+const CONTENT_W = PAGE_W - MARGIN * 2; // 186mm
+const BOTTOM_LIMIT = PAGE_H - 16;
 
-  function header(title) {
-    pdf.setFillColor(6, 27, 61).rect(0, 0, 210, 34, 'F');
-    pdf.setTextColor(168, 215, 247).setFontSize(18).text('SkillBoard  /  ' + title, 14, 15);
-    pdf.setFontSize(10).setTextColor(255).text(`${studentName}  |  ${roll}  |  ${meta}`, 14, 24);
-    pdf.setFontSize(8).setTextColor(200, 225, 245).text('Synced: ' + fmtDateTime(profile?.lastSyncedAt), 14, 30);
+// Brand palette inspired by clean royal-blue institutional profile cards
+const BLUE_MAIN = [13, 77, 161];
+const BLUE_LIGHT = [45, 110, 194];
+const BLUE_SOFT = [235, 242, 252];
+const BLUE_BORDER = [212, 226, 243];
+const CARD_WHITE_BORDER = [219, 230, 243];
+const TEXT_DARK = [15, 23, 42];
+const TEXT_MUTED = [71, 85, 105];
+const TEXT_SUB = [100, 116, 139];
+
+function safePdfText(value) {
+  return String(value ?? '')
+    .replace(/★/g, ' Stars')
+    .replace(/☆/g, '')
+    .replace(/→/g, '->')
+    .replace(/↗/g, '')
+    .replace(/·/g, '|')
+    .replace(/•/g, '|')
+    .replace(/—/g, '-')
+    .replace(/–/g, '-')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatStarCount(raw) {
+  const s = String(raw || '').trim();
+  const match = s.match(/^([1-7])\s*★?$/);
+  return match ? match[1] : safePdfText(s);
+}
+
+function drawRoundedShadow(pdf, x, y, w, h, r, fillRgb, borderRgb = null) {
+  // Subtle drop shadow
+  pdf.setFillColor(226, 234, 245);
+  pdf.roundedRect(x, y + 0.9, w, h, r, r, 'F');
+  pdf.setFillColor(...fillRgb);
+  if (borderRgb) {
+    pdf.setDrawColor(...borderRgb);
+    pdf.setLineWidth(0.35);
+    pdf.roundedRect(x, y, w, h, r, r, 'FD');
+  } else {
+    pdf.roundedRect(x, y, w, h, r, r, 'F');
   }
+}
 
-  function table(startY, head, body) {
-    autoTable(pdf, {
-      startY,
-      head: [head],
-      body,
-      headStyles: { fillColor: [6, 27, 61] },
-      styles: { fontSize: 9, cellPadding: 2.6 },
+function drawInstitutionalHeader(pdf, generatedDate) {
+  const y = 8;
+  const h = 17.5;
+  drawRoundedShadow(pdf, MARGIN, y, CONTENT_W, h, 3, [255, 255, 255], CARD_WHITE_BORDER);
+
+  // Clean vector crest for RVR & JC
+  const cx = MARGIN + 9.5;
+  const cy = y + h / 2;
+  pdf.setFillColor(...BLUE_MAIN);
+  pdf.circle(cx, cy, 5.8, 'F');
+  pdf.setDrawColor(168, 215, 247);
+  pdf.setLineWidth(0.5);
+  pdf.circle(cx, cy, 4.5, 'S');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(6.8);
+  pdf.setTextColor(255, 255, 255);
+  pdf.text('R&J', cx, cy + 0.9, { align: 'center' });
+
+  // College title & subtitle
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(12.2);
+  pdf.setTextColor(...BLUE_MAIN);
+  pdf.text('RVR & JC COLLEGE OF ENGINEERING', MARGIN + 18.5, y + 7.9);
+
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(7.2);
+  pdf.setTextColor(...TEXT_MUTED);
+  pdf.text('Autonomous  |  Chowdavaram, Guntur  |  SkillBoard Coding & Achievements Profile', MARGIN + 18.5, y + 12.7);
+
+  // Right-side badge
+  const pillW = 42;
+  const pillX = MARGIN + CONTENT_W - pillW - 4.5;
+  pdf.setFillColor(...BLUE_SOFT);
+  pdf.setDrawColor(...BLUE_BORDER);
+  pdf.setLineWidth(0.3);
+  pdf.roundedRect(pillX, y + 3.0, pillW, 5.8, 2.9, 2.9, 'FD');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(6.5);
+  pdf.setTextColor(...BLUE_MAIN);
+  pdf.text('SKILLBOARD REPORT', pillX + pillW / 2, y + 6.9, { align: 'center' });
+
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(6.7);
+  pdf.setTextColor(...TEXT_SUB);
+  pdf.text(safePdfText(generatedDate), pillX + pillW / 2, y + 13.4, { align: 'center' });
+
+  return y + h + 4;
+}
+
+function drawHeroCard(pdf, profile, y) {
+  const h = 38.5;
+  // Clean single royal-blue rounded card (uniform, zero seam, matching reference)
+  pdf.setFillColor(...BLUE_MAIN);
+  pdf.roundedRect(MARGIN, y, CONTENT_W, h, 4.5, 4.5, 'F');
+
+  // Avatar circle
+  const initials = safePdfText(initialsOf(profile?.fullName || 'Student')) || 'S';
+  const avX = MARGIN + 16;
+  const avY = y + 12.5;
+  pdf.setFillColor(...BLUE_LIGHT);
+  pdf.circle(avX, avY, 9.2, 'F');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(13.2);
+  pdf.setTextColor(255, 255, 255);
+  pdf.text(initials, avX, avY + 1.6, { align: 'center' });
+
+  // Student name (auto-scaled so long names stay on one clean line)
+  const studentName = safePdfText(profile?.fullName || 'Student');
+  const maxNameW = CONTENT_W - 38;
+  let nameSize = 16.5;
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(nameSize);
+  while (nameSize > 10.5 && pdf.getTextWidth(studentName) > maxNameW) {
+    nameSize -= 0.5;
+    pdf.setFontSize(nameSize);
+  }
+  pdf.setTextColor(255, 255, 255);
+  pdf.text(studentName, MARGIN + 31, y + 11.2);
+
+  // Roll number pill
+  const roll = safePdfText(profile?.rollNumber || 'No Roll Number');
+  pdf.setFontSize(7.8);
+  const pillW = Math.max(27, pdf.getTextWidth(roll) + 10);
+  pdf.setFillColor(...BLUE_LIGHT);
+  pdf.roundedRect(MARGIN + 31, y + 14.3, pillW, 5.8, 2.9, 2.9, 'F');
+  pdf.setTextColor(255, 255, 255);
+  pdf.text(roll, MARGIN + 31 + pillW / 2, y + 18.2, { align: 'center' });
+
+  // Subtle divider above metadata row
+  pdf.setDrawColor(68, 124, 200);
+  pdf.setLineWidth(0.25);
+  pdf.line(MARGIN + 7, y + 23.2, MARGIN + CONTENT_W - 7, y + 23.2);
+
+  // 5-column metadata row
+  const fields = [
+    ['College', 'RVR & JC'],
+    ['Branch', safePdfText(profile?.branch || '-')],
+    ['Section', safePdfText(profile?.section || '-')],
+    ['Year', profile?.year ? String(profile.year) : '-'],
+    ['Degree', 'B.Tech.'],
+  ];
+  const colW = (CONTENT_W - 14) / fields.length;
+  fields.forEach(([label, val], idx) => {
+    const x = MARGIN + 7 + idx * colW;
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7.0);
+    pdf.setTextColor(196, 222, 252);
+    pdf.text(label, x, y + 28.4);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9.0);
+    pdf.setTextColor(255, 255, 255);
+    pdf.text(val, x, y + 33.6);
+  });
+
+  return y + h + 4.5;
+}
+
+function drawKpiRow(pdf, profile, rank, totalStudents, y) {
+  const kpis = [
+    { label: 'Total Problems', value: fmtNum(profile?.totalProblemsSolved || 0) },
+    { label: 'Total Contests', value: fmtNum(profile?.totalContestsAttended || 0) },
+    { label: 'Skill Score', value: fmtNum(profile?.skillScore || 0) },
+  ];
+  if (rank != null && rank > 0) {
+    kpis.push({
+      label: totalStudents > 0 ? `College Rank (of ${fmtNum(totalStudents)})` : 'College Rank',
+      value: `#${rank}`,
     });
-    return pdf.lastAutoTable.finalY + 8;
   }
 
-  header('Student Profile Report');
-  let y = table(42, ['Metric', 'Value'], [
-    ['Skill Score', fmtNum(profile?.skillScore)],
-    ['Total Problems Solved', fmtNum(profile?.totalProblemsSolved)],
-    ['Total Contests Attended', fmtNum(profile?.totalContestsAttended)],
-    ['Best Active Streak', fmtNum(profile?.consistencyStreak) + ' days'],
-  ]);
+  const gap = 4.5;
+  const cardW = (CONTENT_W - gap * (kpis.length - 1)) / kpis.length;
+  const h = 18.5;
 
-  const breakdown = profile?.scoreBreakdown || {};
-  y = table(y, ['Score Component', 'Points'], [
-    ['Problems Solved', fmtNum(breakdown.problems)],
-    ['Contest Ratings', fmtNum(breakdown.ratings)],
-    ['Contest Participation', fmtNum(breakdown.contests)],
-    ['Consistency (Streak + Active Days)', fmtNum(breakdown.consistency)],
-    ['GitHub Activity', fmtNum(breakdown.github)],
-    ['HackerRank Badges & Stars', fmtNum(breakdown.hackerrank)],
-  ]);
+  kpis.forEach((k, idx) => {
+    const x = MARGIN + idx * (cardW + gap);
+    drawRoundedShadow(pdf, x, y, cardW, h, 3, [255, 255, 255], CARD_WHITE_BORDER);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(kpis.length === 4 ? 15.0 : 17.0);
+    pdf.setTextColor(...BLUE_MAIN);
+    pdf.text(safePdfText(k.value), x + cardW / 2, y + 9.4, { align: 'center' });
 
-  table(y, ['Platform', 'Handle', 'Status', 'Solved / Repos', 'Rating / Stars', 'Contests'],
-    PLATFORMS.map(metaItem => {
-      const s = profile?.platformStats?.[metaItem.key] || {};
-      const handle = profile?.[metaItem.key + 'Handle'] || '—';
-      if (metaItem.key === 'github') {
-        return [metaItem.name, handle, s.status || 'NOT_CONNECTED', `${fmtNum(s.repos)} repos`, `${fmtNum(s.stars)} stars`, '—'];
-      }
-      if (metaItem.key === 'hackerrank') {
-        return [metaItem.name, handle, s.status || 'NOT_CONNECTED', `${fmtNum(s.badgesCount)} badges`, `${fmtNum(s.stars)} stars`, '—'];
-      }
-      if (metaItem.key === 'gfg') {
-        return [metaItem.name, handle, s.status || 'NOT_CONNECTED', fmtNum(s.totalSolved), `Score ${fmtNum(s.codingScore)}`, '—'];
-      }
-      return [metaItem.name, handle, s.status || 'NOT_CONNECTED', fmtNum(s.totalSolved), fmtNum(s.currentRating), fmtNum(s.contestsAttended)];
-    })
-  );
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7.4);
+    pdf.setTextColor(...TEXT_MUTED);
+    pdf.text(safePdfText(k.label), x + cardW / 2, y + 14.6, { align: 'center' });
+  });
 
-  const contests = (profile?.contests || []).slice(0, 40);
-  if (contests.length) {
-    pdf.addPage();
-    header('Contest History');
-    table(42, ['Platform', 'Contest', 'Date', 'Rank', 'Rating', 'Delta'],
-      contests.map(c => [
-        c.platform?.toUpperCase() || '',
-        c.contestName || '',
-        fmtDate(c.contestDate),
-        c.rank > 0 ? '#' + c.rank : '—',
-        c.rating > 0 ? String(c.rating) : '—',
-        c.ratingChange ? (c.ratingChange > 0 ? '+' + c.ratingChange : String(c.ratingChange)) : '0',
-      ])
+  return y + h + 4.5;
+}
+
+function buildPlatformCardContent(meta, profile) {
+  const s = profile?.platformStats?.[meta.key] || {};
+  const handle = profile?.[meta.key + 'Handle'];
+
+  switch (meta.key) {
+    case 'leetcode': {
+      const parts = [
+        `Easy: ${fmtNum(s.easySolved || 0)}`,
+        `Medium: ${fmtNum(s.mediumSolved || 0)}`,
+        `Hard: ${fmtNum(s.hardSolved || 0)}`,
+        `Contests: ${fmtNum(s.contestsAttended || 0)}`,
+      ];
+      if (s.currentRating > 0) parts.push(`Rating: ${fmtNum(s.currentRating)}`);
+      if (s.maxRating > 0) parts.push(`Highest: ${fmtNum(s.maxRating)}`);
+      return {
+        title: 'LeetCode',
+        value: fmtNum(s.totalSolved || 0),
+        subtitle: 'Problems Solved',
+        details: parts.join(', '),
+      };
+    }
+    case 'codechef': {
+      const parts = [`Contests: ${fmtNum(s.contestsAttended || 0)}`];
+      if (s.currentRating > 0) parts.push(`Rating: ${fmtNum(s.currentRating)}`);
+      if (s.rankLabel) parts.push(`Stars: ${formatStarCount(s.rankLabel)}`);
+      if (s.maxRating > 0) parts.push(`Highest: ${fmtNum(s.maxRating)}`);
+      return {
+        title: 'CodeChef',
+        value: fmtNum(s.totalSolved || 0),
+        subtitle: 'Problems Solved',
+        details: parts.join(', '),
+      };
+    }
+    case 'codeforces': {
+      const parts = [
+        `Rating: ${s.currentRating > 0 ? fmtNum(s.currentRating) : '-'}`,
+        `Highest: ${s.maxRating > 0 ? fmtNum(s.maxRating) : '-'}`,
+        `Contests: ${fmtNum(s.contestsAttended || 0)}`,
+      ];
+      if (s.rankLabel) parts.push(`Rank: ${safePdfText(s.rankLabel)}`);
+      if (s.activeDays > 0) parts.push(`Active Days: ${fmtNum(s.activeDays)}`);
+      return {
+        title: 'Codeforces',
+        value: fmtNum(s.totalSolved || 0),
+        subtitle: 'Problems Solved',
+        details: parts.join(', '),
+      };
+    }
+    case 'atcoder': {
+      const parts = [
+        `Rating: ${s.currentRating > 0 ? fmtNum(s.currentRating) : '-'}`,
+        `Highest: ${s.maxRating > 0 ? fmtNum(s.maxRating) : '-'}`,
+        `Contests: ${fmtNum(s.contestsAttended || 0)}`,
+      ];
+      if (s.rankLabel) parts.push(`Rank: ${safePdfText(s.rankLabel)}`);
+      return {
+        title: 'AtCoder',
+        value: fmtNum(s.totalSolved || 0),
+        subtitle: 'AC Problems Solved',
+        details: parts.join(', '),
+      };
+    }
+    case 'gfg': {
+      const parts = [
+        `Score: ${fmtNum(s.codingScore || 0)}`,
+        `School: ${fmtNum(s.schoolSolved || 0)}`,
+        `Basic: ${fmtNum(s.basicSolved || 0)}`,
+        `Easy: ${fmtNum(s.easySolved || 0)}`,
+        `Medium: ${fmtNum(s.mediumSolved || 0)}`,
+        `Hard: ${fmtNum(s.hardSolved || 0)}`,
+      ];
+      if (s.rankLabel) parts.push(`Rank: ${safePdfText(s.rankLabel)}`);
+      return {
+        title: 'GeeksforGeeks',
+        value: fmtNum(s.totalSolved || 0),
+        subtitle: 'Problems Solved',
+        details: parts.join(', '),
+      };
+    }
+    case 'hackerrank': {
+      const badges = (s.badges || [])
+        .map(b => `${safePdfText(b.name)}: ${Number(b.stars || 0)} Star${Number(b.stars || 0) === 1 ? '' : 's'}`)
+        .join(', ');
+      return {
+        title: 'HackerRank',
+        value: fmtNum(s.badgesCount || 0),
+        subtitle: `Total Badges (${fmtNum(s.stars || 0)} Stars)`,
+        details: badges || `Challenges Solved: ${fmtNum(s.totalSolved || 0)}`,
+      };
+    }
+    case 'github': {
+      const parts = [`Total Contributions: ${fmtNum(s.contributions || 0)}`];
+      if (s.stars > 0) parts.push(`Stars: ${fmtNum(s.stars)}`);
+      if (s.followers > 0) parts.push(`Followers: ${fmtNum(s.followers)}`);
+      if (s.recentCommits > 0) parts.push(`Commits: ${fmtNum(s.recentCommits)}`);
+      if (s.activeDays > 0) parts.push(`Active Days: ${fmtNum(s.activeDays)}`);
+      return {
+        title: 'GitHub',
+        value: fmtNum(s.repos || 0),
+        subtitle: 'Public Repositories',
+        details: parts.join(', '),
+      };
+    }
+    default:
+      return {
+        title: safePdfText(meta.name),
+        value: 'Linked',
+        subtitle: safePdfText(meta.category || 'Coding Platform'),
+        details: handle ? `@${safePdfText(handle)}` : 'Profile connected',
+      };
+  }
+}
+
+function drawPlatformCard(pdf, x, y, w, h, card) {
+  pdf.setFillColor(...BLUE_SOFT);
+  pdf.setDrawColor(...BLUE_BORDER);
+  pdf.setLineWidth(0.25);
+  pdf.roundedRect(x, y, w, h, 3, 3, 'FD');
+
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(9.8);
+  pdf.setTextColor(...BLUE_MAIN);
+  pdf.text(safePdfText(card.title), x + 5.5, y + 6.5);
+
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(16.5);
+  pdf.setTextColor(...BLUE_MAIN);
+  pdf.text(safePdfText(card.value), x + 5.5, y + 14.0);
+
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(7.4);
+  pdf.setTextColor(...TEXT_MUTED);
+  pdf.text(safePdfText(card.subtitle), x + 5.5, y + 18.2);
+
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(7.5);
+  pdf.setTextColor(...TEXT_DARK);
+  const lines = pdf.splitTextToSize(safePdfText(card.details), w - 11);
+  pdf.text(lines, x + 5.5, y + 22.8);
+}
+
+function drawSectionBlock(pdf, title, items, startY, renderHeight, renderItem, ensureSpace) {
+  if (!items.length) return startY;
+
+  let y = ensureSpace(startY, 26);
+  let blockTop = y;
+  let cursor = y + 12.5;
+  let drawnInCurrentBlock = [];
+
+  const flushBackground = (top, totalH, headerTitle, countSuffix) => {
+    pdf.setFillColor(...BLUE_SOFT);
+    pdf.setDrawColor(...BLUE_BORDER);
+    pdf.setLineWidth(0.25);
+    pdf.roundedRect(MARGIN, top, CONTENT_W, totalH, 3, 3, 'FD');
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(10.8);
+    pdf.setTextColor(...BLUE_MAIN);
+    pdf.text(`${headerTitle}${countSuffix}`, MARGIN + 5.5, top + 7.6);
+  };
+
+  // Paginate items into chunks that fit cleanly without ever splitting an item
+  const chunks = [];
+  let current = [];
+  let simY = y;
+  let simCursor = simY + 11.5;
+
+  for (let i = 0; i < items.length; i += 1) {
+    const ih = renderHeight(items[i]);
+    if (current.length > 0 && simCursor + ih + 4 > BOTTOM_LIMIT) {
+      chunks.push({ top: simY, items: current, endY: simCursor });
+      simY = MARGIN + 2; // next page start
+      simCursor = simY + 11.5;
+      current = [];
+    }
+    current.push({ item: items[i], height: ih });
+    simCursor += ih + 2.5;
+  }
+  if (current.length > 0) {
+    chunks.push({ top: simY, items: current, endY: simCursor });
+  }
+
+  // Render each chunk onto its own continuous rounded card
+  chunks.forEach((chunk, chunkIdx) => {
+    if (chunkIdx > 0) {
+      pdf.addPage();
+    }
+    const topY = chunkIdx === 0 ? blockTop : chunk.top;
+    const totalH = chunk.items.reduce((sum, x) => sum + x.height + 2.5, 0) + 12.5;
+    flushBackground(topY, totalH, title, chunkIdx === 0 ? '' : ' (cont.)');
+
+    cursor = topY + 12;
+    chunk.items.forEach(({ item, height }, idx) => {
+      renderItem(item, MARGIN + 5.5, cursor, CONTENT_W - 11);
+      if (idx < chunk.items.length - 1) {
+        pdf.setDrawColor(210, 224, 241);
+        pdf.setLineWidth(0.2);
+        pdf.line(MARGIN + 5.5, cursor + height + 0.6, MARGIN + CONTENT_W - 5.5, cursor + height + 0.6);
+      }
+      cursor += height + 2.5;
+    });
+    drawnInCurrentBlock.push(topY + totalH);
+  });
+
+  return (drawnInCurrentBlock[drawnInCurrentBlock.length - 1] || y) + 3.8;
+}
+
+export function exportStudentPdf(profile, options = {}) {
+  const {
+    achievements = [],
+    projects = [],
+    rank = null,
+    totalStudents = 0,
+  } = options;
+
+  const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const generatedDate = new Date().toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  function ensureSpace(currentY, needed) {
+    if (currentY + needed > BOTTOM_LIMIT) {
+      pdf.addPage();
+      return MARGIN + 2;
+    }
+    return currentY;
+  }
+
+  // Page 1 header, hero card, and KPI strip
+  let y = drawInstitutionalHeader(pdf, generatedDate);
+  y = drawHeroCard(pdf, profile, y);
+  y = drawKpiRow(pdf, profile, rank, totalStudents, y);
+
+  // Connected platform cards (2-column grid, auto-height matched per row)
+  const connected = PLATFORMS.filter(p => Boolean(profile?.[p.key + 'Handle']));
+  if (connected.length === 0) {
+    drawRoundedShadow(pdf, MARGIN, y, CONTENT_W, 18, 3, BLUE_SOFT, BLUE_BORDER);
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(9.5);
+    pdf.setTextColor(...BLUE_MAIN);
+    pdf.text('No Coding Platforms Connected Yet', MARGIN + 6, y + 7.5);
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(8);
+    pdf.setTextColor(...TEXT_MUTED);
+    pdf.text('Connect LeetCode, CodeChef, Codeforces, GeeksforGeeks, HackerRank, or GitHub to populate this report.', MARGIN + 6, y + 13);
+    y += 23.5;
+  } else {
+    const gap = 5.5;
+    const cardW = (CONTENT_W - gap) / 2;
+    const cards = connected.map(meta => buildPlatformCardContent(meta, profile));
+
+    for (let i = 0; i < cards.length; i += 2) {
+      const left = cards[i];
+      const right = cards[i + 1] || null;
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7.5);
+
+      const measureHeight = (c, width) => {
+        const lines = pdf.splitTextToSize(safePdfText(c.details), width - 11);
+        return Math.max(27.5, 23.6 + lines.length * 3.4 + 2.6);
+      };
+
+      const isSoloLast = !right;
+      const wLeft = isSoloLast ? CONTENT_W : cardW;
+      const h = right
+        ? Math.max(measureHeight(left, cardW), measureHeight(right, cardW))
+        : measureHeight(left, CONTENT_W);
+
+      y = ensureSpace(y, h + 1);
+      drawPlatformCard(pdf, MARGIN, y, wLeft, h, left);
+      if (right) {
+        drawPlatformCard(pdf, MARGIN + cardW + gap, y, cardW, h, right);
+      }
+      y += h + 3.8;
+    }
+  }
+
+  // Achievements section (no mid-row page splits)
+  if (achievements.length > 0) {
+    const innerW = CONTENT_W - 11;
+    const measureAchievement = (a) => {
+      const titleLine = safePdfText(a.organizer ? `${a.title} - ${a.organizer}` : a.title);
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8.8);
+      const titleLines = pdf.splitTextToSize(titleLine, innerW);
+
+      let descLines = [];
+      if (a.description) {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7.3);
+        descLines = pdf.splitTextToSize(safePdfText(a.description), innerW).slice(0, 2);
+      }
+      return 3.2 + titleLines.length * 3.8 + 4.0 + (descLines.length ? descLines.length * 3.4 + 1.0 : 0);
+    };
+
+    y = drawSectionBlock(
+      pdf,
+      `Achievements (${achievements.length})`,
+      achievements,
+      y,
+      measureAchievement,
+      (a, x, rowY, w) => {
+        const titleLine = safePdfText(a.organizer ? `${a.title} - ${a.organizer}` : a.title);
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(8.8);
+        pdf.setTextColor(...TEXT_DARK);
+        const titleLines = pdf.splitTextToSize(titleLine, w);
+        pdf.text(titleLines, x, rowY + 3.2);
+        let nextY = rowY + 3.2 + titleLines.length * 3.8;
+
+        const metaLine = safePdfText([
+          a.position || 'Merit',
+          a.achievedOn ? fmtDate(a.achievedOn) : '',
+          a.hasCertificatePdf ? 'Certificate PDF Attached' : '',
+        ].filter(Boolean).join('  |  '));
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7.5);
+        pdf.setTextColor(...TEXT_MUTED);
+        pdf.text(metaLine, x, nextY + 0.4);
+        nextY += 3.8;
+
+        if (a.description) {
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(7.3);
+          pdf.setTextColor(...TEXT_SUB);
+          const descLines = pdf.splitTextToSize(safePdfText(a.description), w).slice(0, 2);
+          pdf.text(descLines, x, nextY + 0.2);
+        }
+      },
+      ensureSpace
     );
   }
 
-  pdf.save(`SkillBoard-${roll.replace(/[^A-Za-z0-9_-]/g, '_')}.pdf`);
+  // Projects section (no mid-row page splits)
+  if (projects.length > 0) {
+    const innerW = CONTENT_W - 11;
+    const formatProjectHeading = (p) => {
+      const stack = Array.isArray(p.techStack) && p.techStack.length ? `  [${safePdfText(p.techStack.join(', '))}]` : '';
+      return safePdfText(`${p.title || 'Project'}${stack}`);
+    };
+    const formatProjectLinks = (p) => {
+      const linkParts = [];
+      if (p.repoUrl) linkParts.push(`GitHub: ${safePdfText(p.repoUrl)}`);
+      if (p.liveUrl) linkParts.push(`Live: ${safePdfText(p.liveUrl)}`);
+      return linkParts.join('  |  ');
+    };
+    const measureProject = (p) => {
+      pdf.setFont('helvetica', 'bold');
+      pdf.setFontSize(8.8);
+      const headingLines = pdf.splitTextToSize(formatProjectHeading(p), innerW);
+
+      let sumLines = [];
+      if (p.summary) {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7.4);
+        sumLines = pdf.splitTextToSize(safePdfText(p.summary), innerW).slice(0, 2);
+      }
+
+      const linksText = formatProjectLinks(p);
+      let linkLines = [];
+      if (linksText) {
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(7.1);
+        linkLines = pdf.splitTextToSize(linksText, innerW).slice(0, 2);
+      }
+
+      return 3.2 + headingLines.length * 3.8 + (sumLines.length ? sumLines.length * 3.4 + 0.9 : 0) + (linkLines.length ? linkLines.length * 3.2 + 0.8 : 0);
+    };
+
+    y = drawSectionBlock(
+      pdf,
+      `Projects (${projects.length})`,
+      projects,
+      y,
+      measureProject,
+      (p, x, rowY, w) => {
+        pdf.setFont('helvetica', 'bold');
+        pdf.setFontSize(8.8);
+        pdf.setTextColor(...TEXT_DARK);
+        const headingLines = pdf.splitTextToSize(formatProjectHeading(p), w);
+        pdf.text(headingLines, x, rowY + 3.2);
+        let nextY = rowY + 3.2 + headingLines.length * 3.8;
+
+        if (p.summary) {
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(7.4);
+          pdf.setTextColor(...TEXT_MUTED);
+          const sumLines = pdf.splitTextToSize(safePdfText(p.summary), w).slice(0, 2);
+          pdf.text(sumLines, x, nextY);
+          nextY += sumLines.length * 3.4 + 0.9;
+        }
+
+        const linksText = formatProjectLinks(p);
+        if (linksText) {
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(7.1);
+          pdf.setTextColor(...BLUE_MAIN);
+          const linkLines = pdf.splitTextToSize(linksText, w).slice(0, 2);
+          pdf.text(linkLines, x, nextY);
+        }
+      },
+      ensureSpace
+    );
+  }
+
+  // Footer on every page
+  const pageCount = pdf.getNumberOfPages();
+  for (let p = 1; p <= pageCount; p += 1) {
+    pdf.setPage(p);
+    pdf.setDrawColor(...BLUE_BORDER);
+    pdf.setLineWidth(0.25);
+    pdf.line(MARGIN, PAGE_H - 11.5, PAGE_W - MARGIN, PAGE_H - 11.5);
+
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7.2);
+    pdf.setTextColor(...TEXT_SUB);
+    pdf.text('Generated by SkillBoard  |  RVR & JC College of Engineering', MARGIN, PAGE_H - 7.5);
+    pdf.text(`Page ${p} of ${pageCount}`, PAGE_W - MARGIN, PAGE_H - 7.5, { align: 'right' });
+  }
+
+  const fileTag = (profile?.rollNumber || profile?.fullName || 'Student').replace(/[^A-Za-z0-9_-]/g, '_');
+  pdf.save(`SkillBoard-${fileTag}.pdf`);
 }

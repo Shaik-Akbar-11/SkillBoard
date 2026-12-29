@@ -478,7 +478,32 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
       const currentRating = extractInt(/class="rating-number"[^>]*>\s*(\d+)/, html);
       const highest = extractInt(/Highest Rating\s*(\d+)/, html);
       const totalSolved = extractInt(/Total Problems Solved:\s*(\d+)/, html);
-      const starsMatch = html.match(/class="rating"[^>]*>\s*([1-7]★)/);
+
+      // Parse CodeChef stars from the current <span class="rating-star"> markup,
+      // legacy class="rating", or official CodeChef rating bands as fallback.
+      let rankLabel = null;
+      const starBlock = html.match(/class="rating-star"[^>]*>((?:\s*<span[^>]*>\s*(?:&#9733;|★)\s*<\/span>)+)/i);
+      if (starBlock) {
+        const starCount = (starBlock[1].match(/&#9733;|★/g) || []).length;
+        if (starCount >= 1 && starCount <= 7) rankLabel = `${starCount}★`;
+      }
+      if (!rankLabel) {
+        const legacyMatch = html.match(/class="rating"[^>]*>\s*([1-7]\s*(?:★|&#9733;))/);
+        if (legacyMatch) {
+          const digit = legacyMatch[1].match(/[1-7]/)?.[0];
+          if (digit) rankLabel = `${digit}★`;
+        }
+      }
+      if (!rankLabel && currentRating > 0) {
+        const derived = currentRating >= 2500 ? 7
+          : currentRating >= 2200 ? 6
+            : currentRating >= 2000 ? 5
+              : currentRating >= 1800 ? 4
+                : currentRating >= 1600 ? 3
+                  : currentRating >= 1400 ? 2
+                    : 1;
+        rankLabel = `${derived}★`;
+      }
 
       const stats = {
         ...createNotConnectedStats('codechef'),
@@ -489,7 +514,7 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
         currentRating,
         maxRating: Math.max(highest, currentRating),
         totalSolved,
-        rankLabel: starsMatch ? starsMatch[1] : null,
+        rankLabel,
       };
 
       const contests = [];
