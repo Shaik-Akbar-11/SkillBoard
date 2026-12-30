@@ -18,10 +18,29 @@ export async function request(path, { method = 'GET', body, token, fetcher = glo
       ...(body !== undefined && { body: isFormData ? body : JSON.stringify(body) }),
     });
     if (res.status === 204) return null;
-    let result;
-    try { result = await res.json(); } catch { result = null; }
-    if (!res.ok) throw new ApiError(result?.message || 'Request failed. Please try again.', res.status);
-    if (!result || typeof result !== 'object') throw new ApiError('Invalid server response.');
+    const contentType = res.headers?.get?.('content-type') || '';
+    let result = null;
+    try {
+      if (typeof res.json === 'function') {
+        result = await res.json();
+      }
+    } catch {
+      result = null;
+    }
+    if (!res.ok) {
+      const fallback = res.status === 504
+        ? 'Request timed out on the server. Please try again.'
+        : res.status >= 500
+          ? `Server error (HTTP ${res.status}). Please try again.`
+          : 'Request failed. Please try again.';
+      throw new ApiError(result?.message || fallback, res.status);
+    }
+    if (!result || typeof result !== 'object') {
+      const hint = contentType.includes('text/html')
+        ? 'API route returned a webpage instead of JSON — please hard-refresh after deployment finishes.'
+        : `Invalid server response (HTTP ${res.status || 'unknown'}).`;
+      throw new ApiError(hint, res.status || 0);
+    }
     return result;
   } catch (error) {
     if (error instanceof ApiError) throw error;

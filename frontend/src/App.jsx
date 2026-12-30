@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Link, NavLink, Navigate, useNavigate, use
 import Home, { Brand } from './Home.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
+import { ToastProvider } from './context/ToastContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import ProtectedRoute, { SessionGate } from './routes/ProtectedRoute.jsx';
 import { roleHome } from './features/auth/auth.validation.js';
@@ -143,9 +144,11 @@ export default function App() {
   return (
     <BrowserRouter>
       <ThemeProvider>
-        <AuthProvider>
-          <Shell />
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <Shell />
+          </AuthProvider>
+        </ToastProvider>
       </ThemeProvider>
     </BrowserRouter>
   );

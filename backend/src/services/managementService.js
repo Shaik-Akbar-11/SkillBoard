@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import * as XLSX from 'xlsx';
 import { AppError } from '../middleware/auth.js';
-import { ALL_PLATFORMS } from '../models/StudentProfile.js';
+import { ALL_PLATFORMS, AUTO_SYNC_PLATFORMS } from '../models/StudentProfile.js';
 import { DEFAULT_GRADING_CONFIG, normalizeGradingConfig, recalculateSkillScore } from './skillScoreCalculator.js';
 
 const SETTINGS_ID = 'global';
@@ -952,29 +952,37 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       for (const profile of batch) {
         const nextStats = { ...(profile.platformStats || {}) };
         const allContests = [];
-        for (const pl of ALL_PLATFORMS) {
-          const handle = profile[`${pl}Handle`];
-          if (!handle) continue;
-          try {
-            const { stats, contests } = await fetcher.fetch(pl, handle);
-            const existing = nextStats[pl];
-            if (stats.status === 'ERROR') warningCount += 1;
-            if (
-              stats.status === 'ERROR' &&
-              existing &&
-              existing.status === 'SYNCED' &&
-              existing.handle &&
-              existing.handle.toLowerCase() === handle.toLowerCase()
-            ) {
-              nextStats[pl] = { ...existing, status: 'ERROR', errorMessage: stats.errorMessage };
-              allContests.push(...(profile.contests || []).filter(c => c.platform === pl));
-            } else {
-              nextStats[pl] = stats;
-              allContests.push(...contests);
-            }
-          } catch {
+        const linkedSyncPlatforms = AUTO_SYNC_PLATFORMS.filter(pl => Boolean(profile[`${pl}Handle`]));
+
+        const settled = await Promise.allSettled(
+          linkedSyncPlatforms.map(async pl => {
+            const handle = profile[`${pl}Handle`];
+            const res = await fetcher.fetch(pl, handle);
+            return { pl, handle, res };
+          })
+        );
+
+        for (const item of settled) {
+          if (item.status !== 'fulfilled') {
             warningCount += 1;
+            continue;
+          }
+          const { pl, handle, res } = item.value;
+          const { stats, contests } = res;
+          const existing = nextStats[pl];
+          if (stats.status === 'ERROR') warningCount += 1;
+          if (
+            stats.status === 'ERROR' &&
+            existing &&
+            existing.status === 'SYNCED' &&
+            existing.handle &&
+            existing.handle.toLowerCase() === handle.toLowerCase()
+          ) {
+            nextStats[pl] = { ...existing, status: 'ERROR', errorMessage: stats.errorMessage };
             allContests.push(...(profile.contests || []).filter(c => c.platform === pl));
+          } else {
+            nextStats[pl] = stats;
+            allContests.push(...contests);
           }
         }
         allContests.sort((a, b) => new Date(b.contestDate || 0) - new Date(a.contestDate || 0));

@@ -628,3 +628,18 @@ html[data-theme='dark'] .sb-grading-group {
 html[data-theme='dark'] .sb-grading-group h3 {
   color: #7cc4fa;
 }
+html[data-theme='dark'] .sb-toast-success {
+  background: #0f3628;
+  color: #9ff5cc;
+  border-color: #216e53;
+}
+html[data-theme='dark'] .sb-toast-error {
+  background: #3f1621;
+  color: #ffb4bf;
+  border-color: #842d41;
+}
+html[data-theme='dark'] .sb-toast-info {
+  background: #132c4d;
+  color: #b7defc;
+  border-color: #2d5c8f;
+}
