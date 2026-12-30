@@ -1,6 +1,6 @@
 import { Router } from 'express';
 
-export function createStudentRouter({ studentService, authMiddleware }) {
+export function createStudentRouter({ studentService, authMiddleware, managementService }) {
   const router = Router();
   const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -74,6 +74,23 @@ export function createStudentRouter({ studentService, authMiddleware }) {
       res.json(data);
     })
   );
+
+  if (managementService) {
+    router.get(
+      '/contact-requests',
+      asyncHandler(async (req, res) => {
+        const requests = await managementService.listContactRequests({ userId: String(req.user._id) });
+        res.json({ requests });
+      })
+    );
+    router.post(
+      '/contact-requests',
+      asyncHandler(async (req, res) => {
+        const request = await managementService.createContactRequest(req.user, req.body);
+        res.status(201).json({ request });
+      })
+    );
+  }
 
   return router;
 }

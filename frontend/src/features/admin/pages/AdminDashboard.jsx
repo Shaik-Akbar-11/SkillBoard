@@ -7,6 +7,7 @@ import '../../student/pages/student.css';
 export default function AdminDashboard() {
   const { user, authorized } = useAuth();
   const [overview, setOverview] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -14,8 +15,12 @@ export default function AdminDashboard() {
     setError('');
     setLoading(true);
     try {
-      const res = await authorized('/admin/overview');
+      const [res, ana] = await Promise.all([
+        authorized('/admin/overview'),
+        authorized('/admin/analytics').catch(() => null),
+      ]);
       setOverview(res);
+      setAnalytics(ana);
     } catch (err) {
       setError(err.message || 'Could not load college overview.');
     } finally {
@@ -49,15 +54,15 @@ export default function AdminDashboard() {
           </div>
         </div>
         <div className="sb-hero-actions">
-          <Link className="primary" to="/admin/import">↑ Import Excel Roster</Link>
-          <Link className="secondary" to="/admin/hods">Manage HODs</Link>
-          <Link className="secondary" to="/admin/students">View All Students</Link>
+          <Link className="primary" to="/admin/platform-stats">Platform Stats &amp; Weekly</Link>
+          <Link className="secondary" to="/admin/placement">Placement Eligibility</Link>
+          <Link className="secondary" to="/admin/manage">Manage &amp; Config</Link>
         </div>
       </section>
 
       {error && <p role="alert" className="error sb-banner">{error}</p>}
 
-      <div className="sb-kpi-grid sb-kpi-4">
+      <div className="sb-kpi-grid">
         <article className="sb-kpi sb-kpi-dark">
           <span>Total Students</span>
           <strong>{loading ? '—' : fmtNum(totalStudents)}</strong>
@@ -69,16 +74,92 @@ export default function AdminDashboard() {
           <small>At least 1 platform linked</small>
         </article>
         <article className="sb-kpi">
-          <span>Not Connected</span>
-          <strong>{loading ? '—' : fmtNum(unconnected)}</strong>
-          <small>Pending coding handles</small>
+          <span>Questions Solved</span>
+          <strong>{loading ? '—' : fmtNum(analytics?.totalSolved ?? 0)}</strong>
+          <small>{fmtNum(analytics?.totalContests ?? 0)} total contests</small>
         </article>
         <article className="sb-kpi">
-          <span>Department HODs</span>
-          <strong>{loading ? '—' : fmtNum(overview?.totalHods ?? 0)}</strong>
-          <small>Branch-scoped access</small>
+          <span>Placement Eligible</span>
+          <strong>{loading ? '—' : fmtNum(analytics?.eligibleCount ?? 0)}</strong>
+          <small>Avg score {fmtNum(analytics?.avgScore ?? 0)}</small>
+        </article>
+        <article className="sb-kpi">
+          <span>Open Requests</span>
+          <strong>{loading ? '—' : fmtNum(analytics?.openRequests ?? 0)}</strong>
+          <small>{fmtNum(overview?.totalHods ?? 0)} HODs · {fmtNum(unconnected)} unlinked</small>
         </article>
       </div>
+
+      {analytics && (
+        <section className="sb-stats-two-col">
+          <article className="sb-card">
+            <div className="spread">
+              <h2>Platform Activity Analytics</h2>
+              <Link className="sb-link-pill" to="/admin/platform-stats">Full Stats →</Link>
+            </div>
+            <div className="sb-breakdown-list sb-mt">
+              {(analytics.platformBreakdown || []).map(p => {
+                const maxSolved = Math.max(1, ...(analytics.platformBreakdown || []).map(x => x.totalSolved || x.contributions || x.badges || 0));
+                const metric = p.key === 'github' ? p.contributions : p.key === 'hackerrank' ? p.badges : p.totalSolved;
+                const unit = p.key === 'github' ? 'contribs' : p.key === 'hackerrank' ? 'badges' : 'solved';
+                return (
+                  <div key={p.key} className="sb-breakdown-row">
+                    <div className="spread">
+                      <span><strong>{p.name}</strong> · {p.active} active</span>
+                      <b>{fmtNum(metric)} {unit}</b>
+                    </div>
+                    <div className="sb-bar">
+                      <span style={{ width: `${metric > 0 ? Math.max(3, (metric / maxSolved) * 100) : 0}%`, background: '#126597' }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </article>
+
+          <article className="sb-card">
+            <div className="spread">
+              <h2>Section &amp; Year Distribution</h2>
+              <Link className="sb-link-pill" to="/admin/leaderboard">Rankings →</Link>
+            </div>
+            <div className="sb-mini-kpi-grid sb-mt">
+              {Object.entries(analytics.sectionCounts || {}).sort().map(([sec, cnt]) => (
+                <div key={sec} className="sb-mini-kpi">
+                  <span>Section {sec}</span>
+                  <strong>{fmtNum(cnt)}</strong>
+                </div>
+              ))}
+              {Object.entries(analytics.yearCounts || {}).sort().map(([yr, cnt]) => (
+                <div key={yr} className="sb-mini-kpi">
+                  <span>{yr}</span>
+                  <strong>{fmtNum(cnt)}</strong>
+                </div>
+              ))}
+            </div>
+            {analytics.topStudents?.length > 0 && (
+              <div className="sb-mt">
+                <h3>Top Performers</h3>
+                <div className="table-scroll sb-mt">
+                  <table>
+                    <thead><tr><th>#</th><th>Roll No</th><th>Name</th><th>Score</th><th>Solved</th></tr></thead>
+                    <tbody>
+                      {analytics.topStudents.slice(0, 5).map((st, idx) => (
+                        <tr key={st.userId}>
+                          <td><strong>#{idx + 1}</strong></td>
+                          <td>{st.rollNumber || '—'}</td>
+                          <td>{st.fullName}</td>
+                          <td><strong>{fmtNum(st.skillScore)}</strong></td>
+                          <td>{fmtNum(st.totalProblemsSolved)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </article>
+        </section>
+      )}
 
       <section className="sb-section-head">
         <h2>Branches &amp; Departments</h2>
@@ -139,29 +220,29 @@ export default function AdminDashboard() {
       )}
 
       <div className="sb-quick-grid">
-        <Link className="sb-quick-card" to="/admin/students">
-          <span className="sb-eyebrow">Roster</span>
-          <h3>All Students</h3>
-          <p className="sb-muted">Filter by branch &amp; section, paginate through all students, and reset passwords.</p>
-          <b>Open Students →</b>
+        <Link className="sb-quick-card" to="/admin/platform-stats">
+          <span className="sb-eyebrow">Analytics</span>
+          <h3>Platform Stats &amp; Weekly</h3>
+          <p className="sb-muted">Cross-student platform breakdowns, PDF reports, and week-over-week progress in Excel.</p>
+          <b>Open Stats →</b>
         </Link>
-        <Link className="sb-quick-card" to="/admin/import">
-          <span className="sb-eyebrow">Excel Dataset</span>
-          <h3>Import Roster</h3>
-          <p className="sb-muted">Upload `.xlsx`, `.xls`, or `.csv` files. Existing handles &amp; stats are preserved.</p>
-          <b>Upload Excel →</b>
+        <Link className="sb-quick-card" to="/admin/placement">
+          <span className="sb-eyebrow">Shortlisting</span>
+          <h3>Placement Eligibility</h3>
+          <p className="sb-muted">Configure minimum score, problem, and rating thresholds and export eligible students.</p>
+          <b>Open Placement →</b>
         </Link>
-        <Link className="sb-quick-card" to="/admin/hods">
-          <span className="sb-eyebrow">Access Control</span>
-          <h3>Manage HODs</h3>
-          <p className="sb-muted">Create department HOD accounts and assign or switch their branch anytime.</p>
-          <b>Open HODs →</b>
+        <Link className="sb-quick-card" to="/admin/requests">
+          <span className="sb-eyebrow">Support</span>
+          <h3>Contact Requests</h3>
+          <p className="sb-muted">Track and resolve student requests ({fmtNum(analytics?.openRequests ?? 0)} open).</p>
+          <b>Open Requests →</b>
         </Link>
-        <Link className="sb-quick-card" to="/admin/passwords">
-          <span className="sb-eyebrow">Security</span>
-          <h3>Default Password</h3>
-          <p className="sb-muted">Update the common student password and optionally apply it to all accounts.</p>
-          <b>Manage Passwords →</b>
+        <Link className="sb-quick-card" to="/admin/manage">
+          <span className="sb-eyebrow">Configuration</span>
+          <h3>Manage &amp; Grading Config</h3>
+          <p className="sb-muted">Add branches, users, promote semesters, configure grading weights, and reset passwords.</p>
+          <b>Open Manage →</b>
         </Link>
       </div>
     </main>

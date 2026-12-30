@@ -26,7 +26,12 @@ import AdminStudentsPage from './features/admin/pages/AdminStudentsPage.jsx';
 import AdminImportPage from './features/admin/pages/AdminImportPage.jsx';
 import AdminHodsPage from './features/admin/pages/AdminHodsPage.jsx';
 import AdminPasswordsPage from './features/admin/pages/AdminPasswordsPage.jsx';
+import AdminManagePage from './features/admin/pages/AdminManagePage.jsx';
+import StudentContactPage from './features/student/pages/StudentContactPage.jsx';
 import RoleLeaderboardPage from './components/common/RoleLeaderboardPage.jsx';
+import RolePlatformStatsPage from './components/common/RolePlatformStatsPage.jsx';
+import RolePlacementPage from './components/common/RolePlacementPage.jsx';
+import RoleContactRequestsPage from './components/common/RoleContactRequestsPage.jsx';
 import RoleShowcasePage from './components/common/RoleShowcasePage.jsx';
 import SiteFooter from './components/common/SiteFooter.jsx';
 import ThemeToggle from './components/common/ThemeToggle.jsx';
@@ -96,6 +101,7 @@ function Shell() {
           <Route path="/student/contests" element={<ContestsPage />} />
           <Route path="/student/head-to-head" element={<HeadToHeadPage />} />
           <Route path="/student/projects" element={<ProjectsPage />} />
+          <Route path="/student/contact" element={<StudentContactPage />} />
           <Route path="/student/settings" element={<AccountSettings />} />
         </Route>
 
@@ -103,6 +109,9 @@ function Shell() {
           <Route path="/hod" element={<HODDashboard />} />
           <Route path="/hod/students" element={<HodStudentsPage />} />
           <Route path="/hod/leaderboard" element={<RoleLeaderboardPage role="HOD" />} />
+          <Route path="/hod/platform-stats" element={<RolePlatformStatsPage role="HOD" />} />
+          <Route path="/hod/placement" element={<RolePlacementPage role="HOD" />} />
+          <Route path="/hod/requests" element={<RoleContactRequestsPage role="HOD" />} />
           <Route path="/hod/projects" element={<RoleShowcasePage role="HOD" />} />
           <Route path="/hod/reports" element={<HodReportsPage />} />
           <Route path="/hod/settings" element={<AccountSettings />} />
@@ -112,6 +121,10 @@ function Shell() {
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/students" element={<AdminStudentsPage />} />
           <Route path="/admin/leaderboard" element={<RoleLeaderboardPage role="ADMIN" />} />
+          <Route path="/admin/platform-stats" element={<RolePlatformStatsPage role="ADMIN" />} />
+          <Route path="/admin/placement" element={<RolePlacementPage role="ADMIN" />} />
+          <Route path="/admin/requests" element={<RoleContactRequestsPage role="ADMIN" />} />
+          <Route path="/admin/manage" element={<AdminManagePage />} />
           <Route path="/admin/projects" element={<RoleShowcasePage role="ADMIN" />} />
           <Route path="/admin/import" element={<AdminImportPage />} />
           <Route path="/admin/hods" element={<AdminHodsPage />} />

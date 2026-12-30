@@ -11,7 +11,7 @@ create table if not exists public.users (
   full_name text not null,
   password_hash text not null,
   credential_version text not null,
-  role text not null default 'STUDENT' check (role in ('STUDENT', 'HOD', 'ADMIN')),
+  role text not null default 'STUDENT' check (role in ('STUDENT', 'HOD', 'DEPUTY_HOD', 'FACULTY', 'ADMIN')),
   status text not null default 'ACTIVE' check (status in ('ACTIVE', 'DISABLED')),
   created_at timestamptz not null default now()
 );
@@ -40,6 +40,7 @@ create table if not exists public.student_profiles (
   branch text,
   section text,
   year integer check (year is null or (year >= 1 and year <= 4)),
+  semester integer check (semester is null or (semester >= 1 and semester <= 8)),
 
   leetcode_handle text,
   codechef_handle text,
@@ -72,10 +73,20 @@ create table if not exists public.student_profiles (
   updated_at timestamptz not null default now()
 );
 
+alter table public.student_profiles add column if not exists semester integer;
 alter table public.student_profiles add column if not exists codewars_handle text;
 alter table public.student_profiles add column if not exists neetcode_handle text;
 alter table public.student_profiles add column if not exists cses_handle text;
 alter table public.student_profiles add column if not exists exercism_handle text;
+
+do $$
+begin
+  if exists (select 1 from pg_constraint where conname = 'users_role_check') then
+    alter table public.users drop constraint users_role_check;
+  end if;
+  alter table public.users add constraint users_role_check check (role in ('STUDENT', 'HOD', 'DEPUTY_HOD', 'FACULTY', 'ADMIN'));
+exception when others then null;
+end $$;
 
 create index if not exists idx_student_profiles_roll_upper on public.student_profiles (upper(roll_number)) where roll_number is not null;
 create index if not exists idx_student_profiles_branch_sec_score on public.student_profiles (branch, section, skill_score desc);
@@ -83,10 +94,69 @@ create index if not exists idx_student_profiles_branch_sec_score on public.stude
 create table if not exists public.system_settings (
   id text primary key,
   default_student_password_hash text not null,
+  grading_config jsonb,
+  placement_criteria jsonb,
   updated_by text not null default 'system',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.system_settings add column if not exists grading_config jsonb;
+alter table public.system_settings add column if not exists placement_criteria jsonb;
+
+create table if not exists public.departments (
+  code text primary key,
+  name text not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.contact_requests (
+  id text primary key,
+  user_id text references public.users (id) on delete set null,
+  roll_number text,
+  full_name text not null,
+  email text,
+  branch text,
+  section text,
+  subject text not null,
+  message text not null,
+  status text not null default 'OPEN' check (status in ('OPEN', 'IN_PROGRESS', 'RESOLVED')),
+  admin_note text,
+  resolved_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_contact_requests_status on public.contact_requests (status, created_at desc);
+create index if not exists idx_contact_requests_branch on public.contact_requests (upper(branch));
+
+create table if not exists public.weekly_snapshots (
+  id text primary key,
+  week_start date not null,
+  user_id text not null references public.users (id) on delete cascade,
+  roll_number text,
+  branch text,
+  section text,
+  year integer,
+  total_problems integer not null default 0,
+  total_contests integer not null default 0,
+  skill_score double precision not null default 0,
+  lc_solved integer not null default 0,
+  lc_contests integer not null default 0,
+  gfg_solved integer not null default 0,
+  gfg_contests integer not null default 0,
+  cc_solved integer not null default 0,
+  cc_contests integer not null default 0,
+  cf_solved integer not null default 0,
+  cf_contests integer not null default 0,
+  hr_badges integer not null default 0,
+  gh_contribs integer not null default 0,
+  captured_at timestamptz not null default now(),
+  unique (week_start, user_id)
+);
+
+create index if not exists idx_weekly_snapshots_week on public.weekly_snapshots (week_start desc);
+create index if not exists idx_weekly_snapshots_user on public.weekly_snapshots (user_id, week_start desc);
 
 create table if not exists public.student_projects (
   id text primary key,

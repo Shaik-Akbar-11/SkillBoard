@@ -13,9 +13,12 @@ export default function AdminStudentsPage() {
   const [params, setParams] = useSearchParams();
   const [branchFilter, setBranchFilter] = useState(params.get('branch') || '');
   const [sectionFilter, setSectionFilter] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
+  const [semesterFilter, setSemesterFilter] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [students, setStudents] = useState([]);
+  const [branchSummary, setBranchSummary] = useState([]);
   const [availableBranches, setAvailableBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
@@ -39,6 +42,7 @@ export default function AdminStudentsPage() {
         authorized('/admin/overview'),
       ]);
       setStudents(res.students || []);
+      setBranchSummary(ov.branches || []);
       setAvailableBranches((ov.branches || []).map(b => b.branch));
       setPage(1);
     } catch (err) {
@@ -96,7 +100,12 @@ export default function AdminStudentsPage() {
   }
 
   const branchChoices = Array.from(new Set([...availableBranches, ...BRANCHES])).sort();
-  const visible = students.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const filteredStudents = students.filter(s => {
+    if (yearFilter && String(s.year || '') !== yearFilter) return false;
+    if (semesterFilter && String(s.semester || '') !== semesterFilter) return false;
+    return true;
+  });
+  const visible = filteredStudents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <main className="sb-page">
@@ -119,6 +128,22 @@ export default function AdminStudentsPage() {
       {error && <p role="alert" className="error sb-banner">{error}</p>}
       {notice && <p role="status" className="sb-notice sb-banner">{notice}</p>}
 
+      {branchSummary.length > 0 && (
+        <section className="sb-dept-card-grid" aria-label="Student count by department">
+          {branchSummary.map(b => (
+            <button
+              key={b.branch}
+              type="button"
+              className={`sb-dept-chip-card${branchFilter === b.branch ? ' active' : ''}`}
+              onClick={() => selectBranch(branchFilter === b.branch ? '' : b.branch)}
+            >
+              <span>{b.branch}</span>
+              <strong>{fmtNum(b.totalStudents)}</strong>
+            </button>
+          ))}
+        </section>
+      )}
+
       <section className="sb-card sb-filter-bar" style={{ padding: '14px 20px' }}>
         <div className="sb-segmented" role="tablist" aria-label="Filter by branch">
           <button type="button" role="tab" aria-pressed={branchFilter === ''} onClick={() => selectBranch('')}>
@@ -140,6 +165,14 @@ export default function AdminStudentsPage() {
               </button>
             ))}
           </div>
+          <select className="input" value={yearFilter} onChange={e => { setYearFilter(e.target.value); setPage(1); }} style={{ maxWidth: 112 }}>
+            <option value="">All Years</option>
+            {[1, 2, 3, 4].map(y => <option key={y} value={String(y)}>Year {y}</option>)}
+          </select>
+          <select className="input" value={semesterFilter} onChange={e => { setSemesterFilter(e.target.value); setPage(1); }} style={{ maxWidth: 118 }}>
+            <option value="">All Sems</option>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map(sm => <option key={sm} value={String(sm)}>Sem {sm}</option>)}
+          </select>
           <input
             className="input"
             type="search"
@@ -232,7 +265,7 @@ export default function AdminStudentsPage() {
             </div>
             <PaginationBar
               page={page}
-              totalItems={students.length}
+              totalItems={filteredStudents.length}
               pageSize={PAGE_SIZE}
               onPageChange={setPage}
               itemLabel="students"

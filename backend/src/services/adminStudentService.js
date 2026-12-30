@@ -256,6 +256,7 @@ export function createAdminStudentService({ UserModel, ProfileModel, RefreshToke
           branch: p.branch || '',
           section: p.section || '',
           year: p.year || '',
+          semester: p.semester || (p.year ? p.year * 2 - 1 : ''),
           skillScore: p.skillScore || 0,
           totalProblemsSolved: p.totalProblemsSolved || 0,
           totalContestsAttended: p.totalContestsAttended || 0,

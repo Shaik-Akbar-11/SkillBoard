@@ -604,3 +604,27 @@ html[data-theme='dark'] .sb-add-dropdown button span {
 html[data-theme='dark'] .sb-add-dropdown button small {
   color: #9cb8d6;
 }
+html[data-theme='dark'] .sb-mini-kpi,
+html[data-theme='dark'] .sb-dept-chip-card {
+  background: #172744;
+  border-color: #2a4166;
+}
+html[data-theme='dark'] .sb-dept-chip-card.active {
+  background: #1d3557;
+  border-color: #7cc4fa;
+}
+html[data-theme='dark'] .sb-mini-kpi span,
+html[data-theme='dark'] .sb-dept-chip-card span,
+html[data-theme='dark'] .sb-inline-field span {
+  color: #9cb8d6;
+}
+html[data-theme='dark'] .sb-mini-kpi strong,
+html[data-theme='dark'] .sb-dept-chip-card strong {
+  color: #edf4ff;
+}
+html[data-theme='dark'] .sb-grading-group {
+  border-top-color: #243857;
+}
+html[data-theme='dark'] .sb-grading-group h3 {
+  color: #7cc4fa;
+}

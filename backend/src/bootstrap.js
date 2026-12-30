@@ -5,6 +5,7 @@ import { createPostgresModels } from './models/postgresModels.js';
 import { createAdminStudentService } from './services/adminStudentService.js';
 import { createAuthService } from './services/authService.js';
 import { createJwtService } from './services/jwtService.js';
+import { createManagementService } from './services/managementService.js';
 import { createPlatformFetcherService } from './services/platformFetcherService.js';
 import { createShowcaseService } from './services/showcaseService.js';
 import { createStudentService } from './services/studentService.js';
@@ -41,12 +42,14 @@ async function buildApp() {
   const fetcher = createPlatformFetcherService({ githubToken: env.githubToken });
   const studentService = createStudentService({ ProfileModel, fetcher });
   const showcaseService = createShowcaseService(pool, { ProfileModel });
+  const managementService = createManagementService({ pool, ProfileModel, UserModel, RefreshTokenModel, showcaseService });
 
   return createApp({
     authService,
     studentService,
     adminStudentService,
     showcaseService,
+    managementService,
     jwtService,
     UserModel,
     RefreshTokenModel,

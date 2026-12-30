@@ -16,6 +16,8 @@ export default function HodStudentsPage() {
   const [sections, setSections] = useState([]);
   const [students, setStudents] = useState([]);
   const [section, setSection] = useState(params.get('section') || '');
+  const [yearFilter, setYearFilter] = useState('');
+  const [semesterFilter, setSemesterFilter] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -98,7 +100,12 @@ export default function HodStudentsPage() {
     }
   }
 
-  const visible = students.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const filteredStudents = students.filter(s => {
+    if (yearFilter && String(s.year || '') !== yearFilter) return false;
+    if (semesterFilter && String(s.semester || '') !== semesterFilter) return false;
+    return true;
+  });
+  const visible = filteredStudents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <main className="sb-page">
@@ -135,6 +142,14 @@ export default function HodStudentsPage() {
           ))}
         </div>
         <div className="sb-filter-controls">
+          <select className="input" value={yearFilter} onChange={e => { setYearFilter(e.target.value); setPage(1); }} style={{ maxWidth: 112 }}>
+            <option value="">All Years</option>
+            {[1, 2, 3, 4].map(y => <option key={y} value={String(y)}>Year {y}</option>)}
+          </select>
+          <select className="input" value={semesterFilter} onChange={e => { setSemesterFilter(e.target.value); setPage(1); }} style={{ maxWidth: 118 }}>
+            <option value="">All Sems</option>
+            {[1, 2, 3, 4, 5, 6, 7, 8].map(sm => <option key={sm} value={String(sm)}>Sem {sm}</option>)}
+          </select>
           <input
             className="input"
             type="search"
@@ -227,7 +242,7 @@ export default function HodStudentsPage() {
             </div>
             <PaginationBar
               page={page}
-              totalItems={students.length}
+              totalItems={filteredStudents.length}
               pageSize={PAGE_SIZE}
               onPageChange={setPage}
               itemLabel="students"

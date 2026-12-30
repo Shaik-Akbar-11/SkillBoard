@@ -14,6 +14,7 @@ export function createApp({
   studentService,
   adminStudentService,
   showcaseService,
+  managementService,
   jwtService,
   UserModel,
   RefreshTokenModel,
@@ -60,15 +61,15 @@ export function createApp({
     '/api/v1/auth',
     createAuthRouter({ authService, authMiddleware, rateLimiter, cookieSecure, cookieSameSite, allowPublicRegistration })
   );
-  app.use('/api/v1/student', createStudentRouter({ studentService, authMiddleware }));
+  app.use('/api/v1/student', createStudentRouter({ studentService, authMiddleware, managementService }));
   if (showcaseService) {
     app.use('/api/v1/student', createStudentShowcaseRouter({ authMiddleware, showcaseService }));
   }
-  app.use('/api/v1/hod', createHodRouter({ authMiddleware, ProfileModel, showcaseService }));
+  app.use('/api/v1/hod', createHodRouter({ authMiddleware, ProfileModel, showcaseService, managementService }));
   if (showcaseService) {
     app.use('/api/v1/hod', createHodShowcaseRouter({ authMiddleware, showcaseService }));
   }
-  app.use('/api/v1/admin', createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel, showcaseService }));
+  app.use('/api/v1/admin', createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel, showcaseService, managementService }));
   if (showcaseService) {
     app.use('/api/v1/admin', createAdminShowcaseRouter({ authMiddleware, showcaseService }));
   }

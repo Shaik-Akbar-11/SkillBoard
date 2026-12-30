@@ -45,6 +45,7 @@ function toRosterRow(p) {
     branch: p.branch || '',
     section: p.section || '',
     year: p.year || '',
+    semester: p.semester || (p.year ? p.year * 2 - 1 : ''),
     skillScore: p.skillScore || 0,
     totalProblemsSolved: p.totalProblemsSolved || 0,
     totalContestsAttended: p.totalContestsAttended || 0,
@@ -58,7 +59,7 @@ function toRosterRow(p) {
   };
 }
 
-export function createHodRouter({ authMiddleware, ProfileModel, showcaseService }) {
+export function createHodRouter({ authMiddleware, ProfileModel, showcaseService, managementService }) {
   const router = Router();
   const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -144,10 +145,102 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService 
     );
   }
 
+  if (managementService) {
+    router.get(
+      '/analytics',
+      asyncHandler(async (req, res) => {
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const data = await managementService.getDashboardAnalytics({ branch });
+        res.json({ branch, ...data });
+      })
+    );
+
+    router.get(
+      '/platform-stats',
+      asyncHandler(async (req, res) => {
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const data = await managementService.getPlatformStats({
+          branch,
+          year: req.query.year,
+          section: req.query.section,
+          platform: req.query.platform,
+        });
+        res.json({ branch, ...data });
+      })
+    );
+
+    router.get(
+      '/weekly-progress',
+      asyncHandler(async (req, res) => {
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const data = await managementService.getWeeklyReport({
+          branch,
+          year: req.query.year,
+          section: req.query.section,
+        });
+        res.json({ branch, ...data });
+      })
+    );
+
+    router.get(
+      '/weekly-progress/export',
+      asyncHandler(async (req, res) => {
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const { weekStart, buffer } = await managementService.buildWeeklyWorkbook({
+          branch,
+          year: req.query.year,
+          section: req.query.section,
+        });
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename="SkillBoard-Weekly-${branch}-${weekStart}.xlsx"`);
+        res.send(buffer);
+      })
+    );
+
+    router.get(
+      '/placement',
+      asyncHandler(async (req, res) => {
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const data = await managementService.evaluatePlacement({
+          branch,
+          year: req.query.year,
+          section: req.query.section,
+          q: req.query.q,
+        });
+        res.json({ branch, ...data });
+      })
+    );
+
+    router.get(
+      '/contact-requests',
+      asyncHandler(async (req, res) => {
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const requests = await managementService.listContactRequests({ branch, status: req.query.status });
+        res.json({ branch, requests });
+      })
+    );
+
+    router.put(
+      '/contact-requests/:id',
+      asyncHandler(async (req, res) => {
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const request = await managementService.updateContactRequest(req.params.id, req.user, req.body, { branch });
+        res.json({ request });
+      })
+    );
+  }
+
   return router;
 }
 
-export function createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel, showcaseService }) {
+export function createAdminRouter({ authService, adminStudentService, authMiddleware, UserModel, ProfileModel, showcaseService, managementService }) {
   const router = Router();
   const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -231,6 +324,35 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
       })
     );
 
+    router.post(
+      '/students',
+      asyncHandler(async (req, res) => {
+        const b = req.body || {};
+        const roll = String(b.rollNumber || '').trim().toUpperCase();
+        if (!roll) throw new AppError(400, 'Roll number is required.');
+        const result = await adminStudentService.upsertStudents([
+          {
+            'Roll No': roll,
+            'Full Name': b.fullName || `Student ${roll}`,
+            Branch: b.branch || '',
+            Section: b.section || '',
+            Year: b.year || '',
+            Email: b.email || '',
+          },
+        ]);
+        if (result.skipped?.length) {
+          throw new AppError(400, result.skipped[0].reason || 'Could not create student.');
+        }
+        if (b.semester && managementService) {
+          const profile = await ProfileModel.findOne({ rollNumber: new RegExp(`^${roll.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
+          if (profile) {
+            await managementService.updateStudentAcademic(profile.userId, { semester: b.semester });
+          }
+        }
+        res.status(201).json(result);
+      })
+    );
+
     router.get(
       '/students/template',
       asyncHandler(async (_req, res) => {
@@ -280,6 +402,193 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
       '/students/:rollNumber/reset-password',
       asyncHandler(async (req, res) => {
         const result = await adminStudentService.resetStudentPassword(req.params.rollNumber, req.body?.newPassword);
+        res.json(result);
+      })
+    );
+  }
+
+  if (managementService) {
+    router.get(
+      '/analytics',
+      asyncHandler(async (req, res) => {
+        const data = await managementService.getDashboardAnalytics({ branch: req.query.branch });
+        res.json(data);
+      })
+    );
+
+    router.get(
+      '/departments',
+      asyncHandler(async (_req, res) => {
+        const departments = await managementService.listDepartments();
+        res.json({ departments });
+      })
+    );
+
+    router.post(
+      '/departments',
+      asyncHandler(async (req, res) => {
+        const department = await managementService.addDepartment(req.body || {});
+        res.status(201).json({ department });
+      })
+    );
+
+    router.delete(
+      '/departments/:code',
+      asyncHandler(async (req, res) => {
+        const result = await managementService.deleteDepartment(req.params.code);
+        res.json(result);
+      })
+    );
+
+    router.get(
+      '/platform-stats',
+      asyncHandler(async (req, res) => {
+        const data = await managementService.getPlatformStats({
+          branch: req.query.branch,
+          year: req.query.year,
+          section: req.query.section,
+          platform: req.query.platform,
+        });
+        res.json(data);
+      })
+    );
+
+    router.get(
+      '/weekly-progress',
+      asyncHandler(async (req, res) => {
+        const data = await managementService.getWeeklyReport({
+          branch: req.query.branch,
+          year: req.query.year,
+          section: req.query.section,
+        });
+        res.json(data);
+      })
+    );
+
+    router.get(
+      '/weekly-progress/export',
+      asyncHandler(async (req, res) => {
+        const { weekStart, buffer } = await managementService.buildWeeklyWorkbook({
+          branch: req.query.branch,
+          year: req.query.year,
+          section: req.query.section,
+        });
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', `attachment; filename="SkillBoard-Weekly-${weekStart}.xlsx"`);
+        res.send(buffer);
+      })
+    );
+
+    router.post(
+      '/weekly-progress/snapshot',
+      asyncHandler(async (_req, res) => {
+        const result = await managementService.captureWeeklySnapshot();
+        res.json(result);
+      })
+    );
+
+    router.get(
+      '/grading-config',
+      asyncHandler(async (_req, res) => {
+        const config = await managementService.getGradingConfig();
+        res.json({ config });
+      })
+    );
+
+    router.put(
+      '/grading-config',
+      asyncHandler(async (req, res) => {
+        const result = await managementService.saveGradingConfig(req.user, req.body?.config || req.body, {
+          recalculateAll: req.body?.recalculateAll !== false,
+        });
+        res.json(result);
+      })
+    );
+
+    router.get(
+      '/placement',
+      asyncHandler(async (req, res) => {
+        const data = await managementService.evaluatePlacement({
+          branch: req.query.branch,
+          year: req.query.year,
+          section: req.query.section,
+          q: req.query.q,
+        });
+        res.json(data);
+      })
+    );
+
+    router.put(
+      '/placement/criteria',
+      asyncHandler(async (req, res) => {
+        const criteria = await managementService.savePlacementCriteria(req.user, req.body);
+        res.json({ criteria });
+      })
+    );
+
+    router.get(
+      '/contact-requests',
+      asyncHandler(async (req, res) => {
+        const requests = await managementService.listContactRequests({
+          branch: req.query.branch,
+          status: req.query.status,
+        });
+        res.json({ requests });
+      })
+    );
+
+    router.put(
+      '/contact-requests/:id',
+      asyncHandler(async (req, res) => {
+        const request = await managementService.updateContactRequest(req.params.id, req.user, req.body);
+        res.json({ request });
+      })
+    );
+
+    router.post(
+      '/promote-semester',
+      asyncHandler(async (req, res) => {
+        const result = await managementService.promoteSemester(req.body || {});
+        res.json(result);
+      })
+    );
+
+    router.put(
+      '/students/:userId',
+      asyncHandler(async (req, res) => {
+        const student = await managementService.updateStudentAcademic(req.params.userId, req.body || {});
+        res.json({ student });
+      })
+    );
+
+    router.delete(
+      '/students/:userId',
+      asyncHandler(async (req, res) => {
+        const result = await managementService.deleteStudent(req.params.userId);
+        res.json(result);
+      })
+    );
+
+    router.get(
+      '/staff',
+      asyncHandler(async (_req, res) => {
+        const staff = await managementService.listStaffAccounts();
+        res.json({ staff });
+      })
+    );
+
+    router.post(
+      '/staff',
+      asyncHandler(async (req, res) => {
+        const user = await managementService.createStaffAccount(req.body || {});
+        res.status(201).json({ user });
+      })
+    );
+
+    router.post(
+      '/users/reset-password',
+      asyncHandler(async (req, res) => {
+        const result = await managementService.resetAnyUserPassword(req.body?.identifier, req.body?.newPassword);
         res.json(result);
       })
     );
