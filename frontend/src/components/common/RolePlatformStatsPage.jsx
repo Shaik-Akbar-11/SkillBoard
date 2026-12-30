@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.js';
-import { BRANCHES, fmtNum } from '../../features/student/studentConstants.js';
+import { BRANCHES, SEMESTER_OPTIONS, fmtNum } from '../../features/student/studentConstants.js';
 import '../../features/student/pages/student.css';
 
 const PLATFORM_OPTIONS = [
@@ -46,7 +46,7 @@ export default function RolePlatformStatsPage({ role }) {
 
   const [tab, setTab] = useState('platforms');
   const [branch, setBranch] = useState('');
-  const [year, setYear] = useState('');
+  const [semester, setSemester] = useState('');
   const [section, setSection] = useState('');
   const [platform, setPlatform] = useState('all');
   const [availableBranches, setAvailableBranches] = useState([]);
@@ -64,7 +64,7 @@ export default function RolePlatformStatsPage({ role }) {
     try {
       const qs = new URLSearchParams();
       if (isAdmin && branch) qs.set('branch', branch);
-      if (year) qs.set('year', year);
+      if (semester) qs.set('semester', semester);
       if (section) qs.set('section', section);
       if (tab === 'platforms' && platform !== 'all') qs.set('platform', platform);
 
@@ -86,7 +86,7 @@ export default function RolePlatformStatsPage({ role }) {
     } finally {
       setLoading(false);
     }
-  }, [authorized, prefix, isAdmin, tab, branch, year, section, platform]);
+  }, [authorized, prefix, isAdmin, tab, branch, semester, section, platform]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -136,7 +136,7 @@ export default function RolePlatformStatsPage({ role }) {
     try {
       const qs = new URLSearchParams();
       if (isAdmin && branch) qs.set('branch', branch);
-      if (year) qs.set('year', year);
+      if (semester) qs.set('semester', semester);
       if (section) qs.set('section', section);
       const res = await authorizedFetch(`${prefix}/weekly-progress/export${qs.toString() ? `?${qs.toString()}` : ''}`);
       if (!res.ok) throw new Error('Could not export Excel report.');
@@ -213,10 +213,10 @@ export default function RolePlatformStatsPage({ role }) {
               </label>
             )}
             <label className="field sb-inline-field">
-              <span>Year</span>
-              <select className="input" value={year} onChange={e => setYear(e.target.value)}>
+              <span>Semester</span>
+              <select className="input" value={semester} onChange={e => setSemester(e.target.value)}>
                 <option value="">Overall</option>
-                {[1, 2, 3, 4].map(y => <option key={y} value={y}>Year {y}</option>)}
+                {SEMESTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </label>
             <label className="field sb-inline-field">

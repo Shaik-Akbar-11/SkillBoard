@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
-import { BRANCHES, fmtNum } from '../../student/studentConstants.js';
+import { BRANCHES, SEMESTER_OPTIONS, effectiveSemesterOf, fmtNum } from '../../student/studentConstants.js';
 import PaginationBar from '../../student/components/PaginationBar.jsx';
 import StudentDetailDrawer from '../../../components/common/StudentDetailDrawer.jsx';
 import '../../student/pages/student.css';
@@ -13,7 +13,6 @@ export default function AdminStudentsPage() {
   const [params, setParams] = useSearchParams();
   const [branchFilter, setBranchFilter] = useState(params.get('branch') || '');
   const [sectionFilter, setSectionFilter] = useState('');
-  const [yearFilter, setYearFilter] = useState('');
   const [semesterFilter, setSemesterFilter] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -101,8 +100,7 @@ export default function AdminStudentsPage() {
 
   const branchChoices = Array.from(new Set([...availableBranches, ...BRANCHES])).sort();
   const filteredStudents = students.filter(s => {
-    if (yearFilter && String(s.year || '') !== yearFilter) return false;
-    if (semesterFilter && String(s.semester || '') !== semesterFilter) return false;
+    if (semesterFilter && String(effectiveSemesterOf(s) || '') !== semesterFilter) return false;
     return true;
   });
   const visible = filteredStudents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -165,13 +163,9 @@ export default function AdminStudentsPage() {
               </button>
             ))}
           </div>
-          <select className="input" value={yearFilter} onChange={e => { setYearFilter(e.target.value); setPage(1); }} style={{ maxWidth: 112 }}>
-            <option value="">All Years</option>
-            {[1, 2, 3, 4].map(y => <option key={y} value={String(y)}>Year {y}</option>)}
-          </select>
-          <select className="input" value={semesterFilter} onChange={e => { setSemesterFilter(e.target.value); setPage(1); }} style={{ maxWidth: 118 }}>
-            <option value="">All Sems</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map(sm => <option key={sm} value={String(sm)}>Sem {sm}</option>)}
+          <select className="input" value={semesterFilter} onChange={e => { setSemesterFilter(e.target.value); setPage(1); }} style={{ maxWidth: 165 }}>
+            <option value="">All Semesters</option>
+            {SEMESTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
           <input
             className="input"
@@ -201,6 +195,7 @@ export default function AdminStudentsPage() {
                     <th>Roll No</th>
                     <th>Full Name</th>
                     <th>Branch / Sec</th>
+                    <th>Semester</th>
                     <th>Score</th>
                     <th>Solved</th>
                     <th>Contests</th>
@@ -221,6 +216,7 @@ export default function AdminStudentsPage() {
                         <td><strong>{s.rollNumber || '—'}</strong></td>
                         <td>{s.fullName}</td>
                         <td>{s.branch || '—'}{s.section ? ` / ${s.section}` : ''}</td>
+                        <td className="sb-nowrap">{effectiveSemesterOf(s) ? `Sem ${effectiveSemesterOf(s)}` : '—'}</td>
                         <td><strong>{s.connectedCount > 0 || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong></td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.totalProblemsSolved) : '—'}</td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.totalContestsAttended) : '—'}</td>

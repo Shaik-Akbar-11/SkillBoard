@@ -1,6 +1,45 @@
 export const BRANCHES = ['CSE', 'CSM', 'CSD', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL'];
 export const SECTIONS = ['A', 'B', 'C', 'D'];
 export const YEARS = [1, 2, 3, 4];
+export const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+export function semesterYearOf(sem) {
+  const n = Number(sem);
+  return n >= 1 && n <= 8 ? Math.ceil(n / 2) : null;
+}
+
+export function semesterParityOf(sem) {
+  const n = Number(sem);
+  if (!(n >= 1 && n <= 8)) return '';
+  return n % 2 === 1 ? 'Odd' : 'Even';
+}
+
+export function effectiveSemesterOf(profile, referenceDate = new Date()) {
+  const sem = Number(profile?.semester || 0);
+  if (sem >= 1 && sem <= 8) return sem;
+  const yr = Number(profile?.year || 0);
+  if (yr >= 1 && yr <= 4) {
+    const isOddTerm = referenceDate.getUTCMonth() >= 5; // Jun–Dec = odd sem (1,3,5,7), Jan–May = even sem (2,4,6,8)
+    return isOddTerm ? yr * 2 - 1 : yr * 2;
+  }
+  return null;
+}
+
+export function formatSemesterLabel(sem, { verbose = false } = {}) {
+  const n = Number(sem);
+  if (!(n >= 1 && n <= 8)) return '—';
+  const yr = semesterYearOf(n);
+  const parity = semesterParityOf(n);
+  return verbose ? `Sem ${n} (Y${yr} · ${parity})` : `Sem ${n}`;
+}
+
+export const SEMESTER_OPTIONS = SEMESTERS.map(sem => ({
+  value: String(sem),
+  label: formatSemesterLabel(sem, { verbose: true }),
+  short: `Sem ${sem}`,
+  year: semesterYearOf(sem),
+  parity: semesterParityOf(sem),
+}));
 
 export const PLATFORMS = [
   {
@@ -124,6 +163,7 @@ export function classTag(profile) {
   const parts = [];
   if (profile?.branch) parts.push(profile.branch);
   if (profile?.section) parts.push('Sec ' + profile.section);
-  if (profile?.year) parts.push('Year ' + profile.year);
+  const sem = effectiveSemesterOf(profile);
+  if (sem) parts.push(formatSemesterLabel(sem, { verbose: true }));
   return parts.length ? parts.join(' · ') : 'Academic info not set';
 }

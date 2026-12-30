@@ -246,6 +246,20 @@
 .sb-muted { color: #36506b; font-size: 14px; }
 .sb-mt { margin-top: 14px; }
 .sb-banner { margin: 0; }
+/* Status/alert banners are surfaced as bottom-right popup toasts by ToastContext — avoid showing a duplicate bar inline */
+.sb-banner[role='status'],
+.sb-banner[role='alert'] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
 .sb-nowrap { white-space: nowrap; }
 .sb-right { text-align: right; }
 .sb-stack { display: flex; flex-direction: column; gap: 20px; }

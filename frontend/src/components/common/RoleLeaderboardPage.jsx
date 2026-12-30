@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
-import { BRANCHES, fmtNum, initialsOf } from '../../features/student/studentConstants.js';
+import { BRANCHES, SEMESTERS, effectiveSemesterOf, fmtNum, initialsOf, semesterParityOf } from '../../features/student/studentConstants.js';
 import PaginationBar from '../../features/student/components/PaginationBar.jsx';
 import StudentDetailDrawer from './StudentDetailDrawer.jsx';
 import '../../features/student/pages/student.css';
@@ -65,17 +65,9 @@ function rankStudents(list, metricKey) {
   return entries;
 }
 
-function effectiveSemesterOf(student) {
-  const sem = Number(student?.semester || 0);
-  if (sem >= 1 && sem <= 8) return sem;
-  const yr = Number(student?.year || 0);
-  if (yr >= 1 && yr <= 4) return yr * 2 - 1;
-  return null;
-}
-
 function downloadCsv(entries, filename) {
   const header = [
-    'Rank', 'Tied', 'Roll No', 'Full Name', 'Branch', 'Section', 'Year', 'Semester', 'Email',
+    'Rank', 'Tied', 'Roll No', 'Full Name', 'Branch', 'Section', 'Semester', 'Email',
     'Skill Score', 'Problems Solved', 'Contests', 'Streak (days)',
     'LeetCode Rating', 'CodeChef Rating', 'Codeforces Rating', 'GitHub Contributions', 'Linked Platforms',
   ];
@@ -91,8 +83,7 @@ function downloadCsv(entries, filename) {
         s.fullName,
         s.branch,
         s.section,
-        s.year,
-        effectiveSemesterOf(s) || '',
+        effectiveSemesterOf(s) ? `Sem ${effectiveSemesterOf(s)}` : '',
         isRealEmail(s.email) ? s.email : '',
         s.skillScore || 0,
         s.totalProblemsSolved || 0,
@@ -130,7 +121,6 @@ export default function RoleLeaderboardPage({ role }) {
 
   const [branchFilter, setBranchFilter] = useState(params.get('branch') || '');
   const [sectionFilter, setSectionFilter] = useState(params.get('section') || '');
-  const [yearFilter, setYearFilter] = useState(params.get('year') || '');
   const [semesterFilter, setSemesterFilter] = useState(params.get('semester') || '');
   const [search, setSearch] = useState('');
   const [metric, setMetric] = useState(METRICS.some(m => m.key === params.get('metric')) ? params.get('metric') : 'skillScore');
@@ -188,7 +178,6 @@ export default function RoleLeaderboardPage({ role }) {
   const { rankedAll, filteredEntries, displayedEntries, rankedCount, unrankedCount } = useMemo(() => {
     const q = search.trim().toLowerCase();
     const scoped = students.filter(s => {
-      if (yearFilter && String(s.year || '') !== yearFilter) return false;
       if (semesterFilter && String(effectiveSemesterOf(s) || '') !== semesterFilter) return false;
       return true;
     });
@@ -212,11 +201,11 @@ export default function RoleLeaderboardPage({ role }) {
       rankedCount: rankedOnlyCount,
       unrankedCount: unrankedOnlyCount,
     };
-  }, [students, metric, linkedOnly, search, topN, yearFilter, semesterFilter]);
+  }, [students, metric, linkedOnly, search, topN, semesterFilter]);
 
   useEffect(() => {
     setPage(1);
-  }, [metric, linkedOnly, search, topN, yearFilter, semesterFilter]);
+  }, [metric, linkedOnly, search, topN, semesterFilter]);
 
   function applyTop(n) {
     setTopN(n);
@@ -253,41 +242,14 @@ export default function RoleLeaderboardPage({ role }) {
     setParams(next);
   }
 
-  function selectYear(yr) {
-    setYearFilter(yr);
-    const next = new URLSearchParams(params);
-    if (yr) {
-      next.set('year', yr);
-      const yNum = Number(yr);
-      if (semesterFilter && Math.ceil(Number(semesterFilter) / 2) !== yNum) {
-        setSemesterFilter('');
-        next.delete('semester');
-      }
-    } else {
-      next.delete('year');
-    }
-    setParams(next);
-  }
-
   function selectSemester(sem) {
     setSemesterFilter(sem);
     const next = new URLSearchParams(params);
-    if (sem) {
-      next.set('semester', sem);
-      const targetYear = String(Math.ceil(Number(sem) / 2));
-      if (yearFilter && yearFilter !== targetYear) {
-        setYearFilter(targetYear);
-        next.set('year', targetYear);
-      }
-    } else {
-      next.delete('semester');
-    }
+    next.delete('year');
+    if (sem) next.set('semester', sem);
+    else next.delete('semester');
     setParams(next);
   }
-
-  const semOptions = yearFilter
-    ? [Number(yearFilter) * 2 - 1, Number(yearFilter) * 2]
-    : [1, 2, 3, 4, 5, 6, 7, 8];
 
   function toggleOne(userId) {
     setSelectedIds(prev => {
@@ -500,34 +462,18 @@ export default function RoleLeaderboardPage({ role }) {
         </div>
 
         <div className="sb-lb-row">
-          <span className="sb-lb-label">Year &amp; Sem</span>
+          <span className="sb-lb-label">Semester</span>
           <div className="sb-filter-controls">
-            <div className="sb-segmented" role="tablist" aria-label="Filter by year">
-              <button type="button" role="tab" aria-pressed={yearFilter === ''} onClick={() => selectYear('')}>
-                All Years
-              </button>
-              {[1, 2, 3, 4].map(yr => (
-                <button
-                  key={yr}
-                  type="button"
-                  role="tab"
-                  aria-pressed={yearFilter === String(yr)}
-                  onClick={() => selectYear(String(yr))}
-                >
-                  Year {yr}
-                </button>
-              ))}
-            </div>
-
             <div className="sb-segmented" role="tablist" aria-label="Filter by semester">
               <button type="button" role="tab" aria-pressed={semesterFilter === ''} onClick={() => selectSemester('')}>
                 All Sems
               </button>
-              {semOptions.map(sem => (
+              {SEMESTERS.map(sem => (
                 <button
                   key={sem}
                   type="button"
                   role="tab"
+                  title={`Sem ${sem} (${semesterParityOf(sem)})`}
                   aria-pressed={semesterFilter === String(sem)}
                   onClick={() => selectSemester(String(sem))}
                 >
@@ -610,7 +556,7 @@ export default function RoleLeaderboardPage({ role }) {
                     <b>{s.fullName}</b>
                     <small>
                       {s.rollNumber || '—'} · {s.branch || branchLabel}{s.section ? ` / ${s.section}` : ''}
-                      {s.year ? ` · Y${s.year}` : ''}{effectiveSemesterOf(s) ? ` S${effectiveSemesterOf(s)}` : ''}
+                      {effectiveSemesterOf(s) ? ` · Sem ${effectiveSemesterOf(s)}` : ''}
                     </small>
                   </div>
                 </div>
@@ -695,7 +641,7 @@ export default function RoleLeaderboardPage({ role }) {
                     <th>Roll No</th>
                     <th>Student Name</th>
                     <th>{isAdmin ? 'Branch / Sec' : 'Sec'}</th>
-                    <th>Yr / Sem</th>
+                    <th>Semester</th>
                     <th className={metric === 'skillScore' ? 'sb-th-active' : ''}>Score</th>
                     <th className={metric === 'totalProblemsSolved' ? 'sb-th-active' : ''}>Solved</th>
                     <th className={metric === 'totalContestsAttended' ? 'sb-th-active' : ''}>Contests</th>
@@ -739,9 +685,7 @@ export default function RoleLeaderboardPage({ role }) {
                         <td>{s.fullName}</td>
                         <td>{isAdmin ? `${s.branch || '—'}${s.section ? ` / ${s.section}` : ''}` : (s.section || '—')}</td>
                         <td className="sb-nowrap">
-                          {s.year || effectiveSemesterOf(s)
-                            ? `Y${s.year || '—'} · S${effectiveSemesterOf(s) || '—'}`
-                            : '—'}
+                          {effectiveSemesterOf(s) ? `Sem ${effectiveSemesterOf(s)}` : '—'}
                         </td>
                         <td className={metric === 'skillScore' ? 'sb-td-active' : ''}>
                           <strong>{entry.isRanked || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong>
@@ -807,7 +751,7 @@ export default function RoleLeaderboardPage({ role }) {
       </section>
 
       {(selectedStudent || detailLoading || detailError) && (() => {
-        const isCollegeScoreBoard = isAdmin && !branchFilter && !sectionFilter && !yearFilter && !semesterFilter && metric === 'skillScore';
+        const isCollegeScoreBoard = isAdmin && !branchFilter && !sectionFilter && !semesterFilter && metric === 'skillScore';
         const matchedEntry = isCollegeScoreBoard && selectedStudent
           ? rankedAll.find(e => String(e.student?.userId) === String(selectedStudent.userId))
           : null;

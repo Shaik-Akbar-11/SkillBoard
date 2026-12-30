@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
-import { BRANCHES } from '../../student/studentConstants.js';
+import { BRANCHES, SEMESTER_OPTIONS, fmtNum } from '../../student/studentConstants.js';
 import '../../student/pages/student.css';
 
 const TABS = [
@@ -289,8 +289,7 @@ export default function AdminManagePage() {
             <label className="field">Full Name *<input className="input" required placeholder="Enter full name" value={studentForm.fullName} onChange={e => setStudentForm({ ...studentForm, fullName: e.target.value })} /></label>
             <label className="field">Department<select className="input" value={studentForm.branch} onChange={e => setStudentForm({ ...studentForm, branch: e.target.value })}>{branchChoices.map(b => <option key={b} value={b}>{b}</option>)}</select></label>
             <label className="field">Section<select className="input" value={studentForm.section} onChange={e => setStudentForm({ ...studentForm, section: e.target.value })}>{['A', 'B', 'C', 'D'].map(s => <option key={s} value={s}>{s}</option>)}</select></label>
-            <label className="field">Year<select className="input" value={studentForm.year} onChange={e => setStudentForm({ ...studentForm, year: e.target.value })}>{[1, 2, 3, 4].map(y => <option key={y} value={y}>Year {y}</option>)}</select></label>
-            <label className="field">Semester<select className="input" value={studentForm.semester} onChange={e => setStudentForm({ ...studentForm, semester: e.target.value })}>{[1, 2, 3, 4, 5, 6, 7, 8].map(s => <option key={s} value={s}>Sem {s}</option>)}</select></label>
+            <label className="field">Semester<select className="input" value={studentForm.semester} onChange={e => { const sem = e.target.value; setStudentForm({ ...studentForm, semester: sem, year: String(Math.ceil(Number(sem) / 2)) }); }}>{SEMESTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
             <label className="field">Email (optional)<input className="input" type="email" placeholder="student@rvrjc.edu" value={studentForm.email} onChange={e => setStudentForm({ ...studentForm, email: e.target.value })} /></label>
             <div className="sb-form-actions" style={{ gridColumn: '1 / -1' }}>
               <button type="submit" className="primary" disabled={busy}>{busy ? 'Adding…' : '+ Add Student'}</button>
@@ -376,10 +375,10 @@ export default function AdminManagePage() {
       {tab === 'promotion' && (
         <section className="sb-card">
           <h2>Promote Semester</h2>
-          <p className="sb-muted sb-mt">Promote students from one semester to another. Their academic Year updates automatically (`Math.ceil(semester / 2)`).</p>
+          <p className="sb-muted sb-mt">Promote students from one semester to another (e.g. Sem 5 Odd → Sem 6 Even for the same batch). Academic cohort updates automatically.</p>
           <form className="sb-form-grid sb-mt" onSubmit={runPromotion}>
-            <label className="field">From Semester<select className="input" value={promoForm.fromSemester} onChange={e => { setPromoForm({ ...promoForm, fromSemester: e.target.value }); setPromoPreview(null); }}>{[1, 2, 3, 4, 5, 6, 7, 8].map(s => <option key={s} value={s}>Semester {s}</option>)}</select></label>
-            <label className="field">To Semester<select className="input" value={promoForm.toSemester} onChange={e => { setPromoForm({ ...promoForm, toSemester: e.target.value }); setPromoPreview(null); }}>{[1, 2, 3, 4, 5, 6, 7, 8].map(s => <option key={s} value={s}>Semester {s}</option>)}</select></label>
+            <label className="field">From Semester<select className="input" value={promoForm.fromSemester} onChange={e => { setPromoForm({ ...promoForm, fromSemester: e.target.value }); setPromoPreview(null); }}>{SEMESTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+            <label className="field">To Semester<select className="input" value={promoForm.toSemester} onChange={e => { setPromoForm({ ...promoForm, toSemester: e.target.value }); setPromoPreview(null); }}>{SEMESTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
             <label className="field">Department (optional)<select className="input" value={promoForm.branch} onChange={e => { setPromoForm({ ...promoForm, branch: e.target.value }); setPromoPreview(null); }}><option value="">All Branches</option>{branchChoices.map(b => <option key={b} value={b}>{b}</option>)}</select></label>
             <label className="field">Section (optional)<select className="input" value={promoForm.section} onChange={e => { setPromoForm({ ...promoForm, section: e.target.value }); setPromoPreview(null); }}><option value="">All Sections</option>{['A', 'B', 'C', 'D'].map(s => <option key={s} value={s}>Sec {s}</option>)}</select></label>
             {promoPreview && (

@@ -18,6 +18,7 @@ export const DEFAULT_PLACEMENT_CRITERIA = {
   minGithubContributions: 0,
   minStreak: 0,
   minConnectedPlatforms: 1,
+  allowedSemesters: [1, 2, 3, 4, 5, 6, 7, 8],
   allowedYears: [1, 2, 3, 4],
 };
 
@@ -39,22 +40,34 @@ function normalizeCriteria(raw) {
   const out = { ...DEFAULT_PLACEMENT_CRITERIA };
   if (!raw || typeof raw !== 'object') return out;
   for (const key of Object.keys(DEFAULT_PLACEMENT_CRITERIA)) {
-    if (key === 'allowedYears') {
-      if (Array.isArray(raw.allowedYears)) {
-        const yrs = [...new Set(raw.allowedYears.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 4))].sort();
-        if (yrs.length) out.allowedYears = yrs;
-      }
-      continue;
-    }
+    if (key === 'allowedSemesters' || key === 'allowedYears') continue;
     const n = Number(raw[key]);
     if (Number.isFinite(n) && n >= 0) out[key] = n;
+  }
+  const hasExplicitSems = Array.isArray(raw.allowedSemesters);
+  const hasExplicitYears = Array.isArray(raw.allowedYears);
+  if (hasExplicitSems) {
+    const sems = [...new Set(raw.allowedSemesters.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 8))].sort((a, b) => a - b);
+    if (sems.length) {
+      out.allowedSemesters = sems;
+      out.allowedYears = [...new Set(sems.map(s => Math.ceil(s / 2)))].sort((a, b) => a - b);
+    }
+  } else if (hasExplicitYears) {
+    const yrs = [...new Set(raw.allowedYears.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 4))].sort((a, b) => a - b);
+    if (yrs.length) {
+      out.allowedYears = yrs;
+      out.allowedSemesters = yrs.flatMap(y => [y * 2 - 1, y * 2]).sort((a, b) => a - b);
+    }
   }
   return out;
 }
 
-function effectiveSemester(p) {
+function effectiveSemester(p, referenceDate = new Date()) {
   if (p?.semester >= 1 && p?.semester <= 8) return Number(p.semester);
-  if (p?.year >= 1 && p?.year <= 4) return Number(p.year) * 2 - 1;
+  if (p?.year >= 1 && p?.year <= 4) {
+    const isOddTerm = referenceDate.getUTCMonth() >= 5; // Jun–Dec = odd sem (1,3,5,7), Jan–May = even sem (2,4,6,8)
+    return isOddTerm ? Number(p.year) * 2 - 1 : Number(p.year) * 2;
+  }
   return null;
 }
 
@@ -257,11 +270,11 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     return criteria;
   }
 
-  async function evaluatePlacement({ branch = '', year = '', section = '', q = '', overrides = null } = {}) {
+  async function evaluatePlacement({ branch = '', year = '', semester = '', section = '', q = '', overrides = null } = {}) {
     const baseCriteria = await getPlacementCriteria();
     const criteria = overrides ? normalizeCriteria({ ...baseCriteria, ...overrides }) : baseCriteria;
     const allProfiles = await ProfileModel.find().sort({ skillScore: -1, rollNumber: 1 });
-    const scoped = filterProfiles(allProfiles, { branch, year, section });
+    const scoped = filterProfiles(allProfiles, { branch, year, semester, section });
     const query = cleanStr(q, 100).toLowerCase();
 
     const evaluated = scoped.map(p => {
@@ -271,11 +284,11 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       const cfRating = safeNum(s.codeforces?.currentRating);
       const ghContribs = safeNum(s.github?.contributions);
       const connectedCount = ALL_PLATFORMS.filter(pl => Boolean(p[`${pl}Handle`])).length;
-      const yr = Number(p.year || 0);
+      const sem = effectiveSemester(p);
       const reasons = [];
 
-      if (criteria.allowedYears.length && yr > 0 && !criteria.allowedYears.includes(yr)) {
-        reasons.push(`Year ${yr} not in ${criteria.allowedYears.join('/')}`);
+      if (criteria.allowedSemesters?.length && sem && !criteria.allowedSemesters.includes(sem)) {
+        reasons.push(`Sem ${sem} not in ${criteria.allowedSemesters.map(n => `S${n}`).join('/')}`);
       }
       if (connectedCount < criteria.minConnectedPlatforms) {
         reasons.push(`Linked ${connectedCount}/${criteria.minConnectedPlatforms}`);
@@ -400,7 +413,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     return { weekStart, capturedStudents: res.rowCount || 0 };
   }
 
-  async function getWeeklyReport({ branch = '', year = '', section = '' } = {}) {
+  async function getWeeklyReport({ branch = '', year = '', semester = '', section = '' } = {}) {
     const thisStart = mondayOfWeek(new Date());
     const thisEnd = addDays(thisStart, 6);
     const lastStart = addDays(thisStart, -7);
@@ -420,7 +433,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       pool.query(`select * from public.weekly_snapshots where week_start = $1`, [lastKey]),
     ]);
 
-    const scoped = filterProfiles(profiles, { branch, year, section });
+    const scoped = filterProfiles(profiles, { branch, year, semester, section });
     const lastByUser = new Map(lastRows.rows.map(r => [String(r.user_id), r]));
     const hasBaseline = lastRows.rows.length > 0;
 
@@ -547,9 +560,9 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     };
   }
 
-  async function getPlatformStats({ branch = '', year = '', section = '', platform = 'all' } = {}) {
+  async function getPlatformStats({ branch = '', year = '', semester = '', section = '', platform = 'all' } = {}) {
     const profiles = await ProfileModel.find();
-    const scoped = filterProfiles(profiles, { branch, year, section });
+    const scoped = filterProfiles(profiles, { branch, year, semester, section });
     const count = scoped.length;
     const denom = Math.max(1, count);
 

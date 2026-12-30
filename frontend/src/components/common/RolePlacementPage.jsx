@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.js';
-import { BRANCHES, fmtNum } from '../../features/student/studentConstants.js';
+import { BRANCHES, SEMESTER_OPTIONS, effectiveSemesterOf, fmtNum } from '../../features/student/studentConstants.js';
 import PaginationBar from '../../features/student/components/PaginationBar.jsx';
 import StudentDetailDrawer from './StudentDetailDrawer.jsx';
 import '../../features/student/pages/student.css';
@@ -13,7 +13,7 @@ export default function RolePlacementPage({ role }) {
   const prefix = isAdmin ? '/admin' : '/hod';
 
   const [branch, setBranch] = useState('');
-  const [year, setYear] = useState('');
+  const [semester, setSemester] = useState('');
   const [section, setSection] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // all | eligible | ineligible
@@ -38,7 +38,7 @@ export default function RolePlacementPage({ role }) {
     try {
       const qs = new URLSearchParams();
       if (isAdmin && branch) qs.set('branch', branch);
-      if (year) qs.set('year', year);
+      if (semester) qs.set('semester', semester);
       if (section) qs.set('section', section);
       if (search.trim()) qs.set('q', search.trim());
       const res = await authorized(`${prefix}/placement?${qs.toString()}`);
@@ -50,7 +50,7 @@ export default function RolePlacementPage({ role }) {
     } finally {
       setLoading(false);
     }
-  }, [authorized, prefix, isAdmin, branch, year, section, search]);
+  }, [authorized, prefix, isAdmin, branch, semester, section, search]);
 
   useEffect(() => {
     const t = setTimeout(load, 180);
@@ -94,12 +94,12 @@ export default function RolePlacementPage({ role }) {
 
   function exportEligibleCsv(onlyEligible = true) {
     const rows = (data?.students || []).filter(s => (!onlyEligible ? true : s.eligible));
-    const header = ['Roll No', 'Name', 'Branch', 'Section', 'Year', 'Score', 'Solved', 'Contests', 'LC Rating', 'CC Rating', 'CF Rating', 'GitHub Contribs', 'Status', 'Gaps'];
+    const header = ['Roll No', 'Name', 'Branch', 'Section', 'Semester', 'Score', 'Solved', 'Contests', 'LC Rating', 'CC Rating', 'CF Rating', 'GitHub Contribs', 'Status', 'Gaps'];
     const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = [
       header.join(','),
       ...rows.map(s => [
-        s.rollNumber, s.fullName, s.branch, s.section, s.year || '',
+        s.rollNumber, s.fullName, s.branch, s.section, effectiveSemesterOf(s) ? `Sem ${effectiveSemesterOf(s)}` : '',
         s.skillScore, s.totalProblemsSolved, s.totalContestsAttended,
         s.leetcodeRating, s.codechefRating, s.codeforcesRating, s.githubContributions,
         s.eligible ? 'Eligible' : 'Not Eligible', s.reasons.join('; '),
@@ -170,23 +170,27 @@ export default function RolePlacementPage({ role }) {
                 />
               </label>
             ))}
-            <div className="field">
-              <span>Allowed Years</span>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <span>Allowed Semesters (Odd: S1/S3/S5/S7 · Even: S2/S4/S6/S8)</span>
               <div className="sb-segmented">
-                {[1, 2, 3, 4].map(yr => {
-                  const active = (criteriaForm.allowedYears || []).includes(yr);
+                {[1, 2, 3, 4, 5, 6, 7, 8].map(sem => {
+                  const currentList = criteriaForm.allowedSemesters?.length
+                    ? criteriaForm.allowedSemesters
+                    : (criteriaForm.allowedYears || [1, 2, 3, 4]).flatMap(y => [y * 2 - 1, y * 2]);
+                  const active = currentList.includes(sem);
                   return (
                     <button
-                      key={yr}
+                      key={sem}
                       type="button"
                       aria-pressed={active}
                       onClick={() => {
-                        const cur = criteriaForm.allowedYears || [];
-                        const next = active ? cur.filter(x => x !== yr) : [...cur, yr].sort();
-                        setCriteriaForm({ ...criteriaForm, allowedYears: next.length ? next : [yr] });
+                        const next = active ? currentList.filter(x => x !== sem) : [...currentList, sem].sort((a, b) => a - b);
+                        const allowedSemesters = next.length ? next : [sem];
+                        const allowedYears = [...new Set(allowedSemesters.map(s => Math.ceil(s / 2)))].sort((a, b) => a - b);
+                        setCriteriaForm({ ...criteriaForm, allowedSemesters, allowedYears });
                       }}
                     >
-                      Y{yr}
+                      S{sem}
                     </button>
                   );
                 })}
@@ -237,9 +241,9 @@ export default function RolePlacementPage({ role }) {
                 {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
             )}
-            <select className="input" value={year} onChange={e => setYear(e.target.value)} style={{ maxWidth: 120 }}>
-              <option value="">All Years</option>
-              {[1, 2, 3, 4].map(y => <option key={y} value={y}>Year {y}</option>)}
+            <select className="input" value={semester} onChange={e => setSemester(e.target.value)} style={{ maxWidth: 165 }}>
+              <option value="">All Semesters</option>
+              {SEMESTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
             <select className="input" value={section} onChange={e => setSection(e.target.value)} style={{ maxWidth: 120 }}>
               <option value="">All Sec</option>
@@ -261,7 +265,7 @@ export default function RolePlacementPage({ role }) {
               <table>
                 <thead>
                   <tr>
-                    <th>Roll No</th><th>Name</th><th>Dept / Sec</th><th>Year</th><th>Score</th><th>Solved</th>
+                    <th>Roll No</th><th>Name</th><th>Dept / Sec</th><th>Semester</th><th>Score</th><th>Solved</th>
                     <th>Contests</th><th>LC / CC / CF</th><th>Status</th><th>Gap Summary</th>
                   </tr>
                 </thead>
@@ -271,7 +275,7 @@ export default function RolePlacementPage({ role }) {
                       <td><strong>{s.rollNumber || '—'}</strong></td>
                       <td>{s.fullName}</td>
                       <td>{s.branch}{s.section ? ` / ${s.section}` : ''}</td>
-                      <td>{s.year ? `Y${s.year}` : '—'}</td>
+                      <td>{effectiveSemesterOf(s) ? `Sem ${effectiveSemesterOf(s)}` : '—'}</td>
                       <td><strong>{fmtNum(s.skillScore)}</strong></td>
                       <td>{fmtNum(s.totalProblemsSolved)}</td>
                       <td>{fmtNum(s.totalContestsAttended)}</td>

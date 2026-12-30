@@ -164,6 +164,7 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
         const data = await managementService.getPlatformStats({
           branch,
           year: req.query.year,
+          semester: req.query.semester,
           section: req.query.section,
           platform: req.query.platform,
         });
@@ -179,6 +180,7 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
         const data = await managementService.getWeeklyReport({
           branch,
           year: req.query.year,
+          semester: req.query.semester,
           section: req.query.section,
         });
         res.json({ branch, ...data });
@@ -193,6 +195,7 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
         const { weekStart, buffer } = await managementService.buildWeeklyWorkbook({
           branch,
           year: req.query.year,
+          semester: req.query.semester,
           section: req.query.section,
         });
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -209,6 +212,7 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
         const data = await managementService.evaluatePlacement({
           branch,
           year: req.query.year,
+          semester: req.query.semester,
           section: req.query.section,
           q: req.query.q,
         });
@@ -462,6 +466,7 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
         const data = await managementService.getPlatformStats({
           branch: req.query.branch,
           year: req.query.year,
+          semester: req.query.semester,
           section: req.query.section,
           platform: req.query.platform,
         });
@@ -475,6 +480,7 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
         const data = await managementService.getWeeklyReport({
           branch: req.query.branch,
           year: req.query.year,
+          semester: req.query.semester,
           section: req.query.section,
         });
         res.json(data);
@@ -487,6 +493,7 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
         const { weekStart, buffer } = await managementService.buildWeeklyWorkbook({
           branch: req.query.branch,
           year: req.query.year,
+          semester: req.query.semester,
           section: req.query.section,
         });
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -527,6 +534,7 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
         const data = await managementService.evaluatePlacement({
           branch: req.query.branch,
           year: req.query.year,
+          semester: req.query.semester,
           section: req.query.section,
           q: req.query.q,
         });
