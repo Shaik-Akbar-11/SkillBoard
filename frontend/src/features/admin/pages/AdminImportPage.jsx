@@ -48,7 +48,9 @@ export default function AdminImportPage() {
       });
       setResult(res);
       const skipMsg = res.skipped?.length ? `, ${res.skipped.length} skipped` : '';
-      setMessage(`Imported ${res.totalRows} rows — ${res.created} created, ${res.updated} updated${skipMsg}.`);
+      const sheetMsg = res.sheetsProcessed > 1 ? ` across ${res.sheetsProcessed} sheets` : '';
+      const nameMsg = typeof res.namedCount === 'number' ? ` (${res.namedCount} with names)` : '';
+      setMessage(`Imported ${res.totalRows} students${sheetMsg} — ${res.created} created, ${res.updated} updated${nameMsg}${skipMsg}.`);
       setFile(null);
     } catch (err) {
       setError(err.message || 'Could not import file.');
@@ -115,9 +117,11 @@ export default function AdminImportPage() {
 
           {result && (
             <div className="sb-sync-metrics sb-mt">
-              <div><strong>{result.totalRows}</strong><span>Total Rows</span></div>
+              <div><strong>{result.totalRows}</strong><span>Total Students</span></div>
               <div><strong>{result.created}</strong><span>Created</span></div>
               <div><strong>{result.updated}</strong><span>Updated</span></div>
+              <div><strong>{result.namedCount ?? '—'}</strong><span>Names Found</span></div>
+              <div><strong>{result.sheetsProcessed ?? 1}</strong><span>Sheets Read</span></div>
               <div><strong>{result.skipped?.length || 0}</strong><span>Skipped</span></div>
             </div>
           )}

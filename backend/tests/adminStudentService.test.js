@@ -70,6 +70,44 @@ test('extractStudentRowsFromBuffer detects shifted header row in Excel, JSON, an
   assert.equal(fromTxt.rows.length, 2);
 });
 
+test('extractStudentRowsFromBuffer combines ALL sheets and recovers names even with intervening columns or missing headers', () => {
+  const wb = XLSX.utils.book_new();
+  // Sheet 1: Regular CSE-A with non-standard "Student's Name" header + banner rows
+  const s1 = XLSX.utils.aoa_to_sheet([
+    ['RVR & JC COLLEGE OF ENGINEERING'],
+    ['5th Semester CSE - A'],
+    ['S.No', 'HT.No', "Student's Name", 'Father Name'],
+    [1, 'Y24CS001', 'AARAV SHARMA', 'RAJESH SHARMA'],
+    [2, 'Y24CS002', 'BHAVYA REDDY', 'VENKAT REDDY'],
+  ]);
+  XLSX.utils.book_append_sheet(wb, s1, 'CSE-A');
+
+  // Sheet 2: Lateral CSE sheet with NO header row and an intervening Gender column!
+  const s2 = XLSX.utils.aoa_to_sheet([
+    [1, 'L25CS373', 'M', 'KIRAN KUMAR'],
+    [2, 'L25CS374', 'F', 'PRIYA NAIDU'],
+    [3, 'L25CS376', 'M', 'ROHIT VARMA'],
+  ]);
+  XLSX.utils.book_append_sheet(wb, s2, 'CSE-LE');
+
+  const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+  const extracted = extractStudentRowsFromBuffer(buf, {
+    originalName: '5th Sem Student On Roles.xlsx',
+    referenceDate: DEC_2026,
+  });
+
+  assert.equal(extracted.sheetsProcessed, 2);
+  assert.equal(extracted.parsed.length, 5);
+  const byRoll = new Map(extracted.parsed.map(r => [r.rollNumber, r]));
+  assert.equal(byRoll.get('Y24CS001').fullName, 'AARAV SHARMA'); // NOT father name!
+  assert.equal(byRoll.get('Y24CS001').branch, 'CSE');
+  assert.equal(byRoll.get('Y24CS001').section, 'A');
+  assert.equal(byRoll.get('Y24CS001').year, 3);
+  assert.equal(byRoll.get('L25CS373').fullName, 'KIRAN KUMAR'); // recovered past 'M' column!
+  assert.equal(byRoll.get('L25CS374').fullName, 'PRIYA NAIDU');
+  assert.equal(byRoll.get('L25CS376').year, 3);
+});
+
 test('upsertStudents uses bulk Postgres queries and derives academic year from roll number', async () => {
   const queries = [];
   const fakePool = {

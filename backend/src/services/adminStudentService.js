@@ -11,19 +11,30 @@ const BCRYPT_ROUNDS = 12;
 const BULK_CHUNK_SIZE = 250;
 
 const ROLL_HEADER_KEYS = [
-  'rollno', 'rollnumber', 'roll', 'regno', 'regdno', 'registrationno',
-  'registrationnumber', 'htno', 'hallticket', 'hallticketno', 'studentid',
-  'pin', 'pinno', 'usn', 'admno', 'admissionno', 'username', 'id',
+  'rollno', 'rollnumber', 'rollnum', 'roll', 'rno',
+  'regno', 'regdno', 'regnumber', 'regdnumber', 'registrationno', 'registrationnumber',
+  'htno', 'hallticket', 'hallticketno', 'hallticketnumber', 'hno',
+  'studentid', 'studid', 'pin', 'pinno', 'pinnumber', 'usn',
+  'admno', 'admissionno', 'enrolno', 'enrollno', 'enrollmentno', 'enrolmentno',
+  'username', 'id', 'idno', 'code', 'redgno', 'regd',
 ];
 const NAME_HEADER_KEYS = [
-  'name', 'fullname', 'studentname', 'nameofstudent', 'nameofthestudent',
-  'student', 'candidatename', 'nameofcandidate',
+  'fullname', 'studentname', 'studentsname', 'studname', 'sname',
+  'nameofstudent', 'nameofthestudent', 'nameofstudents',
+  'candidatename', 'candidatesname', 'nameofcandidate', 'nameofthecandidate',
+  'name', 'names', 'student',
 ];
-const BRANCH_HEADER_KEYS = ['branch', 'dept', 'department', 'program', 'course', 'stream', 'programme'];
-const SECTION_HEADER_KEYS = ['section', 'sec', 'division', 'div', 'batch'];
-const YEAR_HEADER_KEYS = ['year', 'yr', 'academicyear', 'studyyear', 'currentyear'];
+const NAME_EXCLUDE_SUBSTR = [
+  'father', 'mother', 'parent', 'guardian', 'college', 'school', 'inst',
+  'branch', 'dept', 'department', 'course', 'program', 'subject', 'paper',
+  'mentor', 'advisor', 'faculty', 'teacher', 'hod', 'incharge', 'guide',
+  'company', 'org', 'event', 'file', 'sheet', 'section', 'username', 'hostel',
+];
+const BRANCH_HEADER_KEYS = ['branch', 'dept', 'department', 'program', 'course', 'stream', 'programme', 'disc', 'discipline'];
+const SECTION_HEADER_KEYS = ['section', 'sec', 'division', 'div', 'batch', 'grp', 'group'];
+const YEAR_HEADER_KEYS = ['year', 'yr', 'academicyear', 'studyyear', 'currentyear', 'stdyear'];
 const SEM_HEADER_KEYS = ['semester', 'sem', 'currentsem', 'currentsemester'];
-const EMAIL_HEADER_KEYS = ['email', 'emailaddress', 'mail', 'mailid', 'studentemail', 'collegeemail'];
+const EMAIL_HEADER_KEYS = ['email', 'emailaddress', 'mail', 'mailid', 'studentemail', 'collegeemail', 'emailid'];
 
 const RVRJC_BRANCH_CODES = {
   CM: 'CSM',
@@ -43,8 +54,15 @@ const RVRJC_BRANCH_CODES = {
   BT: 'BT',
 };
 
+const KNOWN_BRANCH_VALUES = new Set([
+  'CSE', 'CSM', 'CSD', 'CSBS', 'CSC', 'CSO', 'CAI', 'CSIT', 'CS', 'IT',
+  'ECE', 'EEE', 'ME', 'MECH', 'CE', 'CIVIL', 'CHE', 'CHEM', 'AI', 'AIML', 'DS', 'BT', 'IOT',
+]);
+
+const GENDER_TOKENS = new Set(['M', 'F', 'MALE', 'FEMALE', 'OTHER', 'O', 'B', 'G', 'BOY', 'GIRL']);
+
 function normalizeRoll(raw) {
-  return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  return String(raw || '').trim().toUpperCase().replace(/[\s\-_./]+/g, '');
 }
 
 function defaultEmailForRoll(roll) {
@@ -55,15 +73,96 @@ function cleanHeaderKey(k) {
   return String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function pickField(row, keys) {
-  for (const k of Object.keys(row || {})) {
-    const clean = cleanHeaderKey(k);
-    if (keys.includes(clean)) {
-      const v = row[k];
-      if (v !== undefined && v !== null && String(v).trim() !== '') {
-        return String(v).trim();
-      }
+function isRollHeader(h) {
+  const c = cleanHeaderKey(h);
+  if (!c) return false;
+  if (ROLL_HEADER_KEYS.includes(c)) return true;
+  if (/(roll|regd?no|regnumber|registration|hallticket|htno|enrol|admno|usn|pinno)/.test(c)) return true;
+  return false;
+}
+
+function isNameHeader(h) {
+  const c = cleanHeaderKey(h);
+  if (!c) return false;
+  if (NAME_EXCLUDE_SUBSTR.some(bad => c.includes(bad))) return false;
+  if (NAME_HEADER_KEYS.includes(c)) return true;
+  if (c.includes('name')) return true;
+  return false;
+}
+
+function isBranchHeader(h) {
+  const c = cleanHeaderKey(h);
+  return BRANCH_HEADER_KEYS.includes(c) || c.includes('branch') || c.includes('dept') || c.includes('department');
+}
+
+function isSectionHeader(h) {
+  const c = cleanHeaderKey(h);
+  return SECTION_HEADER_KEYS.includes(c) || c === 'secno' || c.includes('section');
+}
+
+function isYearHeader(h) {
+  const c = cleanHeaderKey(h);
+  return YEAR_HEADER_KEYS.includes(c) || c.includes('academicyear') || c.includes('studyyear');
+}
+
+function isSemHeader(h) {
+  const c = cleanHeaderKey(h);
+  return SEM_HEADER_KEYS.includes(c) || c.includes('semester');
+}
+
+function isEmailHeader(h) {
+  const c = cleanHeaderKey(h);
+  return EMAIL_HEADER_KEYS.includes(c) || c.includes('email') || c.includes('mailid');
+}
+
+function normalizeBranchToken(raw) {
+  const s = String(raw || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+  if (!s) return '';
+  if (s === 'CIVIL') return 'CE';
+  if (s === 'MECH') return 'ME';
+  if (s === 'CHEM') return 'CHE';
+  if (s === 'AIML') return 'CSM';
+  return s;
+}
+
+function normalizeSectionToken(raw) {
+  const s = String(raw || '').trim().toUpperCase();
+  if (!s) return '';
+  const m = s.match(/^(?:SEC(?:TION)?[\s\-:]*)?([A-F1-6])$/);
+  if (m) return m[1];
+  const m2 = s.match(/[-_\s]([A-F])$/);
+  if (m2) return m2[1];
+  return s.length <= 4 ? s : '';
+}
+
+function inferBranchHint(text) {
+  const s = String(text || '').toUpperCase();
+  const match = s.match(/\b(CSBS|CSIT|AIML|CSM|CSD|CSE|ECE|EEE|CIVIL|MECH|CHEM|IT|ME|CE|CHE|BT|AI)\b/);
+  return match ? normalizeBranchToken(match[1]) : null;
+}
+
+function inferSectionHint(text) {
+  const s = String(text || '').toUpperCase();
+  const m1 = s.match(/\bSEC(?:TION)?[\s\-:_]*([A-F])\b/);
+  if (m1) return m1[1];
+  const m2 = s.match(/\b(?:CSE|CSM|CSD|CSBS|IT|ECE|EEE|ME|CE)[\s\-_]+([A-F])\b/);
+  if (m2) return m2[1];
+  const m3 = s.match(/^\s*([A-F])\s*$/);
+  if (m3) return m3[1];
+  return null;
+}
+
+function pickBestField(row, matcher, preferredKeys = []) {
+  const entries = Object.entries(row || {}).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '');
+  // 1. Exact priority order
+  for (const pk of preferredKeys) {
+    for (const [k, v] of entries) {
+      if (cleanHeaderKey(k) === pk) return String(v).trim();
     }
+  }
+  // 2. Fuzzy matcher fallback
+  for (const [k, v] of entries) {
+    if (matcher(k)) return String(v).trim();
   }
   return '';
 }
@@ -145,22 +244,46 @@ function looksLikeRollToken(val) {
     || /^\d{2}[A-Z0-9]{2,}[A-Z]\d{2,4}[A-Z0-9]*$/.test(clean);
 }
 
-function parseExcelRow(row, { defaultBranch = null, defaultSemester = null, referenceDate = new Date() } = {}) {
-  const rollNumber = normalizeRoll(pickField(row, ROLL_HEADER_KEYS));
-  if (!rollNumber || !/[0-9]/.test(rollNumber) || /^(roll|reg|htno|s\.?no|sl\.?no|total|count)$/i.test(rollNumber)) {
+function looksLikeStudentName(val) {
+  const s = String(val || '').replace(/\s+/g, ' ').trim();
+  if (s.length < 3 || s.length > 80) return false;
+  if (/[0-9@]/.test(s)) return false;
+  if (looksLikeRollToken(s)) return false;
+  const upper = s.toUpperCase();
+  if (GENDER_TOKENS.has(upper) || KNOWN_BRANCH_VALUES.has(upper)) return false;
+  if (/^(S\.?\s*NO|SL\.?\s*NO|NAME|FULL\s*NAME|STUDENT\s*NAME|ROLL\s*NO|REGD?\s*NO|BRANCH|SECTION|SEC|REMARKS?|SIGNATURE|SIGN|ABSENT|PRESENT|TOTAL|NA|N\/A|NIL|NULL|PASS|FAIL|DETAINED|ON\s*ROLLS?)$/i.test(s)) {
+    return false;
+  }
+  return /^[A-Za-z][A-Za-z.\s,'()-]{2,79}$/.test(s);
+}
+
+function parseExcelRow(row, { defaultBranch = null, defaultSection = null, defaultSemester = null, referenceDate = new Date() } = {}) {
+  const rawRoll = pickBestField(row, isRollHeader, ROLL_HEADER_KEYS);
+  const rollNumber = normalizeRoll(rawRoll);
+  if (!rollNumber || !/[0-9]/.test(rollNumber) || /^(roll|reg|htno|s\.?no|sl\.?no|total|count|grandtotal)$/i.test(rollNumber)) {
+    return null;
+  }
+  // Ignore pure serial numbers like "1", "2", "150"
+  if (/^\d{1,4}$/.test(rollNumber)) {
     return null;
   }
 
-  const fullName = pickField(row, NAME_HEADER_KEYS);
-  const rawBranch = pickField(row, BRANCH_HEADER_KEYS).toUpperCase();
-  const branch = rawBranch || defaultBranch || inferBranchFromRoll(rollNumber) || null;
-  const section = pickField(row, SECTION_HEADER_KEYS).toUpperCase() || null;
+  let fullName = pickBestField(row, isNameHeader, NAME_HEADER_KEYS).replace(/\s+/g, ' ').trim();
+  // Clean obvious non-name values (e.g. if a mis-labeled column picked "M" or roll number)
+  if (fullName && (fullName.toUpperCase() === rollNumber || GENDER_TOKENS.has(fullName.toUpperCase()) || /^\d+$/.test(fullName))) {
+    fullName = '';
+  }
 
-  const yearRaw = pickField(row, YEAR_HEADER_KEYS);
+  const rawBranch = normalizeBranchToken(pickBestField(row, isBranchHeader, BRANCH_HEADER_KEYS));
+  const branch = (rawBranch && KNOWN_BRANCH_VALUES.has(rawBranch) ? rawBranch : '') || inferBranchFromRoll(rollNumber) || defaultBranch || rawBranch || null;
+  const rawSec = normalizeSectionToken(pickBestField(row, isSectionHeader, SECTION_HEADER_KEYS));
+  const section = rawSec || defaultSection || null;
+
+  const yearRaw = pickBestField(row, isYearHeader, YEAR_HEADER_KEYS);
   const yearMatch = yearRaw.match(/([1-4])/);
   const explicitYear = yearMatch ? Number.parseInt(yearMatch[1], 10) : null;
 
-  const semRaw = pickField(row, SEM_HEADER_KEYS);
+  const semRaw = pickBestField(row, isSemHeader, SEM_HEADER_KEYS);
   const semMatch = semRaw.match(/([1-8])/);
   const explicitSem = semMatch ? Number.parseInt(semMatch[1], 10) : null;
 
@@ -177,7 +300,7 @@ function parseExcelRow(row, { defaultBranch = null, defaultSemester = null, refe
     semester = inferSemesterForYear(year, referenceDate);
   }
 
-  const email = pickField(row, EMAIL_HEADER_KEYS).toLowerCase();
+  const email = pickBestField(row, isEmailHeader, EMAIL_HEADER_KEYS).toLowerCase();
 
   return {
     rollNumber,
@@ -216,30 +339,50 @@ function deduplicateParsed(parsed) {
 function findHeaderRowIndex(matrix) {
   let bestIdx = -1;
   let bestScore = 0;
-  const maxScan = Math.min(matrix.length, 25);
+  const maxScan = Math.min(matrix.length, 30);
   for (let i = 0; i < maxScan; i += 1) {
     const row = Array.isArray(matrix[i]) ? matrix[i] : [];
-    const cleaned = row.map(cleanHeaderKey).filter(Boolean);
-    if (!cleaned.length) continue;
+    const labels = row.map(v => String(v || '').trim()).filter(Boolean);
+    if (!labels.length) continue;
     let score = 0;
-    if (cleaned.some(c => ROLL_HEADER_KEYS.includes(c))) score += 5;
-    if (cleaned.some(c => NAME_HEADER_KEYS.includes(c))) score += 3;
-    if (cleaned.some(c => BRANCH_HEADER_KEYS.includes(c))) score += 2;
-    if (cleaned.some(c => SECTION_HEADER_KEYS.includes(c))) score += 2;
-    if (cleaned.some(c => YEAR_HEADER_KEYS.includes(c))) score += 1;
-    if (cleaned.some(c => EMAIL_HEADER_KEYS.includes(c))) score += 1;
+    if (labels.some(isRollHeader)) score += 6;
+    if (labels.some(isNameHeader)) score += 4;
+    if (labels.some(isBranchHeader)) score += 2;
+    if (labels.some(isSectionHeader)) score += 2;
+    if (labels.some(isYearHeader)) score += 1;
+    if (labels.some(isSemHeader)) score += 1;
+    if (labels.some(isEmailHeader)) score += 1;
     if (score > bestScore) {
       bestScore = score;
       bestIdx = i;
     }
   }
-  return bestScore >= 5 ? bestIdx : -1;
+  return bestScore >= 6 ? bestIdx : -1;
+}
+
+function buildEffectiveHeaders(matrix, headerIdx) {
+  const row = matrix[headerIdx] || [];
+  const nextRow = matrix[headerIdx + 1] || [];
+  // Detect merged two-row headers (e.g. header row has blanks filled in the immediate sub-row)
+  const nextLooksLikeSubHeader = nextRow.some(cell => {
+    const s = String(cell || '').trim();
+    return s && (isRollHeader(s) || isNameHeader(s) || isSectionHeader(s) || isBranchHeader(s));
+  }) && !nextRow.some(looksLikeRollToken);
+
+  const width = Math.max(row.length, nextLooksLikeSubHeader ? nextRow.length : 0);
+  const headers = [];
+  for (let c = 0; c < width; c += 1) {
+    const top = String(row[c] || '').trim();
+    const sub = nextLooksLikeSubHeader ? String(nextRow[c] || '').trim() : '';
+    headers.push(sub || top || `col_${c}`);
+  }
+  return { headers, dataStartIdx: headerIdx + (nextLooksLikeSubHeader ? 2 : 1) };
 }
 
 function matrixToObjects(matrix, headerIdx) {
-  const headers = (matrix[headerIdx] || []).map((h, i) => String(h || '').trim() || `col_${i}`);
+  const { headers, dataStartIdx } = buildEffectiveHeaders(matrix, headerIdx);
   const out = [];
-  for (let r = headerIdx + 1; r < matrix.length; r += 1) {
+  for (let r = dataStartIdx; r < matrix.length; r += 1) {
     const line = matrix[r];
     if (!Array.isArray(line)) continue;
     let hasValue = false;
@@ -249,9 +392,121 @@ function matrixToObjects(matrix, headerIdx) {
       if (val !== undefined && val !== null && String(val).trim() !== '') {
         hasValue = true;
       }
-      obj[headers[c]] = val ?? '';
+      const key = headers[c];
+      // Preserve first non-empty value if duplicate header labels exist
+      if (!(key in obj) || String(obj[key]).trim() === '') {
+        obj[key] = val ?? '';
+      }
     }
     if (hasValue) out.push(obj);
+  }
+  return out;
+}
+
+/**
+ * Fallback 2D column-role inference for sheets with unusual or missing headers:
+ * scans each column for roll numbers, student names, branches, sections, emails.
+ */
+function extractFromMatrixByColumns(matrix) {
+  if (!matrix.length) return [];
+  const maxCols = matrix.reduce((m, r) => Math.max(m, Array.isArray(r) ? r.length : 0), 0);
+  if (maxCols === 0) return [];
+
+  const rollCounts = new Array(maxCols).fill(0);
+  const nameCounts = new Array(maxCols).fill(0);
+  const branchCounts = new Array(maxCols).fill(0);
+  const secCounts = new Array(maxCols).fill(0);
+  const emailCounts = new Array(maxCols).fill(0);
+
+  for (const row of matrix) {
+    if (!Array.isArray(row)) continue;
+    for (let c = 0; c < maxCols; c += 1) {
+      const raw = String(row[c] ?? '').trim();
+      if (!raw) continue;
+      if (looksLikeRollToken(raw)) rollCounts[c] += 1;
+      else if (raw.includes('@') && /\S+@\S+\.\S+/.test(raw)) emailCounts[c] += 1;
+      else if (KNOWN_BRANCH_VALUES.has(normalizeBranchToken(raw))) branchCounts[c] += 1;
+      else if (/^[A-F]$/.test(raw.toUpperCase())) secCounts[c] += 1;
+      else if (looksLikeStudentName(raw)) nameCounts[c] += 1;
+    }
+  }
+
+  const bestCol = (counts, minCount, exclude = -1) => {
+    let best = -1;
+    let max = minCount - 1;
+    for (let c = 0; c < counts.length; c += 1) {
+      if (c === exclude) continue;
+      if (counts[c] > max) {
+        max = counts[c];
+        best = c;
+      }
+    }
+    return best;
+  };
+
+  const rollCol = bestCol(rollCounts, 1);
+  if (rollCol < 0) return [];
+  const nameCol = bestCol(nameCounts, Math.max(1, Math.floor(rollCounts[rollCol] * 0.25)), rollCol);
+  const branchCol = bestCol(branchCounts, Math.max(2, Math.floor(rollCounts[rollCol] * 0.3)), rollCol);
+  const secCol = bestCol(secCounts, Math.max(2, Math.floor(rollCounts[rollCol] * 0.3)), rollCol);
+  const emailCol = bestCol(emailCounts, 1, rollCol);
+
+  const out = [];
+  for (const row of matrix) {
+    if (!Array.isArray(row)) continue;
+    const rawRoll = String(row[rollCol] ?? '').trim();
+    if (!looksLikeRollToken(rawRoll)) continue;
+    const obj = { 'Roll No': rawRoll };
+    if (nameCol >= 0) {
+      const cand = String(row[nameCol] ?? '').replace(/\s+/g, ' ').trim();
+      if (looksLikeStudentName(cand)) obj['Full Name'] = cand;
+    }
+    if (!obj['Full Name']) {
+      // Check other cells on the same row for a valid name
+      for (let c = 0; c < row.length; c += 1) {
+        if (c === rollCol || c === branchCol || c === secCol || c === emailCol) continue;
+        const cand = String(row[c] ?? '').replace(/\s+/g, ' ').trim();
+        if (looksLikeStudentName(cand)) {
+          obj['Full Name'] = cand;
+          break;
+        }
+      }
+    }
+    if (branchCol >= 0 && row[branchCol]) obj.Branch = String(row[branchCol]).trim();
+    if (secCol >= 0 && row[secCol]) obj.Section = String(row[secCol]).trim();
+    if (emailCol >= 0 && row[emailCol]) obj.Email = String(row[emailCol]).trim();
+    out.push(obj);
+  }
+  return out;
+}
+
+/**
+ * Fallback scanner for sheets containing multiple side-by-side tables or free-form rows
+ * (e.g., roll numbers placed anywhere in a row with a name in an adjacent cell).
+ */
+function extractFromMatrixRowScan(matrix) {
+  const out = [];
+  const seen = new Set();
+  for (const row of matrix) {
+    if (!Array.isArray(row)) continue;
+    for (let c = 0; c < row.length; c += 1) {
+      const cell = String(row[c] ?? '').trim();
+      if (!looksLikeRollToken(cell)) continue;
+      const roll = normalizeRoll(cell);
+      if (seen.has(roll)) continue;
+      seen.add(roll);
+      const obj = { 'Roll No': roll };
+      // Prefer right-adjacent cell(s), then left-adjacent
+      const candidates = [c + 1, c + 2, c - 1, c + 3].filter(idx => idx >= 0 && idx < row.length);
+      for (const idx of candidates) {
+        const val = String(row[idx] ?? '').replace(/\s+/g, ' ').trim();
+        if (looksLikeStudentName(val)) {
+          obj['Full Name'] = val;
+          break;
+        }
+      }
+      out.push(obj);
+    }
   }
   return out;
 }
@@ -263,7 +518,10 @@ function extractRowsFromFreeText(text, { defaultSemester = null, referenceDate =
 
   // First try structured delimited rows (CSV/TSV/pipe/semicolon)
   for (const delim of ['\t', ',', ';', '|']) {
-    const splitLines = lines.map(l => l.trim()).filter(l => l && l.includes(delim)).map(l => l.split(delim).map(s => s.trim().replace(/^"|"$/g, '')));
+    const splitLines = lines
+      .map(l => l.trim())
+      .filter(l => l && l.includes(delim))
+      .map(l => l.split(delim).map(s => s.trim().replace(/^"|"$/g, '')));
     if (splitLines.length >= 2) {
       const hdrIdx = findHeaderRowIndex(splitLines);
       if (hdrIdx >= 0) {
@@ -271,6 +529,8 @@ function extractRowsFromFreeText(text, { defaultSemester = null, referenceDate =
         const parsed = objs.map(o => parseExcelRow(o, { defaultSemester, referenceDate })).filter(Boolean);
         if (parsed.length) return objs;
       }
+      const byCols = extractFromMatrixByColumns(splitLines);
+      if (byCols.length) return byCols;
     }
   }
 
@@ -285,12 +545,14 @@ function extractRowsFromFreeText(text, { defaultSemester = null, referenceDate =
       const roll = normalizeRoll(match[1]);
       if (!looksLikeRollToken(roll) || seen.has(roll)) continue;
       seen.add(roll);
-      const after = line.slice(match.index + match[0].length).replace(/^[\s,|\-:\t]+/, '').split(/[\t,|;]/)[0] || '';
-      const nameCandidate = after.replace(/\s{2,}.*$/, '').trim();
-      const validName = /^[A-Za-z][A-Za-z.\s']{2,60}$/.test(nameCandidate) ? nameCandidate : '';
+      const after = line.slice(match.index + match[0].length).replace(/^[\s,|\-:\t]+/, '');
+      const parts = after.split(/[\t,|;]/).map(s => s.replace(/\s{2,}.*$/, '').trim());
+      const nameAfter = parts.find(looksLikeStudentName) || '';
+      const before = line.slice(0, match.index).replace(/[\s,|\-:\t]+$/, '');
+      const nameBefore = before.split(/[\t,|;]/).reverse().map(s => s.trim()).find(looksLikeStudentName) || '';
       rows.push({
         'Roll No': roll,
-        'Full Name': validName || `Student ${roll}`,
+        'Full Name': nameAfter || nameBefore || `Student ${roll}`,
       });
     }
   }
@@ -299,7 +561,9 @@ function extractRowsFromFreeText(text, { defaultSemester = null, referenceDate =
 
 export function extractStudentRowsFromBuffer(buffer, { originalName = '', mimeType = '', referenceDate = new Date() } = {}) {
   const ext = String(originalName || '').toLowerCase().split('.').pop() || '';
-  const defaultSemester = inferSemesterHint(`${originalName}`);
+  const fileSem = inferSemesterHint(originalName);
+  const fileBranch = inferBranchHint(originalName);
+  const fileSection = inferSectionHint(originalName);
 
   // 1. JSON upload
   const textSample = buffer.slice(0, Math.min(buffer.length, 4096)).toString('utf8').trimStart();
@@ -308,18 +572,27 @@ export function extractStudentRowsFromBuffer(buffer, { originalName = '', mimeTy
       const data = JSON.parse(buffer.toString('utf8'));
       const list = Array.isArray(data) ? data : (data?.students || data?.rows || data?.data || []);
       if (Array.isArray(list) && list.length) {
-        return { rows: list, defaultSemester, source: 'json' };
+        return {
+          rows: list,
+          defaultSemester: fileSem,
+          defaultBranch: fileBranch,
+          defaultSection: fileSection,
+          sheetsProcessed: 1,
+          sheetNames: ['json'],
+          source: 'json',
+        };
       }
     } catch {
       // Continue to spreadsheet/text fallback
     }
   }
 
-  // 2. Spreadsheet & tabular formats via SheetJS (xlsx, xls, xlsm, xlsb, ods, csv, tsv, html, xml, dif, slk, etc.)
+  // 2. Spreadsheet & tabular formats — COMBINE ALL SHEETS containing student rows!
   try {
     const wb = XLSX.read(buffer, { type: 'buffer', cellDates: false });
-    let bestRows = [];
-    let bestSheetSem = defaultSemester;
+    const combinedParsed = [];
+    const sheetNamesUsed = [];
+    let primarySem = fileSem;
 
     for (const sheetName of wb.SheetNames || []) {
       const ws = wb.Sheets[sheetName];
@@ -327,38 +600,72 @@ export function extractStudentRowsFromBuffer(buffer, { originalName = '', mimeTy
       const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
       if (!matrix.length) continue;
 
-      const sheetSem = inferSemesterHint(`${originalName} ${sheetName}`) || defaultSemester;
+      // Capture branch/section/semester hints from the top banner rows + sheet name
+      const topBanner = matrix.slice(0, 6).map(r => (Array.isArray(r) ? r.join(' ') : '')).join(' ');
+      const sheetSem = inferSemesterHint(`${originalName} ${sheetName} ${topBanner}`) || fileSem;
+      const sheetBranch = inferBranchHint(sheetName) || fileBranch || inferBranchHint(topBanner);
+      const sheetSection = inferSectionHint(sheetName) || fileSection;
+      const ctx = {
+        defaultBranch: sheetBranch,
+        defaultSection: sheetSection,
+        defaultSemester: sheetSem,
+        referenceDate,
+      };
+
+      let sheetParsed = [];
+
+      // Strategy A: Header-based extraction
       const headerIdx = findHeaderRowIndex(matrix);
-      let candidateObjs = [];
-
       if (headerIdx >= 0) {
-        candidateObjs = matrixToObjects(matrix, headerIdx);
-      } else {
-        candidateObjs = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        const objs = matrixToObjects(matrix, headerIdx);
+        sheetParsed = objs.map(o => parseExcelRow(o, ctx)).filter(Boolean);
       }
 
-      const validCount = candidateObjs
-        .map(o => parseExcelRow(o, { defaultSemester: sheetSem, referenceDate }))
-        .filter(Boolean).length;
+      // Strategy B: 2D column-role inference (handles missing/unusual headers & merged cells)
+      const byCols = extractFromMatrixByColumns(matrix);
+      const colParsed = byCols.map(o => parseExcelRow(o, ctx)).filter(Boolean);
 
-      if (validCount > bestRows.length) {
-        bestRows = candidateObjs;
-        bestSheetSem = sheetSem;
+      // Prefer Strategy B if Strategy A missed lots of rows OR missed almost all student names!
+      const namedRatio = list => (list.length ? list.filter(x => x.fullName && x.fullName !== `Student ${x.rollNumber}`).length / list.length : 0);
+      if (colParsed.length > sheetParsed.length || (colParsed.length >= sheetParsed.length * 0.9 && namedRatio(colParsed) > namedRatio(sheetParsed) + 0.1)) {
+        sheetParsed = colParsed;
       }
 
-      // If no headers detected on sheet, scan cell strings for roll numbers directly
-      if (validCount === 0) {
-        const joined = matrix.map(r => (Array.isArray(r) ? r.join('\t') : '')).join('\n');
-        const scanned = extractRowsFromFreeText(joined, { defaultSemester: sheetSem, referenceDate });
-        if (scanned.length > bestRows.length) {
-          bestRows = scanned;
-          bestSheetSem = sheetSem;
-        }
+      // Strategy C: Direct cell scan (handles side-by-side or irregular tables)
+      const byScan = extractFromMatrixRowScan(matrix);
+      const scanParsed = byScan.map(o => parseExcelRow(o, ctx)).filter(Boolean);
+      if (scanParsed.length > sheetParsed.length) {
+        // Enrich scan results with any names/branches/sections found by A/B
+        sheetParsed = deduplicateParsed([...sheetParsed, ...scanParsed]);
+      }
+
+      if (sheetParsed.length) {
+        sheetNamesUsed.push(sheetName);
+        if (!primarySem && sheetSem) primarySem = sheetSem;
+        combinedParsed.push(...sheetParsed);
       }
     }
 
-    if (bestRows.length) {
-      return { rows: bestRows, defaultSemester: bestSheetSem, source: 'sheet' };
+    const deduped = deduplicateParsed(combinedParsed);
+    if (deduped.length) {
+      return {
+        parsed: deduped,
+        rows: deduped.map(d => ({
+          'Roll No': d.rollNumber,
+          'Full Name': d.fullName,
+          Branch: d.branch || '',
+          Section: d.section || '',
+          Year: d.year || '',
+          Semester: d.semester || '',
+          Email: d.email || '',
+        })),
+        defaultSemester: primarySem,
+        defaultBranch: fileBranch,
+        defaultSection: fileSection,
+        sheetsProcessed: sheetNamesUsed.length,
+        sheetNames: sheetNamesUsed,
+        source: 'sheet',
+      };
     }
   } catch {
     // Fall through to text extraction for arbitrary files
@@ -366,15 +673,31 @@ export function extractStudentRowsFromBuffer(buffer, { originalName = '', mimeTy
 
   // 3. Plain text / delimited / arbitrary file fallback
   const asUtf8 = buffer.toString('utf8');
-  const fromText = extractRowsFromFreeText(asUtf8, { defaultSemester, referenceDate });
+  const fromText = extractRowsFromFreeText(asUtf8, { defaultSemester: fileSem, referenceDate });
   if (fromText.length) {
-    return { rows: fromText, defaultSemester, source: 'text' };
+    return {
+      rows: fromText,
+      defaultSemester: fileSem,
+      defaultBranch: fileBranch,
+      defaultSection: fileSection,
+      sheetsProcessed: 1,
+      sheetNames: ['text'],
+      source: 'text',
+    };
   }
 
   const asLatin = buffer.toString('latin1');
-  const fromLatin = extractRowsFromFreeText(asLatin, { defaultSemester, referenceDate });
+  const fromLatin = extractRowsFromFreeText(asLatin, { defaultSemester: fileSem, referenceDate });
   if (fromLatin.length) {
-    return { rows: fromLatin, defaultSemester, source: 'binary-scan' };
+    return {
+      rows: fromLatin,
+      defaultSemester: fileSem,
+      defaultBranch: fileBranch,
+      defaultSection: fileSection,
+      sheetsProcessed: 1,
+      sheetNames: ['binary'],
+      source: 'binary-scan',
+    };
   }
 
   throw new AppError(
@@ -496,11 +819,15 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
     const skipped = [];
     let created = 0;
     let updated = 0;
+    let namedCount = 0;
 
     const defaultStatsStr = JSON.stringify(emptyStatsJson());
     const defaultBreakdownStr = JSON.stringify(emptyBreakdownJson());
 
     for (const item of deduped) {
+      if (item.fullName && item.fullName !== `Student ${item.rollNumber}`) {
+        namedCount += 1;
+      }
       try {
         let profile = profileByRoll.get(item.rollNumber) || null;
         let user = userByRoll.get(item.rollNumber) || (profile ? userById.get(profile.userId) : null);
@@ -769,16 +1096,25 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
       );
     }
 
-    return { totalRows: deduped.length, created, updated, skipped };
+    return {
+      totalRows: deduped.length,
+      created,
+      updated,
+      namedCount,
+      placeholderCount: deduped.length - namedCount,
+      skipped,
+    };
   }
 
   return {
     getDefaultPasswordHash,
 
-    async upsertStudents(rawRows, { resetPasswords = false, defaultSemester = null, defaultBranch = null, referenceDate = new Date() } = {}) {
-      const parsed = rawRows
-        .map(row => parseExcelRow(row, { defaultSemester, defaultBranch, referenceDate }))
-        .filter(Boolean);
+    async upsertStudents(rawRows, { resetPasswords = false, defaultSemester = null, defaultBranch = null, defaultSection = null, preParsed = null, referenceDate = new Date() } = {}) {
+      const parsed = Array.isArray(preParsed) && preParsed.length
+        ? preParsed
+        : rawRows
+            .map(row => parseExcelRow(row, { defaultSemester, defaultBranch, defaultSection, referenceDate }))
+            .filter(Boolean);
       if (!parsed.length) {
         throw new AppError(400, 'No valid student rows found. Include a "Roll No" column.');
       }
@@ -793,9 +1129,11 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
       // Fallback for mocked in-memory models used in tests
       let created = 0;
       let updated = 0;
+      let namedCount = 0;
       const skipped = [];
 
       for (const item of deduped) {
+        if (item.fullName && item.fullName !== `Student ${item.rollNumber}`) namedCount += 1;
         try {
           let user = await UserModel.findOne({ rollNumber: item.rollNumber });
           let profile = await ProfileModel.findOne({
@@ -881,14 +1219,25 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
         }
       }
 
-      return { totalRows: deduped.length, created, updated, skipped };
+      return { totalRows: deduped.length, created, updated, namedCount, placeholderCount: deduped.length - namedCount, skipped };
     },
 
     async importFileBuffer(buffer, { resetPasswords = false, originalName = '', mimeType = '' } = {}) {
       if (!buffer || !buffer.length) throw new AppError(400, 'Upload a non-empty student roster file.');
-      const { rows, defaultSemester, source } = extractStudentRowsFromBuffer(buffer, { originalName, mimeType });
-      const result = await this.upsertStudents(rows, { resetPasswords, defaultSemester });
-      return { ...result, source };
+      const extracted = extractStudentRowsFromBuffer(buffer, { originalName, mimeType });
+      const result = await this.upsertStudents(extracted.rows, {
+        resetPasswords,
+        defaultSemester: extracted.defaultSemester,
+        defaultBranch: extracted.defaultBranch,
+        defaultSection: extracted.defaultSection,
+        preParsed: extracted.parsed || null,
+      });
+      return {
+        ...result,
+        source: extracted.source,
+        sheetsProcessed: extracted.sheetsProcessed || 1,
+        sheetNames: extracted.sheetNames || [],
+      };
     },
 
     async importExcelBuffer(buffer, options = {}) {
