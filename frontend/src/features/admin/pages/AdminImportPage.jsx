@@ -35,18 +35,23 @@ export default function AdminImportPage() {
     setMessage('');
     setError('');
     setResult(null);
-    if (!file) { setError('Choose an Excel (.xlsx / .xls / .csv) file first.'); return; }
+    if (!file) { setError('Choose a student roster file first.'); return; }
     setImporting(true);
     try {
       const fd = new FormData();
       fd.append('file', file);
       fd.append('resetPasswords', String(resetPasswords));
-      const res = await authorized('/admin/students/import', { method: 'POST', body: fd });
+      const res = await authorized('/admin/students/import', {
+        method: 'POST',
+        body: fd,
+        timeoutMs: 120_000,
+      });
       setResult(res);
-      setMessage(`Imported ${res.totalRows} rows — ${res.created} created, ${res.updated} updated.`);
+      const skipMsg = res.skipped?.length ? `, ${res.skipped.length} skipped` : '';
+      setMessage(`Imported ${res.totalRows} rows — ${res.created} created, ${res.updated} updated${skipMsg}.`);
       setFile(null);
     } catch (err) {
-      setError(err.message || 'Could not import Excel file.');
+      setError(err.message || 'Could not import file.');
     } finally {
       setImporting(false);
     }
@@ -73,14 +78,13 @@ export default function AdminImportPage() {
         <article className="sb-card">
           <h2>Upload Student Dataset</h2>
           <p className="sb-muted sb-mt">
-            Supported formats: <b>.xlsx</b>, <b>.xls</b>, and <b>.csv</b> (up to 5 MB). Existing students keep their synced coding handles, stats, and contest history.
+            Any file type accepted (<b>.xlsx</b>, <b>.xls</b>, <b>.xlsm</b>, <b>.xlsb</b>, <b>.ods</b>, <b>.csv</b>, <b>.tsv</b>, <b>.json</b>, <b>.txt</b>, etc. up to 25 MB). Academic year is automatically derived from each student’s roll number year. Existing students keep their synced coding handles, stats, and contest history.
           </p>
           <form onSubmit={uploadExcel} className="sb-stack sb-mt">
             <label className="field">
-              Select Excel File
+              Select Student Roster File
               <input
                 type="file"
-                accept=".xlsx,.xls,.csv"
                 className="input"
                 onChange={e => setFile(e.target.files?.[0] || null)}
               />
@@ -103,9 +107,9 @@ export default function AdminImportPage() {
           <dl className="sb-identity-dl sb-mt">
             <div><dt>Required</dt><dd>Roll No</dd></div>
             <div><dt>Recommended</dt><dd>Full Name</dd></div>
-            <div><dt>Recommended</dt><dd>Branch</dd></div>
+            <div><dt>Auto-inferred</dt><dd>Branch (if blank)</dd></div>
             <div><dt>Recommended</dt><dd>Section</dd></div>
-            <div><dt>Optional</dt><dd>Year (1–4)</dd></div>
+            <div><dt>Auto from Roll</dt><dd>Year (1–4) &amp; Sem</dd></div>
             <div><dt>Optional</dt><dd>Email</dd></div>
           </dl>
 

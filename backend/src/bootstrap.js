@@ -32,6 +32,7 @@ async function buildApp() {
   }
 
   const adminStudentService = createAdminStudentService({
+    pool,
     UserModel,
     ProfileModel,
     RefreshTokenModel,

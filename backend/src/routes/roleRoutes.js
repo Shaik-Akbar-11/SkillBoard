@@ -5,7 +5,7 @@ import { ALL_PLATFORMS } from '../models/StudentProfile.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 25 * 1024 * 1024 },
 });
 
 function summarizeProfiles(profiles) {
@@ -385,7 +385,11 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
       asyncHandler(async (req, res) => {
         const resetPasswords = String(req.body?.resetPasswords || '').toLowerCase() === 'true';
         if (req.file?.buffer) {
-          const result = await adminStudentService.importExcelBuffer(req.file.buffer, { resetPasswords });
+          const result = await adminStudentService.importFileBuffer(req.file.buffer, {
+            resetPasswords,
+            originalName: req.file.originalname,
+            mimeType: req.file.mimetype,
+          });
           return res.json(result);
         }
         const rows = Array.isArray(req.body?.students) ? req.body.students : [];
