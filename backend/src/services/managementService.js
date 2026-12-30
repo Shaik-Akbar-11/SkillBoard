@@ -21,6 +21,20 @@ export const DEFAULT_PLACEMENT_CRITERIA = {
   allowedYears: [1, 2, 3, 4],
 };
 
+export const REQUEST_CATEGORIES = [
+  'INFRASTRUCTURE',
+  'SUBJECT',
+  'PLACEMENTS',
+  'PROFILE',
+  'TECHNICAL',
+  'GENERAL',
+];
+
+function normalizeRequestCategory(raw) {
+  const clean = cleanStr(raw, 40).toUpperCase().replace(/\s+/g, '_');
+  return REQUEST_CATEGORIES.includes(clean) ? clean : 'GENERAL';
+}
+
 function normalizeCriteria(raw) {
   const out = { ...DEFAULT_PLACEMENT_CRITERIA };
   if (!raw || typeof raw !== 'object') return out;
@@ -686,14 +700,15 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
   async function createContactRequest(user, body = {}) {
     const subject = cleanStr(body.subject, 140);
     const message = cleanStr(body.message, 1500);
+    const category = normalizeRequestCategory(body.category);
     if (subject.length < 3) throw new AppError(400, 'Enter a subject (at least 3 characters).');
     if (message.length < 5) throw new AppError(400, 'Enter your message (at least 5 characters).');
     const profile = user?._id ? await ProfileModel.findOne({ userId: String(user._id) }) : null;
     const id = crypto.randomUUID();
     const res = await pool.query(
       `insert into public.contact_requests
-         (id, user_id, roll_number, full_name, email, branch, section, subject, message, status)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'OPEN')
+         (id, user_id, roll_number, full_name, email, branch, section, category, subject, message, status)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'OPEN')
        returning *`,
       [
         id,
@@ -703,6 +718,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
         profile?.email || user?.email || cleanStr(body.email, 200) || null,
         profile?.branch || user?.branch || null,
         profile?.section || null,
+        category,
         subject,
         message,
       ]
@@ -719,6 +735,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       email: r.email || '',
       branch: r.branch || '',
       section: r.section || '',
+      category: normalizeRequestCategory(r.category),
       subject: r.subject,
       message: r.message,
       status: r.status,
@@ -729,7 +746,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     };
   }
 
-  async function listContactRequests({ branch = '', status = '', userId = '' } = {}) {
+  async function listContactRequests({ branch = '', status = '', category = '', userId = '' } = {}) {
     const conds = [];
     const vals = [];
     if (branch) {
@@ -739,6 +756,13 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     if (status && ['OPEN', 'IN_PROGRESS', 'RESOLVED'].includes(String(status).toUpperCase())) {
       vals.push(String(status).toUpperCase());
       conds.push(`status = $${vals.length}`);
+    }
+    if (category) {
+      const cat = String(category).trim().toUpperCase();
+      if (REQUEST_CATEGORIES.includes(cat)) {
+        vals.push(cat);
+        conds.push(`upper(coalesce(category, 'GENERAL')) = $${vals.length}`);
+      }
     }
     if (userId) {
       vals.push(String(userId));

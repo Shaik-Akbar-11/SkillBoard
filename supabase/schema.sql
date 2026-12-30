@@ -105,12 +105,15 @@ create table if not exists public.contact_requests (
   section text,
   subject text not null,
   message text not null,
+  category text not null default 'GENERAL',
   status text not null default 'OPEN' check (status in ('OPEN', 'IN_PROGRESS', 'RESOLVED')),
   admin_note text,
   resolved_by text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.contact_requests add column if not exists category text not null default 'GENERAL';
 
 create index if not exists idx_contact_requests_status on public.contact_requests (status, created_at desc);
 create index if not exists idx_contact_requests_branch on public.contact_requests (upper(branch));

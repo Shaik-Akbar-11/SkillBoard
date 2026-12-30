@@ -4,6 +4,7 @@ import { Brand } from '../../../Home.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { initialsOf } from '../../student/studentConstants.js';
 import ThemeToggle from '../../../components/common/ThemeToggle.jsx';
+import NotificationBell from '../../../components/common/NotificationBell.jsx';
 import '../../student/pages/student.css';
 
 const HOD_TABS = [
@@ -87,6 +88,7 @@ export default function HodHeader() {
           ))}
         </nav>
         <div className="sb-header-right">
+          <NotificationBell role="HOD" />
           <ThemeToggle />
           <div className="sb-account-wrap" ref={menuRef}>
           <button

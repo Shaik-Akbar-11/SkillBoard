@@ -221,7 +221,11 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
       asyncHandler(async (req, res) => {
         const branch = String(req.user.branch || '').trim().toUpperCase();
         if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
-        const requests = await managementService.listContactRequests({ branch, status: req.query.status });
+        const requests = await managementService.listContactRequests({
+          branch,
+          status: req.query.status,
+          category: req.query.category,
+        });
         res.json({ branch, requests });
       })
     );
@@ -540,6 +544,7 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
         const requests = await managementService.listContactRequests({
           branch: req.query.branch,
           status: req.query.status,
+          category: req.query.category,
         });
         res.json({ requests });
       })

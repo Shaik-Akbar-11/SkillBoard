@@ -4,6 +4,7 @@ import { Brand } from '../../../Home.jsx';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { initialsOf } from '../../student/studentConstants.js';
 import ThemeToggle from '../../../components/common/ThemeToggle.jsx';
+import NotificationBell from '../../../components/common/NotificationBell.jsx';
 import '../../student/pages/student.css';
 
 const ADMIN_TABS = [
@@ -93,6 +94,7 @@ export default function AdminHeader() {
           ))}
         </nav>
         <div className="sb-header-right">
+          <NotificationBell role="ADMIN" />
           <ThemeToggle />
           <div className="sb-account-wrap" ref={menuRef}>
           <button

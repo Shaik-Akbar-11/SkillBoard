@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createManagementService } from '../src/services/managementService.js';
+import { createManagementService, REQUEST_CATEGORIES } from '../src/services/managementService.js';
 import { DEFAULT_GRADING_CONFIG, recalculateSkillScore } from '../src/services/skillScoreCalculator.js';
 
 test('recalculateSkillScore respects custom grading configuration weights', () => {
@@ -135,4 +135,9 @@ test('managementService promotes semesters and enforces branch isolation on cont
   await assert.rejects(() => svc.addDepartment({ code: 'A', name: 'Bad' }), /at least 2/i);
   const dept = await svc.addDepartment({ code: 'csm', name: 'CSE (AI & ML)' });
   assert.deepEqual(dept, { code: 'CSM', name: 'CSE (AI & ML)' });
+
+  // Request categories support Infrastructure, Subject, Placements, etc.
+  assert.ok(REQUEST_CATEGORIES.includes('INFRASTRUCTURE'));
+  assert.ok(REQUEST_CATEGORIES.includes('SUBJECT'));
+  assert.ok(REQUEST_CATEGORIES.includes('PLACEMENTS'));
 });
