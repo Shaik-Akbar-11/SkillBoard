@@ -221,12 +221,13 @@ export function createPostgresPool(connectionString, { sslOverride = '' } = {}) 
   if (!connectionString || !String(connectionString).trim()) {
     throw new Error('DATABASE_URL must be set to your Supabase/PostgreSQL connection string.');
   }
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
   const pool = new Pool({
     connectionString: String(connectionString).trim(),
     ssl: resolveSsl(connectionString, sslOverride),
-    max: 10,
-    idleTimeoutMillis: 30_000,
-    connectionTimeoutMillis: 10_000,
+    max: isServerless ? 3 : 6,
+    idleTimeoutMillis: isServerless ? 10_000 : 30_000,
+    connectionTimeoutMillis: 15_000,
   });
   pool.on('error', err => {
     cachedHealth = 'DOWN';
@@ -242,9 +243,31 @@ export function getOrCreatePool(connectionString, options = {}) {
   return cachedPool;
 }
 
+async function isSchemaReady(pool) {
+  const res = await pool.query(`
+    select
+      exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_profiles' and column_name='semester') as has_sem,
+      exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_profiles' and column_name='codewars_handle') as has_cw,
+      exists (select 1 from information_schema.columns where table_schema='public' and table_name='contact_requests' and column_name='category') as has_cat,
+      exists (select 1 from information_schema.columns where table_schema='public' and table_name='system_settings' and column_name='grading_config') as has_gc,
+      exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_achievements' and column_name='certificate_pdf') as has_pdf,
+      exists (select 1 from information_schema.tables where table_schema='public' and table_name='departments') as has_dept,
+      exists (select 1 from information_schema.tables where table_schema='public' and table_name='weekly_snapshots') as has_wk
+  `);
+  const row = res.rows[0] || {};
+  return Boolean(
+    row.has_sem && row.has_cw && row.has_cat && row.has_gc && row.has_pdf && row.has_dept && row.has_wk
+  );
+}
+
 export async function ensureSchema(pool) {
   await pool.query('select 1');
   cachedHealth = 'UP';
+  try {
+    if (await isSchemaReady(pool)) return;
+  } catch {
+    // Proceed to full SCHEMA_SQL check below
+  }
   try {
     await pool.query(SCHEMA_SQL);
   } catch (err) {

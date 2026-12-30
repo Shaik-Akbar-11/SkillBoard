@@ -8,8 +8,12 @@ handlerApp.use(async (req, res, next) => {
     const app = await getInitializedApp();
     return app(req, res, next);
   } catch (err) {
-    console.error('[SkillBoard Vercel Init Error]', err.message);
-    return res.status(500).json({ message: 'Server configuration error. Check DATABASE_URL and JWT_SECRET.' });
+    const msg = String(err?.message || '');
+    console.error('[SkillBoard Vercel Init Error]', msg);
+    if (/DATABASE_URL|JWT_SECRET|must be set/i.test(msg)) {
+      return res.status(500).json({ message: 'Server configuration error. Check DATABASE_URL and JWT_SECRET.' });
+    }
+    return res.status(503).json({ message: 'Database is temporarily busy. Please retry in a moment.' });
   }
 });
 

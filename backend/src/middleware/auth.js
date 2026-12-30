@@ -133,8 +133,12 @@ export function errorHandler(err, _req, res, _next) {
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON request body.' });
   }
-  if (['ECONNREFUSED', 'ENOTFOUND', '57P01', '08001', '08006', '08000'].includes(err?.code)) {
-    return res.status(503).json({ message: 'Database unavailable. Please retry.' });
+  const msg = String(err?.message || '');
+  if (
+    ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ECONNRESET', '57P01', '57P03', '53300', '40P01', '08001', '08006', '08000'].includes(err?.code)
+    || /MaxClientsInSessionMode|max clients|connection timeout|Connection terminated/i.test(msg)
+  ) {
+    return res.status(503).json({ message: 'Database is temporarily busy. Please retry in a moment.' });
   }
   console.error('[SkillBoard Error]', err);
   return res.status(500).json({ message: 'Unexpected server error. Please try again.' });
