@@ -163,7 +163,6 @@ export function classTag(profile) {
   const parts = [];
   if (profile?.branch) parts.push(profile.branch);
   if (profile?.section) parts.push('Sec ' + profile.section);
-  const sem = effectiveSemesterOf(profile);
-  if (sem) parts.push(formatSemesterLabel(sem, { verbose: true }));
+  if (profile?.year) parts.push('Year ' + profile.year);
   return parts.length ? parts.join(' · ') : 'Academic info not set';
 }

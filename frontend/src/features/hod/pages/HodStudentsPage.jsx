@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
-import { SEMESTER_OPTIONS, effectiveSemesterOf, fmtNum } from '../../student/studentConstants.js';
+import { YEARS, fmtNum } from '../../student/studentConstants.js';
 import PaginationBar from '../../student/components/PaginationBar.jsx';
 import StudentDetailDrawer from '../../../components/common/StudentDetailDrawer.jsx';
 import '../../student/pages/student.css';
@@ -16,7 +16,7 @@ export default function HodStudentsPage() {
   const [sections, setSections] = useState([]);
   const [students, setStudents] = useState([]);
   const [section, setSection] = useState(params.get('section') || '');
-  const [semesterFilter, setSemesterFilter] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -100,7 +100,7 @@ export default function HodStudentsPage() {
   }
 
   const filteredStudents = students.filter(s => {
-    if (semesterFilter && String(effectiveSemesterOf(s) || '') !== semesterFilter) return false;
+    if (yearFilter && String(s.year || '') !== yearFilter) return false;
     return true;
   });
   const visible = filteredStudents.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -115,7 +115,7 @@ export default function HodStudentsPage() {
         <div className="sb-compact-right">
           <span className="sb-stat-badge">
             <span>MATCHING</span>
-            <strong>{fmtNum(students.length)}</strong>
+            <strong>{fmtNum(filteredStudents.length)}</strong>
           </span>
           <Link to="/hod/leaderboard" className="secondary sb-header-link-btn">
             Top 10 / 50 Rankings →
@@ -140,9 +140,9 @@ export default function HodStudentsPage() {
           ))}
         </div>
         <div className="sb-filter-controls">
-          <select className="input" value={semesterFilter} onChange={e => { setSemesterFilter(e.target.value); setPage(1); }} style={{ maxWidth: 165 }}>
-            <option value="">All Semesters</option>
-            {SEMESTER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          <select className="input" value={yearFilter} onChange={e => { setYearFilter(e.target.value); setPage(1); }} style={{ maxWidth: 130 }}>
+            <option value="">All Years</option>
+            {YEARS.map(y => <option key={y} value={String(y)}>Year {y}</option>)}
           </select>
           <input
             className="input"
@@ -157,7 +157,7 @@ export default function HodStudentsPage() {
       <section className="sb-card">
         {loading ? (
           <div className="sb-loading">Loading {branch} students…</div>
-        ) : students.length === 0 ? (
+        ) : filteredStudents.length === 0 ? (
           <div className="sb-empty-state">
             <h3>No students found</h3>
             <p className="sb-muted">Clear the search query or pick another section filter above.</p>
@@ -172,7 +172,7 @@ export default function HodStudentsPage() {
                     <th>Roll No</th>
                     <th>Student Name</th>
                     <th>Sec</th>
-                    <th>Semester</th>
+                    <th>Year</th>
                     <th>Score</th>
                     <th>Solved</th>
                     <th>Contests</th>
@@ -193,7 +193,7 @@ export default function HodStudentsPage() {
                         <td><strong>{s.rollNumber || '—'}</strong></td>
                         <td>{s.fullName}</td>
                         <td>{s.section || '—'}</td>
-                        <td className="sb-nowrap">{effectiveSemesterOf(s) ? `Sem ${effectiveSemesterOf(s)}` : '—'}</td>
+                        <td className="sb-nowrap">{s.year ? `Year ${s.year}` : '—'}</td>
                         <td><strong>{s.connectedCount > 0 || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong></td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.totalProblemsSolved) : '—'}</td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.totalContestsAttended) : '—'}</td>

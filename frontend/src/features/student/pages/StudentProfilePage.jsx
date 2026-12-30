@@ -4,7 +4,7 @@ import { useAuth } from '../../../hooks/useAuth.js';
 import { createStudentApi } from '../student.api.js';
 import {
   AUTO_SYNC_PLATFORMS, PLATFORMS,
-  classTag, effectiveSemesterOf, fmtDateTime, fmtNum, formatSemesterLabel, initialsOf,
+  classTag, fmtDateTime, fmtNum, initialsOf,
 } from '../studentConstants.js';
 import './student.css';
 
@@ -164,7 +164,7 @@ export default function StudentProfilePage() {
             <div className="sb-dl-wide"><dt>Email</dt><dd className="sb-break">{profile?.email || '—'}</dd></div>
             <div><dt>Branch</dt><dd>{profile?.branch || '—'}</dd></div>
             <div><dt>Section</dt><dd>{profile?.section ? `Section ${profile.section}` : '—'}</dd></div>
-            <div><dt>Semester</dt><dd>{effectiveSemesterOf(profile) ? formatSemesterLabel(effectiveSemesterOf(profile), { verbose: true }) : '—'}</dd></div>
+            <div><dt>Year</dt><dd>{profile?.year ? `Year ${profile.year}` : '—'}</dd></div>
             <div>
               <dt>College Rank</dt>
               <dd>

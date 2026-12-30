@@ -141,11 +141,11 @@ test('managementService promotes semesters and enforces branch isolation on cont
   assert.ok(REQUEST_CATEGORIES.includes('SUBJECT'));
   assert.ok(REQUEST_CATEGORIES.includes('PLACEMENTS'));
 
-  // Placement criteria supports allowedSemesters and semester filtering
-  const semPlacement = await svc.evaluatePlacement({ semester: 3 });
-  assert.equal(semPlacement.totalInScope, 1);
-  assert.equal(semPlacement.students[0].userId, 'u1');
-  const blockedPlacement = await svc.evaluatePlacement({ overrides: { allowedSemesters: [5, 6] } });
+  // Placement criteria supports year filtering and allowedYears/allowedSemesters
+  const yrPlacement = await svc.evaluatePlacement({ year: 2 });
+  assert.equal(yrPlacement.totalInScope, 1);
+  assert.equal(yrPlacement.students[0].userId, 'u1');
+  const blockedPlacement = await svc.evaluatePlacement({ overrides: { allowedYears: [3, 4] } });
   assert.equal(blockedPlacement.eligibleCount, 0);
-  assert.match(blockedPlacement.students.find(s => s.userId === 'u1').reasons.join(', '), /Sem 3 not in S5\/S6/);
+  assert.match(blockedPlacement.students.find(s => s.userId === 'u1').reasons.join(', '), /Year 2 not in Y3\/Y4/);
 });

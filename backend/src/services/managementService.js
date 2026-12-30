@@ -272,7 +272,11 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
 
   async function evaluatePlacement({ branch = '', year = '', semester = '', section = '', q = '', overrides = null } = {}) {
     const baseCriteria = await getPlacementCriteria();
-    const criteria = overrides ? normalizeCriteria({ ...baseCriteria, ...overrides }) : baseCriteria;
+    const merged = overrides ? { ...baseCriteria, ...overrides } : baseCriteria;
+    if (overrides && Array.isArray(overrides.allowedYears) && !Array.isArray(overrides.allowedSemesters)) {
+      delete merged.allowedSemesters;
+    }
+    const criteria = overrides ? normalizeCriteria(merged) : baseCriteria;
     const allProfiles = await ProfileModel.find().sort({ skillScore: -1, rollNumber: 1 });
     const scoped = filterProfiles(allProfiles, { branch, year, semester, section });
     const query = cleanStr(q, 100).toLowerCase();
@@ -284,11 +288,11 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       const cfRating = safeNum(s.codeforces?.currentRating);
       const ghContribs = safeNum(s.github?.contributions);
       const connectedCount = ALL_PLATFORMS.filter(pl => Boolean(p[`${pl}Handle`])).length;
-      const sem = effectiveSemester(p);
+      const yr = Number(p.year || 0);
       const reasons = [];
 
-      if (criteria.allowedSemesters?.length && sem && !criteria.allowedSemesters.includes(sem)) {
-        reasons.push(`Sem ${sem} not in ${criteria.allowedSemesters.map(n => `S${n}`).join('/')}`);
+      if (criteria.allowedYears?.length && yr > 0 && !criteria.allowedYears.includes(yr)) {
+        reasons.push(`Year ${yr} not in Y${criteria.allowedYears.join('/Y')}`);
       }
       if (connectedCount < criteria.minConnectedPlatforms) {
         reasons.push(`Linked ${connectedCount}/${criteria.minConnectedPlatforms}`);
