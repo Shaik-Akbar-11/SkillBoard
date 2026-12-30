@@ -170,6 +170,7 @@ export default function AdminManagePage() {
       const res = await authorized('/admin/grading-config', {
         method: 'PUT',
         body: { config: grading, recalculateAll: true },
+        timeoutMs: 45_000,
       });
       setGrading(res.config);
       setNotice(`Grading configuration saved and recalculated for ${res.recalculated} students.`);
@@ -195,6 +196,7 @@ export default function AdminManagePage() {
       const res = await authorized('/admin/promote-semester', {
         method: 'POST',
         body: { ...promoForm, dryRun: false },
+        timeoutMs: 45_000,
       });
       setPromoPreview(null);
       setNotice(`Promoted ${res.promotedCount} student${res.promotedCount === 1 ? '' : 's'} from Sem ${res.fromSemester} to Sem ${res.toSemester} (Year ${res.nextYear}).`);

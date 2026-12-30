@@ -182,11 +182,45 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
         countsByUser.set(uid, cur);
       }
 
+      const userIds = [];
+      const skillScores = [];
+      const totalSolvedArr = [];
+      const totalContestsArr = [];
+      const streaksArr = [];
+      const breakdownsArr = [];
+
       for (const p of profiles) {
         const c = countsByUser.get(String(p.userId)) || { meritCount: 0, participationCount: 0, certificationCount: 0, projectsCount: 0 };
         recalculateSkillScore(p, c, cfg);
-        await p.save();
+        userIds.push(String(p.userId));
+        skillScores.push(Number(p.skillScore || 0));
+        totalSolvedArr.push(Math.round(Number(p.totalProblemsSolved || 0)));
+        totalContestsArr.push(Math.round(Number(p.totalContestsAttended || 0)));
+        streaksArr.push(Math.round(Number(p.consistencyStreak || 0)));
+        breakdownsArr.push(JSON.stringify(p.scoreBreakdown || {}));
         recalculated += 1;
+      }
+
+      if (userIds.length > 0) {
+        await pool.query(
+          `update public.student_profiles as sp
+              set skill_score = v.skill_score,
+                  total_problems_solved = v.total_problems_solved,
+                  total_contests_attended = v.total_contests_attended,
+                  consistency_streak = v.consistency_streak,
+                  score_breakdown = v.score_breakdown::jsonb,
+                  updated_at = now()
+             from unnest(
+               $1::text[],
+               $2::double precision[],
+               $3::integer[],
+               $4::integer[],
+               $5::integer[],
+               $6::text[]
+             ) as v(user_id, skill_score, total_problems_solved, total_contests_attended, consistency_streak, score_breakdown)
+            where sp.user_id = v.user_id`,
+          [userIds, skillScores, totalSolvedArr, totalContestsArr, streaksArr, breakdownsArr]
+        );
       }
     }
 
@@ -298,64 +332,58 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
 
   async function captureWeeklySnapshot(weekStartDate = mondayOfWeek(new Date())) {
     const weekStart = isoDate(weekStartDate);
-    const profiles = await ProfileModel.find();
-    let count = 0;
-    for (const p of profiles) {
-      const s = p.platformStats || {};
-      const id = `${weekStart}_${p.userId}`;
-      await pool.query(
-        `insert into public.weekly_snapshots
-           (id, week_start, user_id, roll_number, branch, section, year,
-            total_problems, total_contests, skill_score,
-            lc_solved, lc_contests, gfg_solved, gfg_contests,
-            cc_solved, cc_contests, cf_solved, cf_contests,
-            hr_badges, gh_contribs, captured_at)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,now())
-         on conflict (week_start, user_id) do update set
-           roll_number = excluded.roll_number,
-           branch = excluded.branch,
-           section = excluded.section,
-           year = excluded.year,
-           total_problems = excluded.total_problems,
-           total_contests = excluded.total_contests,
-           skill_score = excluded.skill_score,
-           lc_solved = excluded.lc_solved,
-           lc_contests = excluded.lc_contests,
-           gfg_solved = excluded.gfg_solved,
-           gfg_contests = excluded.gfg_contests,
-           cc_solved = excluded.cc_solved,
-           cc_contests = excluded.cc_contests,
-           cf_solved = excluded.cf_solved,
-           cf_contests = excluded.cf_contests,
-           hr_badges = excluded.hr_badges,
-           gh_contribs = excluded.gh_contribs,
-           captured_at = now()`,
-        [
-          id,
-          weekStart,
-          String(p.userId),
-          p.rollNumber || null,
-          p.branch || null,
-          p.section || null,
-          p.year || null,
-          safeNum(p.totalProblemsSolved),
-          safeNum(p.totalContestsAttended),
-          safeNum(p.skillScore),
-          safeNum(s.leetcode?.totalSolved),
-          safeNum(s.leetcode?.contestsAttended),
-          safeNum(s.gfg?.totalSolved),
-          safeNum(s.gfg?.contestsAttended),
-          safeNum(s.codechef?.totalSolved),
-          safeNum(s.codechef?.contestsAttended),
-          safeNum(s.codeforces?.totalSolved),
-          safeNum(s.codeforces?.contestsAttended),
-          safeNum(s.hackerrank?.badgesCount),
-          safeNum(s.github?.contributions),
-        ]
-      );
-      count += 1;
-    }
-    return { weekStart, capturedStudents: count };
+    const res = await pool.query(
+      `insert into public.weekly_snapshots
+         (id, week_start, user_id, roll_number, branch, section, year,
+          total_problems, total_contests, skill_score,
+          lc_solved, lc_contests, gfg_solved, gfg_contests,
+          cc_solved, cc_contests, cf_solved, cf_contests,
+          hr_badges, gh_contribs, captured_at)
+       select
+         $1::text || '_' || sp.user_id,
+         $2::date,
+         sp.user_id,
+         sp.roll_number,
+         sp.branch,
+         sp.section,
+         sp.year,
+         coalesce(sp.total_problems_solved, 0),
+         coalesce(sp.total_contests_attended, 0),
+         coalesce(sp.skill_score, 0),
+         coalesce((sp.platform_stats->'leetcode'->>'totalSolved')::integer, 0),
+         coalesce((sp.platform_stats->'leetcode'->>'contestsAttended')::integer, 0),
+         coalesce((sp.platform_stats->'gfg'->>'totalSolved')::integer, 0),
+         coalesce((sp.platform_stats->'gfg'->>'contestsAttended')::integer, 0),
+         coalesce((sp.platform_stats->'codechef'->>'totalSolved')::integer, 0),
+         coalesce((sp.platform_stats->'codechef'->>'contestsAttended')::integer, 0),
+         coalesce((sp.platform_stats->'codeforces'->>'totalSolved')::integer, 0),
+         coalesce((sp.platform_stats->'codeforces'->>'contestsAttended')::integer, 0),
+         coalesce((sp.platform_stats->'hackerrank'->>'badgesCount')::integer, 0),
+         coalesce((sp.platform_stats->'github'->>'contributions')::integer, 0),
+         now()
+       from public.student_profiles sp
+       on conflict (week_start, user_id) do update set
+         roll_number = excluded.roll_number,
+         branch = excluded.branch,
+         section = excluded.section,
+         year = excluded.year,
+         total_problems = excluded.total_problems,
+         total_contests = excluded.total_contests,
+         skill_score = excluded.skill_score,
+         lc_solved = excluded.lc_solved,
+         lc_contests = excluded.lc_contests,
+         gfg_solved = excluded.gfg_solved,
+         gfg_contests = excluded.gfg_contests,
+         cc_solved = excluded.cc_solved,
+         cc_contests = excluded.cc_contests,
+         cf_solved = excluded.cf_solved,
+         cf_contests = excluded.cf_contests,
+         hr_badges = excluded.hr_badges,
+         gh_contribs = excluded.gh_contribs,
+         captured_at = now()`,
+      [weekStart, weekStart]
+    );
+    return { weekStart, capturedStudents: res.rowCount || 0 };
   }
 
   async function getWeeklyReport({ branch = '', year = '', section = '' } = {}) {
@@ -767,10 +795,18 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       return { fromSemester: fromSem, toSemester: toSem, nextYear, matchedCount: matched.length, promotedCount: 0 };
     }
 
+    const targetIds = matched.map(p => String(p.userId));
     for (const p of matched) {
       p.semester = toSem;
       p.year = nextYear;
-      await p.save();
+    }
+    if (targetIds.length > 0) {
+      await pool.query(
+        `update public.student_profiles
+            set semester = $1, year = $2, updated_at = now()
+          where user_id = any($3::text[])`,
+        [toSem, nextYear, targetIds]
+      );
     }
 
     return { fromSemester: fromSem, toSemester: toSem, nextYear, matchedCount: matched.length, promotedCount: matched.length };
