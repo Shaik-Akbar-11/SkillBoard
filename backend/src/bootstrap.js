@@ -42,7 +42,7 @@ async function buildApp() {
   const fetcher = createPlatformFetcherService({ githubToken: env.githubToken });
   const studentService = createStudentService({ ProfileModel, fetcher });
   const showcaseService = createShowcaseService(pool, { ProfileModel });
-  const managementService = createManagementService({ pool, ProfileModel, UserModel, RefreshTokenModel, showcaseService });
+  const managementService = createManagementService({ pool, ProfileModel, UserModel, RefreshTokenModel, showcaseService, fetcher });
 
   return createApp({
     authService,

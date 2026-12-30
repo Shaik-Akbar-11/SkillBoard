@@ -2430,10 +2430,23 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
+.sb-stats-single {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
 .sb-mini-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+.sb-mini-kpi-grid.sb-mini-kpi-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .sb-mini-kpi-grid.sb-mini-kpi-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .sb-mini-kpi {
   background: #f4f9fe;

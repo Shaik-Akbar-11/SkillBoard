@@ -9,6 +9,8 @@ export default function AdminDashboard() {
   const [overview, setOverview] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
   const loadOverview = useCallback(async () => {
@@ -29,6 +31,22 @@ export default function AdminDashboard() {
   }, [authorized]);
 
   useEffect(() => { loadOverview(); }, [loadOverview]);
+
+  async function syncData() {
+    setSyncing(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await authorized('/admin/sync-data', { method: 'POST', body: {}, timeoutMs: 90_000 });
+      const warnText = res.warningCount ? ` (${res.warningCount} platform warning${res.warningCount === 1 ? '' : 's'})` : '';
+      setNotice(`Synced ${res.syncedStudents} connected student${res.syncedStudents === 1 ? '' : 's'} and updated weekly snapshot (${res.weekStart})${warnText}.`);
+      await loadOverview();
+    } catch (err) {
+      setError(err.message || 'Could not sync data right now.');
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   const totalStudents = overview?.totalStudents ?? 0;
   const connected = overview?.connectedStudents ?? 0;
@@ -53,14 +71,18 @@ export default function AdminDashboard() {
             </small>
           </div>
         </div>
-        <div className="sb-hero-actions">
-          <Link className="primary" to="/admin/platform-stats">Platform Stats &amp; Weekly</Link>
+        <div className="sb-hero-actions sb-hero-actions-grid">
+          <Link className="secondary" to="/admin/platform-stats">Platform Stats &amp; Weekly</Link>
           <Link className="secondary" to="/admin/placement">Placement Eligibility</Link>
           <Link className="secondary" to="/admin/manage">Manage &amp; Config</Link>
+          <button type="button" className="primary" onClick={syncData} disabled={syncing}>
+            {syncing ? 'Syncing…' : '↻ Sync Data'}
+          </button>
         </div>
       </section>
 
       {error && <p role="alert" className="error sb-banner">{error}</p>}
+      {notice && <p role="status" className="sb-notice sb-banner">{notice}</p>}
 
       <div className="sb-kpi-grid">
         <article className="sb-kpi sb-kpi-dark">

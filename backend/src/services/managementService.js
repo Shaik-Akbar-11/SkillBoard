@@ -86,7 +86,7 @@ function safeNum(v) {
   return Number.isFinite(n) ? n : 0;
 }
 
-export function createManagementService({ pool, ProfileModel, UserModel, RefreshTokenModel, showcaseService }) {
+export function createManagementService({ pool, ProfileModel, UserModel, RefreshTokenModel, showcaseService, fetcher = null }) {
   async function getSettingsRow() {
     const res = await pool.query(`select * from public.system_settings where id = $1 limit 1`, [SETTINGS_ID]);
     return res.rows[0] || null;
@@ -912,6 +912,99 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     };
   }
 
+  async function syncAllConnectedStudents({ limit = 50 } = {}) {
+    const profiles = await ProfileModel.find();
+    const connected = profiles.filter(p => ALL_PLATFORMS.some(pl => Boolean(p[`${pl}Handle`])));
+    const cfg = await getGradingConfig();
+
+    const [achRes, projRes] = await Promise.all([
+      pool.query(
+        `select user_id,
+                count(*) filter (where position = 'Merit' and category <> 'CERTIFICATION') as merit_count,
+                count(*) filter (where position = 'Participation' and category <> 'CERTIFICATION') as participation_count,
+                count(*) filter (where category = 'CERTIFICATION') as certification_count
+           from public.student_achievements
+          group by user_id`
+      ),
+      pool.query(`select user_id, count(*) as projects_count from public.student_projects group by user_id`),
+    ]);
+    const countsByUser = new Map();
+    for (const r of achRes.rows) {
+      countsByUser.set(String(r.user_id), {
+        meritCount: Number(r.merit_count || 0),
+        participationCount: Number(r.participation_count || 0),
+        certificationCount: Number(r.certification_count || 0),
+        projectsCount: 0,
+      });
+    }
+    for (const r of projRes.rows) {
+      const uid = String(r.user_id);
+      const cur = countsByUser.get(uid) || { meritCount: 0, participationCount: 0, certificationCount: 0, projectsCount: 0 };
+      cur.projectsCount = Number(r.projects_count || 0);
+      countsByUser.set(uid, cur);
+    }
+
+    const batch = connected.slice(0, Math.max(1, limit));
+    let syncedStudents = 0;
+    let warningCount = 0;
+
+    if (fetcher) {
+      for (const profile of batch) {
+        const nextStats = { ...(profile.platformStats || {}) };
+        const allContests = [];
+        for (const pl of ALL_PLATFORMS) {
+          const handle = profile[`${pl}Handle`];
+          if (!handle) continue;
+          try {
+            const { stats, contests } = await fetcher.fetch(pl, handle);
+            const existing = nextStats[pl];
+            if (stats.status === 'ERROR') warningCount += 1;
+            if (
+              stats.status === 'ERROR' &&
+              existing &&
+              existing.status === 'SYNCED' &&
+              existing.handle &&
+              existing.handle.toLowerCase() === handle.toLowerCase()
+            ) {
+              nextStats[pl] = { ...existing, status: 'ERROR', errorMessage: stats.errorMessage };
+              allContests.push(...(profile.contests || []).filter(c => c.platform === pl));
+            } else {
+              nextStats[pl] = stats;
+              allContests.push(...contests);
+            }
+          } catch {
+            warningCount += 1;
+            allContests.push(...(profile.contests || []).filter(c => c.platform === pl));
+          }
+        }
+        allContests.sort((a, b) => new Date(b.contestDate || 0) - new Date(a.contestDate || 0));
+        profile.platformStats = nextStats;
+        profile.contests = allContests;
+        profile.lastSyncedAt = new Date();
+        const c = countsByUser.get(String(profile.userId)) || { meritCount: 0, participationCount: 0, certificationCount: 0, projectsCount: 0 };
+        recalculateSkillScore(profile, c, cfg);
+        await profile.save();
+        syncedStudents += 1;
+      }
+    } else {
+      for (const profile of batch) {
+        const c = countsByUser.get(String(profile.userId)) || { meritCount: 0, participationCount: 0, certificationCount: 0, projectsCount: 0 };
+        recalculateSkillScore(profile, c, cfg);
+        await profile.save();
+        syncedStudents += 1;
+      }
+    }
+
+    const snapshot = await captureWeeklySnapshot();
+    return {
+      totalConnected: connected.length,
+      syncedStudents,
+      warningCount,
+      weekStart: snapshot.weekStart,
+      capturedStudents: snapshot.capturedStudents,
+    };
+  }
+
   return {
     listDepartments,
     addDepartment,
@@ -922,6 +1015,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     savePlacementCriteria,
     evaluatePlacement,
     captureWeeklySnapshot,
+    syncAllConnectedStudents,
     getWeeklyReport,
     buildWeeklyWorkbook,
     getPlatformStats,

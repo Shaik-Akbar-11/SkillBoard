@@ -270,14 +270,14 @@ export default function RolePlatformStatsPage({ role }) {
             </article>
           </div>
 
-          <div className="sb-stats-two-col">
+          <div className={pData.platforms?.length === 1 ? 'sb-stats-single' : 'sb-stats-two-col'}>
             {(pData.platforms || []).map(p => (
               <article key={p.key} className="sb-card">
                 <div className="spread">
                   <h2>{p.name}</h2>
                   <span className="sb-score-chip">{fmtNum(p.active)} active</span>
                 </div>
-                <div className="sb-mini-kpi-grid sb-mt">
+                <div className={`sb-mini-kpi-grid sb-mt${pData.platforms?.length === 1 ? ' sb-mini-kpi-4' : ''}`}>
                   {p.key === 'github' ? (
                     <>
                       <div className="sb-mini-kpi"><span>Total Repos</span><strong>{fmtNum(p.repos)}</strong></div>

@@ -408,6 +408,14 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
   }
 
   if (managementService) {
+    router.post(
+      '/sync-data',
+      asyncHandler(async (_req, res) => {
+        const result = await managementService.syncAllConnectedStudents();
+        res.json(result);
+      })
+    );
+
     router.get(
       '/analytics',
       asyncHandler(async (req, res) => {
