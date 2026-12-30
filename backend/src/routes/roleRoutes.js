@@ -193,6 +193,178 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
     })
   );
 
+  router.get(
+    '/analytics',
+    asyncHandler(async (_req, res) => {
+      const [profiles, hods, countsMap] = await Promise.all([
+        ProfileModel ? ProfileModel.find() : [],
+        UserModel ? UserModel.find({ role: 'HOD' }, { fullName: 1, email: 1, branch: 1, status: 1, createdAt: 1 }) : [],
+        showcaseService?.getCountsMap ? showcaseService.getCountsMap() : new Map(),
+      ]);
+
+      const byBranch = {};
+      const byYear = {};
+      const bySection = {};
+      let totalSolved = 0;
+      let totalContests = 0;
+      let activeStudents = 0;
+      let totalAchievements = 0;
+      let totalCertificates = 0;
+      let totalProjects = 0;
+
+      const platformMap = Object.fromEntries(
+        ALL_PLATFORMS.map(key => [key, {
+          key,
+          linked: 0,
+          synced: 0,
+          pending: 0,
+          errors: 0,
+          totalSolved: 0,
+          totalContests: 0,
+          ratingSum: 0,
+          ratingCount: 0,
+          totalContributions: 0,
+          totalRepos: 0,
+          totalBadges: 0,
+          totalStars: 0,
+        }])
+      );
+
+      const students = [];
+
+      for (const p of profiles) {
+        const b = (p.branch || 'UNASSIGNED').toUpperCase();
+        const sec = (p.section || '—').toUpperCase();
+        const yr = p.year ? Number(p.year) : 0;
+        const connectedCount = ALL_PLATFORMS.filter(pl => Boolean(p[`${pl}Handle`])).length;
+        const solved = Number(p.totalProblemsSolved || 0);
+        const contests = Number(p.totalContestsAttended || 0);
+        const score = Number(p.skillScore || 0);
+        const sc = countsMap.get(String(p.userId)) || { achievementsCount: 0, certificatesCount: 0, projectsCount: 0 };
+
+        if (connectedCount > 0) activeStudents += 1;
+        totalSolved += solved;
+        totalContests += contests;
+        totalAchievements += sc.achievementsCount;
+        totalCertificates += sc.certificatesCount;
+        totalProjects += sc.projectsCount;
+
+        if (!byBranch[b]) {
+          byBranch[b] = {
+            branch: b,
+            totalStudents: 0,
+            connectedStudents: 0,
+            totalSolved: 0,
+            totalContests: 0,
+            scoreSum: 0,
+            sections: {},
+          };
+        }
+        byBranch[b].totalStudents += 1;
+        if (connectedCount > 0) byBranch[b].connectedStudents += 1;
+        byBranch[b].totalSolved += solved;
+        byBranch[b].totalContests += contests;
+        byBranch[b].scoreSum += score;
+        byBranch[b].sections[sec] = (byBranch[b].sections[sec] || 0) + 1;
+
+        const yrKey = yr > 0 ? String(yr) : 'Unset';
+        byYear[yrKey] = (byYear[yrKey] || 0) + 1;
+        bySection[sec] = (bySection[sec] || 0) + 1;
+
+        for (const pl of ALL_PLATFORMS) {
+          if (!p[`${pl}Handle`]) continue;
+          const bucket = platformMap[pl];
+          const st = p.platformStats?.[pl] || {};
+          const status = String(st.status || 'PENDING').toUpperCase();
+          bucket.linked += 1;
+          if (status === 'SYNCED' || status === 'LINKED') bucket.synced += 1;
+          else if (status === 'ERROR') bucket.errors += 1;
+          else bucket.pending += 1;
+
+          bucket.totalSolved += Number(st.totalSolved || 0);
+          bucket.totalContests += Number(st.contestsAttended || 0);
+          const rating = Number(st.currentRating || 0);
+          if (rating > 0) {
+            bucket.ratingSum += rating;
+            bucket.ratingCount += 1;
+          }
+          bucket.totalContributions += Number(st.contributions || 0);
+          bucket.totalRepos += Number(st.repos || 0);
+          bucket.totalBadges += Number(st.badgesCount || 0);
+          bucket.totalStars += Number(st.stars || 0);
+        }
+
+        students.push({
+          userId: String(p.userId),
+          rollNumber: p.rollNumber || '',
+          fullName: p.fullName,
+          email: p.email,
+          branch: p.branch || '',
+          section: p.section || '',
+          year: yr > 0 ? yr : null,
+          skillScore: score,
+          totalProblemsSolved: solved,
+          totalContestsAttended: contests,
+          consistencyStreak: Number(p.consistencyStreak || 0),
+          connectedCount,
+          scoreBreakdown: p.scoreBreakdown || {},
+          achievementsCount: sc.achievementsCount,
+          certificatesCount: sc.certificatesCount,
+          projectsCount: sc.projectsCount,
+        });
+      }
+
+      students.sort((a, b) => (b.skillScore - a.skillScore) || (b.totalProblemsSolved - a.totalProblemsSolved) || a.rollNumber.localeCompare(b.rollNumber));
+
+      const branches = Object.values(byBranch)
+        .sort((a, b) => b.totalStudents - a.totalStudents || a.branch.localeCompare(b.branch))
+        .map(b => ({
+          branch: b.branch,
+          totalStudents: b.totalStudents,
+          connectedStudents: b.connectedStudents,
+          totalSolved: b.totalSolved,
+          totalContests: b.totalContests,
+          avgScore: b.totalStudents ? Math.round((b.scoreSum / b.totalStudents) * 10) / 10 : 0,
+          sections: b.sections,
+          hods: hods.filter(h => (h.branch || '').toUpperCase() === b.branch).map(h => h.toSafeJSON()),
+        }));
+
+      const platforms = Object.values(platformMap).map(pl => ({
+        key: pl.key,
+        linked: pl.linked,
+        synced: pl.synced,
+        pending: pl.pending,
+        errors: pl.errors,
+        totalSolved: pl.totalSolved,
+        totalContests: pl.totalContests,
+        avgRating: pl.ratingCount ? Math.round(pl.ratingSum / pl.ratingCount) : 0,
+        totalContributions: pl.totalContributions,
+        totalRepos: pl.totalRepos,
+        totalBadges: pl.totalBadges,
+        totalStars: pl.totalStars,
+      }));
+
+      res.json({
+        generatedAt: new Date().toISOString(),
+        kpis: {
+          totalSolved,
+          activeStudents,
+          totalStudents: profiles.length,
+          totalContests,
+          activeHods: hods.length,
+          totalAchievements,
+          totalCertificates,
+          totalProjects,
+        },
+        branches,
+        years: Object.entries(byYear).sort(([a], [b]) => a.localeCompare(b)).map(([year, count]) => ({ year, count })),
+        sections: Object.entries(bySection).sort(([a], [b]) => a.localeCompare(b)).map(([section, count]) => ({ section, count })),
+        platforms,
+        students,
+      });
+    })
+  );
+
   router.post(
     '/hods',
     asyncHandler(async (req, res) => {

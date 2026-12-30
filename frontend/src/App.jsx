@@ -20,8 +20,10 @@ import HodHeader from './features/hod/components/HodHeader.jsx';
 import HODDashboard from './features/hod/pages/HODDashboard.jsx';
 import HodStudentsPage from './features/hod/pages/HodStudentsPage.jsx';
 import HodReportsPage from './features/hod/pages/HodReportsPage.jsx';
-import AdminHeader from './features/admin/components/AdminHeader.jsx';
+import AdminLayout from './features/admin/components/AdminLayout.jsx';
 import AdminDashboard from './features/admin/pages/AdminDashboard.jsx';
+import AdminPlatformsPage from './features/admin/pages/AdminPlatformsPage.jsx';
+import AdminPointsReportPage from './features/admin/pages/AdminPointsReportPage.jsx';
 import AdminStudentsPage from './features/admin/pages/AdminStudentsPage.jsx';
 import AdminImportPage from './features/admin/pages/AdminImportPage.jsx';
 import AdminHodsPage from './features/admin/pages/AdminHodsPage.jsx';
@@ -57,14 +59,34 @@ function Shell() {
   const isHodShell = user?.role === 'HOD' && path.startsWith('/hod');
   const isAdminShell = user?.role === 'ADMIN' && path.startsWith('/admin');
 
+  if (isAdminShell) {
+    return (
+      <AdminLayout>
+        <Routes>
+          <Route element={<ProtectedRoute role="ADMIN" />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/platforms" element={<AdminPlatformsPage />} />
+            <Route path="/admin/students" element={<AdminStudentsPage />} />
+            <Route path="/admin/leaderboard" element={<RoleLeaderboardPage role="ADMIN" />} />
+            <Route path="/admin/projects" element={<RoleShowcasePage role="ADMIN" />} />
+            <Route path="/admin/points-report" element={<AdminPointsReportPage />} />
+            <Route path="/admin/import" element={<AdminImportPage />} />
+            <Route path="/admin/hods" element={<AdminHodsPage />} />
+            <Route path="/admin/passwords" element={<AdminPasswordsPage />} />
+            <Route path="/admin/settings" element={<AccountSettings />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </AdminLayout>
+    );
+  }
+
   return (
     <div className={'site ' + (path === '/login' ? 'access' : 'workspace')}>
       {isStudentShell ? (
         <StudentHeader />
       ) : isHodShell ? (
         <HodHeader />
-      ) : isAdminShell ? (
-        <AdminHeader />
       ) : (
         <header className="flex min-h-[73px] flex-wrap items-center justify-between gap-4 border-b bg-white px-6 py-4 md:px-12">
           <Brand />
@@ -110,9 +132,11 @@ function Shell() {
 
         <Route element={<ProtectedRoute role="ADMIN" />}>
           <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/platforms" element={<AdminPlatformsPage />} />
           <Route path="/admin/students" element={<AdminStudentsPage />} />
           <Route path="/admin/leaderboard" element={<RoleLeaderboardPage role="ADMIN" />} />
           <Route path="/admin/projects" element={<RoleShowcasePage role="ADMIN" />} />
+          <Route path="/admin/points-report" element={<AdminPointsReportPage />} />
           <Route path="/admin/import" element={<AdminImportPage />} />
           <Route path="/admin/hods" element={<AdminHodsPage />} />
           <Route path="/admin/passwords" element={<AdminPasswordsPage />} />
