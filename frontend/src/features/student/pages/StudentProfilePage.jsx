@@ -165,6 +165,7 @@ export default function StudentProfilePage() {
             <div><dt>Branch</dt><dd>{profile?.branch || '—'}</dd></div>
             <div><dt>Section</dt><dd>{profile?.section ? `Section ${profile.section}` : '—'}</dd></div>
             <div><dt>Year</dt><dd>{profile?.year ? `Year ${profile.year}` : '—'}</dd></div>
+            <div><dt>CGPA</dt><dd>{profile?.cgpa !== null && profile?.cgpa !== undefined ? `${Number(profile.cgpa).toFixed(2)} / 10` : '—'}</dd></div>
             <div>
               <dt>College Rank</dt>
               <dd>

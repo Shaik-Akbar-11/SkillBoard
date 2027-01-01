@@ -41,6 +41,7 @@ create table if not exists public.student_profiles (
   section text,
   year integer check (year is null or (year >= 1 and year <= 4)),
   semester integer check (semester is null or (semester >= 1 and semester <= 8)),
+  cgpa double precision check (cgpa is null or (cgpa >= 0 and cgpa <= 10)),
 
   leetcode_handle text,
   codechef_handle text,
@@ -74,6 +75,7 @@ create table if not exists public.student_profiles (
 );
 
 alter table public.student_profiles add column if not exists semester integer;
+alter table public.student_profiles add column if not exists cgpa double precision;
 alter table public.student_profiles add column if not exists codewars_handle text;
 alter table public.student_profiles add column if not exists neetcode_handle text;
 alter table public.student_profiles add column if not exists cses_handle text;
@@ -247,6 +249,7 @@ async function isSchemaReady(pool) {
   const res = await pool.query(`
     select
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_profiles' and column_name='semester') as has_sem,
+      exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_profiles' and column_name='cgpa') as has_cgpa,
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_profiles' and column_name='codewars_handle') as has_cw,
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='contact_requests' and column_name='category') as has_cat,
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='system_settings' and column_name='grading_config') as has_gc,
@@ -256,7 +259,7 @@ async function isSchemaReady(pool) {
   `);
   const row = res.rows[0] || {};
   return Boolean(
-    row.has_sem && row.has_cw && row.has_cat && row.has_gc && row.has_pdf && row.has_dept && row.has_wk
+    row.has_sem && row.has_cgpa && row.has_cw && row.has_cat && row.has_gc && row.has_pdf && row.has_dept && row.has_wk
   );
 }
 

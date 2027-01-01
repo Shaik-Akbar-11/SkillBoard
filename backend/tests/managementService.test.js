@@ -148,4 +148,12 @@ test('managementService promotes semesters and enforces branch isolation on cont
   const blockedPlacement = await svc.evaluatePlacement({ overrides: { allowedYears: [3, 4] } });
   assert.equal(blockedPlacement.eligibleCount, 0);
   assert.match(blockedPlacement.students.find(s => s.userId === 'u1').reasons.join(', '), /Year 2 not in Y3\/Y4/);
+
+  // Placement Min CGPA enforcement
+  profiles[0].cgpa = 6.8;
+  const cgpaBlocked = await svc.evaluatePlacement({ overrides: { minCgpa: 7.5 } });
+  assert.equal(cgpaBlocked.eligibleCount, 0);
+  assert.match(cgpaBlocked.students.find(s => s.userId === 'u1').reasons.join(', '), /CGPA 6\.80\/7\.5/);
+  const cgpaPass = await svc.evaluatePlacement({ overrides: { minCgpa: 6.5 } });
+  assert.equal(cgpaPass.eligibleCount, 1);
 });

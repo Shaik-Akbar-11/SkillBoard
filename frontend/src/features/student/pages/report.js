@@ -145,7 +145,7 @@ function drawHeroCard(pdf, profile, y) {
     ['Branch', safePdfText(profile?.branch || '-')],
     ['Section', safePdfText(profile?.section || '-')],
     ['Year', profile?.year ? String(profile.year) : '-'],
-    ['Degree', 'B.Tech.'],
+    ['CGPA', profile?.cgpa !== null && profile?.cgpa !== undefined ? `${Number(profile.cgpa).toFixed(2)} / 10` : '-'],
   ];
   const colW = (CONTENT_W - 14) / fields.length;
   fields.forEach(([label, val], idx) => {

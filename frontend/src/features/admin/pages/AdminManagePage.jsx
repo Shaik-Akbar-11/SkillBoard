@@ -93,7 +93,7 @@ export default function AdminManagePage() {
 
   // Forms
   const [branchForm, setBranchForm] = useState({ code: '', name: '' });
-  const [studentForm, setStudentForm] = useState({ rollNumber: '', fullName: '', branch: 'CSM', section: 'A', year: '1', semester: '1', email: '' });
+  const [studentForm, setStudentForm] = useState({ rollNumber: '', fullName: '', branch: 'CSM', section: 'A', year: '1', semester: '1', cgpa: '', email: '' });
   const [staffForm, setStaffForm] = useState({ fullName: '', email: '', branch: 'CSM', role: 'FACULTY', password: '' });
   const [promoForm, setPromoForm] = useState({ fromSemester: '1', toSemester: '2', branch: '', section: '' });
   const [promoPreview, setPromoPreview] = useState(null);
@@ -290,6 +290,7 @@ export default function AdminManagePage() {
             <label className="field">Department<select className="input" value={studentForm.branch} onChange={e => setStudentForm({ ...studentForm, branch: e.target.value })}>{branchChoices.map(b => <option key={b} value={b}>{b}</option>)}</select></label>
             <label className="field">Section<select className="input" value={studentForm.section} onChange={e => setStudentForm({ ...studentForm, section: e.target.value })}>{['A', 'B', 'C', 'D'].map(s => <option key={s} value={s}>{s}</option>)}</select></label>
             <label className="field">Year<select className="input" value={studentForm.year} onChange={e => { const yr = e.target.value; setStudentForm({ ...studentForm, year: yr, semester: String(Number(yr) * 2 - 1) }); }}>{YEARS.map(y => <option key={y} value={y}>Year {y}</option>)}</select></label>
+            <label className="field">CGPA (optional)<input className="input" type="number" step="0.01" min="0" max="10" placeholder="e.g. 8.75" value={studentForm.cgpa} onChange={e => setStudentForm({ ...studentForm, cgpa: e.target.value })} /></label>
             <label className="field">Email (optional)<input className="input" type="email" placeholder="student@rvrjc.edu" value={studentForm.email} onChange={e => setStudentForm({ ...studentForm, email: e.target.value })} /></label>
             <div className="sb-form-actions" style={{ gridColumn: '1 / -1' }}>
               <button type="submit" className="primary" disabled={busy}>{busy ? 'Adding…' : '+ Add Student'}</button>

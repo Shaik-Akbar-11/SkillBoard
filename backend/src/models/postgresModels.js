@@ -356,7 +356,7 @@ export function createRefreshTokenModel(pool) {
 }
 
 const PROFILE_COLUMNS = [
-  'user_id', 'full_name', 'email', 'roll_number', 'branch', 'section', 'year', 'semester',
+  'user_id', 'full_name', 'email', 'roll_number', 'branch', 'section', 'year', 'semester', 'cgpa',
   'leetcode_handle', 'codechef_handle', 'codeforces_handle', 'github_handle',
   'gfg_handle', 'hackerrank_handle', 'atcoder_handle', 'codewars_handle',
   'neetcode_handle', 'cses_handle', 'exercism_handle',
@@ -376,6 +376,7 @@ function profileToValues(p) {
     normalizeUpperOrNull(p.section),
     p.year === null || p.year === undefined || p.year === '' ? null : Number(p.year),
     p.semester === null || p.semester === undefined || p.semester === '' ? null : Number(p.semester),
+    p.cgpa === null || p.cgpa === undefined || p.cgpa === '' ? null : Number(p.cgpa),
     p.leetcodeHandle || null,
     p.codechefHandle || null,
     p.codeforcesHandle || null,
@@ -411,6 +412,7 @@ function rowToPlainProfile(row) {
     section: row.section || null,
     year: row.year === null || row.year === undefined ? null : Number(row.year),
     semester: row.semester === null || row.semester === undefined ? null : Number(row.semester),
+    cgpa: row.cgpa === null || row.cgpa === undefined ? null : Number(row.cgpa),
 
     leetcodeHandle: row.leetcode_handle || null,
     codechefHandle: row.codechef_handle || null,
@@ -474,6 +476,7 @@ function wrapProfile(row, pool) {
         section: this.section,
         year: this.year,
         semester: this.semester,
+        cgpa: this.cgpa,
         leetcode_handle: this.leetcodeHandle,
         codechef_handle: this.codechefHandle,
         codeforces_handle: this.codeforcesHandle,

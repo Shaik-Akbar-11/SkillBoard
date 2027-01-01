@@ -18,19 +18,47 @@ export default function StudentDetailDrawer({
   onClose,
   onResetPassword,
 }) {
-  const { user, authorizedFetch } = useAuth();
+  const { user, authorized, authorizedFetch } = useAuth();
   const [copied, setCopied] = useState('');
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState('');
   const [resetErr, setResetErr] = useState('');
   const [pdfLabel, setPdfLabel] = useState('Download PDF');
+  const [cgpaDraft, setCgpaDraft] = useState('');
+  const [cgpaSaving, setCgpaSaving] = useState(false);
+  const [cgpaDisplay, setCgpaDisplay] = useState(null);
 
   useEffect(() => {
     setCopied('');
     setResetMsg('');
     setResetErr('');
     setPdfLabel('Download PDF');
-  }, [student?.userId]);
+    const val = student?.cgpa !== null && student?.cgpa !== undefined ? Number(student.cgpa) : null;
+    setCgpaDisplay(val);
+    setCgpaDraft(val !== null ? val.toFixed(2) : '');
+  }, [student?.userId, student?.cgpa]);
+
+  async function saveCgpa(e) {
+    e.preventDefault();
+    if (!student?.userId || user?.role !== 'ADMIN') return;
+    setCgpaSaving(true);
+    setResetMsg('');
+    setResetErr('');
+    try {
+      const res = await authorized(`/admin/students/${encodeURIComponent(student.userId)}`, {
+        method: 'PUT',
+        body: { cgpa: cgpaDraft.trim() === '' ? null : Number(cgpaDraft) },
+      });
+      const updated = res?.student?.cgpa;
+      setCgpaDisplay(updated !== null && updated !== undefined ? Number(updated) : null);
+      setCgpaDraft(updated !== null && updated !== undefined ? Number(updated).toFixed(2) : '');
+      setResetMsg(updated !== null && updated !== undefined ? `CGPA updated to ${Number(updated).toFixed(2)}.` : 'CGPA cleared.');
+    } catch (err) {
+      setResetErr(err?.message || 'Could not update CGPA.');
+    } finally {
+      setCgpaSaving(false);
+    }
+  }
 
   async function downloadStudentPdf() {
     if (!student) return;
@@ -152,6 +180,26 @@ export default function StudentDetailDrawer({
                 <span className="sb-eyebrow">Contact</span>
                 <h3>{student.fullName}</h3>
                 {!isPlaceholderEmail && <p className="sb-muted">{email}</p>}
+                {cgpaDisplay !== null && <p className="sb-ach-meta">CGPA: <b>{cgpaDisplay.toFixed(2)} / 10</b></p>}
+                {user?.role === 'ADMIN' && (
+                  <form onSubmit={saveCgpa} className="sb-hero-actions" style={{ marginTop: 8, gap: 6, alignItems: 'center' }}>
+                    <input
+                      className="input"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="10"
+                      placeholder="CGPA (0–10)"
+                      value={cgpaDraft}
+                      onChange={e => setCgpaDraft(e.target.value)}
+                      style={{ maxWidth: 120, padding: '6px 10px', fontSize: 13 }}
+                      aria-label="Student CGPA"
+                    />
+                    <button type="submit" className="sb-link-pill" disabled={cgpaSaving}>
+                      {cgpaSaving ? 'Saving…' : 'Save CGPA'}
+                    </button>
+                  </form>
+                )}
               </div>
               <div className="sb-hero-actions">
                 {!isPlaceholderEmail && (

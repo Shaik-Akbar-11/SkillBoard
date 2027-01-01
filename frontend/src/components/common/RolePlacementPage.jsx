@@ -98,12 +98,13 @@ export default function RolePlacementPage({ role }) {
 
   function exportEligibleCsv(onlyEligible = true) {
     const rows = (data?.students || []).filter(s => (!onlyEligible ? true : s.eligible));
-    const header = ['Roll No', 'Name', 'Branch', 'Section', 'Year', 'Score', 'Solved', 'Contests', 'LC Rating', 'CC Rating', 'CF Rating', 'GitHub Contribs', 'Status', 'Gaps'];
+    const header = ['Roll No', 'Name', 'Branch', 'Section', 'Year', 'CGPA', 'Score', 'Solved', 'Contests', 'LC Rating', 'CC Rating', 'CF Rating', 'GitHub Contribs', 'Status', 'Gaps'];
     const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = [
       header.join(','),
       ...rows.map(s => [
         s.rollNumber, s.fullName, s.branch, s.section, s.year ? `Year ${s.year}` : '',
+        s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '',
         s.skillScore, s.totalProblemsSolved, s.totalContestsAttended,
         s.leetcodeRating, s.codechefRating, s.codeforcesRating, s.githubContributions,
         s.eligible ? 'Eligible' : 'Not Eligible', s.reasons.join('; '),
@@ -163,6 +164,7 @@ export default function RolePlacementPage({ role }) {
               ['minGithubContributions', 'Min GitHub Contribs'],
               ['minStreak', 'Min Streak (days)'],
               ['minConnectedPlatforms', 'Min Linked Platforms'],
+              ['minCgpa', 'Min CGPA (0–10)'],
             ].map(([key, label]) => (
               <label key={key} className="field">
                 {label}
@@ -170,6 +172,8 @@ export default function RolePlacementPage({ role }) {
                   className="input"
                   type="number"
                   min="0"
+                  max={key === 'minCgpa' ? '10' : undefined}
+                  step={key === 'minCgpa' ? '0.01' : '1'}
                   value={criteriaForm[key] ?? 0}
                   onChange={e => setCriteriaForm({ ...criteriaForm, [key]: Number(e.target.value) })}
                 />
@@ -268,7 +272,7 @@ export default function RolePlacementPage({ role }) {
               <table>
                 <thead>
                   <tr>
-                    <th>Roll No</th><th>Name</th><th>Dept / Sec</th><th>Year</th><th>Score</th><th>Solved</th>
+                    <th>Roll No</th><th>Name</th><th>Dept / Sec</th><th>Year</th><th>CGPA</th><th>Score</th><th>Solved</th>
                     <th>Contests</th><th>LC / CC / CF</th><th>Status</th><th>Gap Summary</th>
                   </tr>
                 </thead>
@@ -279,6 +283,7 @@ export default function RolePlacementPage({ role }) {
                       <td>{s.fullName}</td>
                       <td>{s.branch}{s.section ? ` / ${s.section}` : ''}</td>
                       <td>{s.year ? `Year ${s.year}` : '—'}</td>
+                      <td className="sb-nowrap">{s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '—'}</td>
                       <td><strong>{fmtNum(s.skillScore)}</strong></td>
                       <td>{fmtNum(s.totalProblemsSolved)}</td>
                       <td>{fmtNum(s.totalContestsAttended)}</td>

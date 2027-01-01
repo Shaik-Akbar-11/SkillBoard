@@ -18,6 +18,7 @@ export const DEFAULT_PLACEMENT_CRITERIA = {
   minGithubContributions: 0,
   minStreak: 0,
   minConnectedPlatforms: 1,
+  minCgpa: 0,
   allowedSemesters: [1, 2, 3, 4, 5, 6, 7, 8],
   allowedYears: [1, 2, 3, 4],
 };
@@ -321,6 +322,14 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       if (safeNum(p.consistencyStreak) < criteria.minStreak) {
         reasons.push(`Streak ${safeNum(p.consistencyStreak)}/${criteria.minStreak}d`);
       }
+      const cgpaVal = p.cgpa !== null && p.cgpa !== undefined ? Number(p.cgpa) : null;
+      if (criteria.minCgpa > 0) {
+        if (cgpaVal === null || !Number.isFinite(cgpaVal)) {
+          reasons.push(`CGPA —/${criteria.minCgpa}`);
+        } else if (cgpaVal < criteria.minCgpa) {
+          reasons.push(`CGPA ${cgpaVal.toFixed(2)}/${criteria.minCgpa}`);
+        }
+      }
 
       return {
         userId: p.userId,
@@ -331,6 +340,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
         section: p.section || '',
         year: p.year || null,
         semester: effectiveSemester(p),
+        cgpa: cgpaVal,
         skillScore: safeNum(p.skillScore),
         totalProblemsSolved: safeNum(p.totalProblemsSolved),
         totalContestsAttended: safeNum(p.totalContestsAttended),
@@ -877,6 +887,17 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       if (!Number.isInteger(sem) || sem < 1 || sem > 8) throw new AppError(400, 'Semester must be 1 to 8.');
       profile.semester = sem;
       profile.year = Math.min(4, Math.ceil(sem / 2));
+    }
+    if (body.cgpa !== undefined) {
+      if (body.cgpa === '' || body.cgpa === null) {
+        profile.cgpa = null;
+      } else {
+        const g = Number(body.cgpa);
+        if (!Number.isFinite(g) || g < 0 || g > 10) {
+          throw new AppError(400, 'CGPA must be between 0 and 10.');
+        }
+        profile.cgpa = Math.round(g * 100 + 1e-9) / 100;
+      }
     }
 
     await profile.save();

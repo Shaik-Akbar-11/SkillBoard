@@ -67,7 +67,7 @@ function rankStudents(list, metricKey) {
 
 function downloadCsv(entries, filename) {
   const header = [
-    'Rank', 'Tied', 'Roll No', 'Full Name', 'Branch', 'Section', 'Year', 'Email',
+    'Rank', 'Tied', 'Roll No', 'Full Name', 'Branch', 'Section', 'Year', 'CGPA', 'Email',
     'Skill Score', 'Problems Solved', 'Contests', 'Streak (days)',
     'LeetCode Rating', 'CodeChef Rating', 'Codeforces Rating', 'GitHub Contributions', 'Linked Platforms',
   ];
@@ -84,6 +84,7 @@ function downloadCsv(entries, filename) {
         s.branch,
         s.section,
         s.year ? `Year ${s.year}` : '',
+        s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '',
         isRealEmail(s.email) ? s.email : '',
         s.skillScore || 0,
         s.totalProblemsSolved || 0,
@@ -641,6 +642,7 @@ export default function RoleLeaderboardPage({ role }) {
                     <th>Student Name</th>
                     <th>{isAdmin ? 'Branch / Sec' : 'Sec'}</th>
                     <th>Year</th>
+                    <th>CGPA</th>
                     <th className={metric === 'skillScore' ? 'sb-th-active' : ''}>Score</th>
                     <th className={metric === 'totalProblemsSolved' ? 'sb-th-active' : ''}>Solved</th>
                     <th className={metric === 'totalContestsAttended' ? 'sb-th-active' : ''}>Contests</th>
@@ -685,6 +687,9 @@ export default function RoleLeaderboardPage({ role }) {
                         <td>{isAdmin ? `${s.branch || '—'}${s.section ? ` / ${s.section}` : ''}` : (s.section || '—')}</td>
                         <td className="sb-nowrap">
                           {s.year ? `Year ${s.year}` : '—'}
+                        </td>
+                        <td className="sb-nowrap">
+                          {s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '—'}
                         </td>
                         <td className={metric === 'skillScore' ? 'sb-td-active' : ''}>
                           <strong>{entry.isRanked || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong>

@@ -40,6 +40,7 @@ create table if not exists public.student_profiles (
   section text,
   year integer check (year is null or (year >= 1 and year <= 4)),
   semester integer check (semester is null or (semester >= 1 and semester <= 8)),
+  cgpa double precision check (cgpa is null or (cgpa >= 0 and cgpa <= 10)),
 
   leetcode_handle text,
   codechef_handle text,
@@ -86,6 +87,7 @@ create table if not exists public.system_settings (
 );
 
 alter table public.student_profiles add column if not exists semester integer;
+alter table public.student_profiles add column if not exists cgpa double precision;
 alter table public.system_settings add column if not exists grading_config jsonb;
 alter table public.system_settings add column if not exists placement_criteria jsonb;
 

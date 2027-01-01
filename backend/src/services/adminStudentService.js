@@ -34,6 +34,7 @@ const BRANCH_HEADER_KEYS = ['branch', 'dept', 'department', 'program', 'course',
 const SECTION_HEADER_KEYS = ['section', 'sec', 'division', 'div', 'batch', 'grp', 'group'];
 const YEAR_HEADER_KEYS = ['year', 'yr', 'academicyear', 'studyyear', 'currentyear', 'stdyear'];
 const SEM_HEADER_KEYS = ['semester', 'sem', 'currentsem', 'currentsemester'];
+const CGPA_HEADER_KEYS = ['cgpa', 'gpa', 'overallcgpa', 'currentcgpa', 'cumulativegpa', 'finalcgpa', 'cgpa10', 'aggregatecgpa', 'sgpa'];
 const EMAIL_HEADER_KEYS = ['email', 'emailaddress', 'mail', 'mailid', 'studentemail', 'collegeemail', 'emailid'];
 
 const RVRJC_BRANCH_CODES = {
@@ -108,6 +109,22 @@ function isYearHeader(h) {
 function isSemHeader(h) {
   const c = cleanHeaderKey(h);
   return SEM_HEADER_KEYS.includes(c) || c.includes('semester');
+}
+
+function isCgpaHeader(h) {
+  const c = cleanHeaderKey(h);
+  return CGPA_HEADER_KEYS.includes(c) || c.includes('cgpa');
+}
+
+function parseCgpaValue(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim().replace(/,/g, '.');
+  if (!s || /^(-|na|n\/a|nil|null|ab|absent)$/i.test(s)) return null;
+  const match = s.match(/(\d+(?:\.\d+)?)/);
+  if (!match) return null;
+  const n = Number.parseFloat(match[1]);
+  if (!Number.isFinite(n) || n < 0 || n > 10) return null;
+  return Math.round(n * 100 + 1e-9) / 100;
 }
 
 function isEmailHeader(h) {
@@ -301,6 +318,7 @@ function parseExcelRow(row, { defaultBranch = null, defaultSection = null, defau
   }
 
   const email = pickBestField(row, isEmailHeader, EMAIL_HEADER_KEYS).toLowerCase();
+  const cgpa = parseCgpaValue(pickBestField(row, isCgpaHeader, CGPA_HEADER_KEYS));
 
   return {
     rollNumber,
@@ -309,6 +327,7 @@ function parseExcelRow(row, { defaultBranch = null, defaultSection = null, defau
     section,
     year: year >= 1 && year <= 4 ? year : null,
     semester: semester >= 1 && semester <= 8 ? semester : null,
+    cgpa,
     email: email && email.includes('@') ? email : null,
   };
 }
@@ -330,6 +349,7 @@ function deduplicateParsed(parsed) {
       section: item.section || prev.section || null,
       year: item.year || prev.year || null,
       semester: item.semester || prev.semester || null,
+      cgpa: item.cgpa !== null && item.cgpa !== undefined ? item.cgpa : (prev.cgpa ?? null),
       email: item.email || prev.email || null,
     });
   }
@@ -657,6 +677,7 @@ export function extractStudentRowsFromBuffer(buffer, { originalName = '', mimeTy
           Section: d.section || '',
           Year: d.year || '',
           Semester: d.semester || '',
+          CGPA: d.cgpa ?? '',
           Email: d.email || '',
         })),
         defaultSemester: primarySem,
@@ -767,7 +788,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
   async function bulkUpsertWithPool(deduped, { resetPasswords = false, defaultHash }) {
     const [usersRes, profilesRes] = await Promise.all([
       pool.query(`select id, email, roll_number, full_name, role, status, branch from public.users`),
-      pool.query(`select user_id, roll_number, full_name, email, branch, section, year, semester from public.student_profiles`),
+      pool.query(`select user_id, roll_number, full_name, email, branch, section, year, semester, cgpa from public.student_profiles`),
     ]);
 
     const userById = new Map();
@@ -806,6 +827,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
         section: p.section || null,
         year: p.year !== null && p.year !== undefined ? Number(p.year) : null,
         semester: p.semester !== null && p.semester !== undefined ? Number(p.semester) : null,
+        cgpa: p.cgpa !== null && p.cgpa !== undefined ? Number(p.cgpa) : null,
       };
       profileByUserId.set(userId, entry);
       if (roll) profileByRoll.set(roll, entry);
@@ -820,6 +842,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
     let created = 0;
     let updated = 0;
     let namedCount = 0;
+    let cgpaCount = 0;
 
     const defaultStatsStr = JSON.stringify(emptyStatsJson());
     const defaultBreakdownStr = JSON.stringify(emptyBreakdownJson());
@@ -827,6 +850,9 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
     for (const item of deduped) {
       if (item.fullName && item.fullName !== `Student ${item.rollNumber}`) {
         namedCount += 1;
+      }
+      if (item.cgpa !== null && item.cgpa !== undefined) {
+        cgpaCount += 1;
       }
       try {
         let profile = profileByRoll.get(item.rollNumber) || null;
@@ -905,6 +931,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
             section: item.section || null,
             year: item.year || null,
             semester: item.semester || (item.year ? inferSemesterForYear(item.year) : null),
+            cgpa: item.cgpa !== null && item.cgpa !== undefined ? item.cgpa : null,
           };
           profileByUserId.set(user.id, nextProf);
           profileByRoll.set(item.rollNumber, nextProf);
@@ -914,6 +941,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
           const nextSection = item.section || profile.section || null;
           const nextYear = item.year || profile.year || null;
           const nextSemester = item.semester || profile.semester || (nextYear ? inferSemesterForYear(nextYear) : null);
+          const nextCgpa = item.cgpa !== null && item.cgpa !== undefined ? item.cgpa : (profile.cgpa ?? null);
 
           const profChanged = profile.fullName !== user.fullName
             || profile.email !== user.email
@@ -921,7 +949,8 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
             || profile.branch !== nextBranch
             || profile.section !== nextSection
             || profile.year !== nextYear
-            || profile.semester !== nextSemester;
+            || profile.semester !== nextSemester
+            || profile.cgpa !== nextCgpa;
 
           if (profChanged) {
             profile.fullName = user.fullName;
@@ -931,6 +960,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
             profile.section = nextSection;
             profile.year = nextYear;
             profile.semester = nextSemester;
+            profile.cgpa = nextCgpa;
             profilesToUpdate.push(profile);
           }
         }
@@ -1028,11 +1058,11 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
       const chunk = profilesToInsert.slice(i, i + BULK_CHUNK_SIZE);
       await pool.query(
         `insert into public.student_profiles
-           (user_id, full_name, email, roll_number, branch, section, year, semester,
+           (user_id, full_name, email, roll_number, branch, section, year, semester, cgpa,
             platform_stats, contests, total_problems_solved, total_contests_attended,
             consistency_streak, skill_score, score_breakdown)
-         select v.user_id, v.full_name, v.email, v.roll_number, v.branch, v.section, v.year, v.semester,
-                $9::jsonb, '[]'::jsonb, 0, 0, 0, 0, $10::jsonb
+         select v.user_id, v.full_name, v.email, v.roll_number, v.branch, v.section, v.year, v.semester, v.cgpa,
+                $10::jsonb, '[]'::jsonb, 0, 0, 0, 0, $11::jsonb
            from unnest(
              $1::text[],
              $2::text[],
@@ -1041,8 +1071,9 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
              $5::text[],
              $6::text[],
              $7::integer[],
-             $8::integer[]
-           ) as v(user_id, full_name, email, roll_number, branch, section, year, semester)
+             $8::integer[],
+             $9::double precision[]
+           ) as v(user_id, full_name, email, roll_number, branch, section, year, semester, cgpa)
          on conflict (user_id) do nothing`,
         [
           chunk.map(p => p.userId),
@@ -1053,6 +1084,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
           chunk.map(p => p.section),
           chunk.map(p => p.year),
           chunk.map(p => p.semester),
+          chunk.map(p => p.cgpa),
           defaultStatsStr,
           defaultBreakdownStr,
         ]
@@ -1071,6 +1103,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
                 section = v.section,
                 year = v.year,
                 semester = v.semester,
+                cgpa = v.cgpa,
                 updated_at = now()
            from unnest(
              $1::text[],
@@ -1080,8 +1113,9 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
              $5::text[],
              $6::text[],
              $7::integer[],
-             $8::integer[]
-           ) as v(user_id, full_name, email, roll_number, branch, section, year, semester)
+             $8::integer[],
+             $9::double precision[]
+           ) as v(user_id, full_name, email, roll_number, branch, section, year, semester, cgpa)
           where p.user_id = v.user_id`,
         [
           chunk.map(p => p.userId),
@@ -1092,6 +1126,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
           chunk.map(p => p.section),
           chunk.map(p => p.year),
           chunk.map(p => p.semester),
+          chunk.map(p => p.cgpa),
         ]
       );
     }
@@ -1101,6 +1136,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
       created,
       updated,
       namedCount,
+      cgpaCount,
       placeholderCount: deduped.length - namedCount,
       skipped,
     };
@@ -1192,6 +1228,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
               section: item.section,
               year: item.year,
               semester: item.semester,
+              cgpa: item.cgpa !== null && item.cgpa !== undefined ? item.cgpa : null,
               ...Object.fromEntries(ALL_PLATFORMS.map(pl => [`${pl}Handle`, null])),
               platformStats: emptyStatsJson(),
               contests: [],
@@ -1212,6 +1249,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
             if (item.section) profile.section = item.section;
             if (item.year) profile.year = item.year;
             if (item.semester) profile.semester = item.semester;
+            if (item.cgpa !== null && item.cgpa !== undefined) profile.cgpa = item.cgpa;
             await profile.save();
           }
         } catch (err) {
@@ -1219,7 +1257,8 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
         }
       }
 
-      return { totalRows: deduped.length, created, updated, namedCount, placeholderCount: deduped.length - namedCount, skipped };
+      const cgpaCount = deduped.filter(x => x.cgpa !== null && x.cgpa !== undefined).length;
+      return { totalRows: deduped.length, created, updated, namedCount, cgpaCount, placeholderCount: deduped.length - namedCount, skipped };
     },
 
     async importFileBuffer(buffer, { resetPasswords = false, originalName = '', mimeType = '' } = {}) {
@@ -1254,6 +1293,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
             Section: p.section || '',
             Year: p.year || '',
             Semester: p.semester || (p.year ? inferSemesterForYear(p.year) : ''),
+            CGPA: p.cgpa ?? '',
             Email: p.email && !p.email.endsWith('@students.skillboard.local') ? p.email : '',
           }))
         : [
@@ -1264,13 +1304,14 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
               Section: '',
               Year: '',
               Semester: '',
+              CGPA: '',
               Email: '',
             },
           ];
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(rows);
-      ws['!cols'] = [{ wch: 16 }, { wch: 28 }, { wch: 12 }, { wch: 10 }, { wch: 7 }, { wch: 10 }, { wch: 30 }];
+      ws['!cols'] = [{ wch: 16 }, { wch: 28 }, { wch: 12 }, { wch: 10 }, { wch: 7 }, { wch: 10 }, { wch: 9 }, { wch: 30 }];
       XLSX.utils.book_append_sheet(wb, ws, 'RVRJC_Students');
       return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
     },
@@ -1298,6 +1339,7 @@ export function createAdminStudentService({ pool = null, UserModel, ProfileModel
           section: p.section || '',
           year: p.year || '',
           semester: p.semester || (p.year ? p.year * 2 - 1 : ''),
+          cgpa: p.cgpa !== null && p.cgpa !== undefined ? Number(p.cgpa) : null,
           skillScore: p.skillScore || 0,
           totalProblemsSolved: p.totalProblemsSolved || 0,
           totalContestsAttended: p.totalContestsAttended || 0,

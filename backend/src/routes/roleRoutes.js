@@ -46,6 +46,7 @@ function toRosterRow(p) {
     section: p.section || '',
     year: p.year || '',
     semester: p.semester || (p.year ? p.year * 2 - 1 : ''),
+    cgpa: p.cgpa !== null && p.cgpa !== undefined ? Number(p.cgpa) : null,
     skillScore: p.skillScore || 0,
     totalProblemsSolved: p.totalProblemsSolved || 0,
     totalContestsAttended: p.totalContestsAttended || 0,
@@ -113,13 +114,13 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
         const branch = String(req.user.branch || '').trim().toUpperCase();
         if (!branch) throw new AppError(403, 'No branch assigned.');
         const branchProfiles = await ProfileModel.find({ branch: new RegExp(`^${branch}$`, 'i') }).sort({ rollNumber: 1 });
-        const header = ['Roll No', 'Full Name', 'Branch', 'Section', 'Year', 'Score', 'Solved', 'Contests', 'Streak', 'LC Rating', 'CC Rating', 'CF Rating', 'GitHub Contribs', 'Connected Platforms'];
+        const header = ['Roll No', 'Full Name', 'Branch', 'Section', 'Year', 'CGPA', 'Score', 'Solved', 'Contests', 'Streak', 'LC Rating', 'CC Rating', 'CF Rating', 'GitHub Contribs', 'Connected Platforms'];
         const lines = [
           header.join(','),
           ...branchProfiles.map(p => {
             const r = toRosterRow(p);
             const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-            return [r.rollNumber, r.fullName, r.branch, r.section, r.year, r.skillScore, r.totalProblemsSolved, r.totalContestsAttended, r.consistencyStreak, r.leetcodeRating, r.codechefRating, r.codeforcesRating, r.githubContributions, r.connectedCount].map(esc).join(',');
+            return [r.rollNumber, r.fullName, r.branch, r.section, r.year, r.cgpa ?? '', r.skillScore, r.totalProblemsSolved, r.totalContestsAttended, r.consistencyStreak, r.leetcodeRating, r.codechefRating, r.codeforcesRating, r.githubContributions, r.connectedCount].map(esc).join(',');
           }),
         ];
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -345,6 +346,7 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
             Branch: b.branch || '',
             Section: b.section || '',
             Year: b.year || '',
+            CGPA: b.cgpa ?? '',
             Email: b.email || '',
           },
         ]);

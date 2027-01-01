@@ -173,6 +173,7 @@ export default function HodStudentsPage() {
                     <th>Student Name</th>
                     <th>Sec</th>
                     <th>Year</th>
+                    <th>CGPA</th>
                     <th>Score</th>
                     <th>Solved</th>
                     <th>Contests</th>
@@ -194,6 +195,7 @@ export default function HodStudentsPage() {
                         <td>{s.fullName}</td>
                         <td>{s.section || '—'}</td>
                         <td className="sb-nowrap">{s.year ? `Year ${s.year}` : '—'}</td>
+                        <td className="sb-nowrap">{s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '—'}</td>
                         <td><strong>{s.connectedCount > 0 || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong></td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.totalProblemsSolved) : '—'}</td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.totalContestsAttended) : '—'}</td>

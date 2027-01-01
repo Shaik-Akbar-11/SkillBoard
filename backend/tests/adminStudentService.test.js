@@ -138,9 +138,9 @@ test('upsertStudents uses bulk Postgres queries and derives academic year from r
 
   const result = await svc.upsertStudents(
     [
-      { 'Roll No': 'Y24CM001', 'Full Name': 'Alice', Section: 'A', Year: 1 }, // stale Year=1 overridden -> 3
-      { 'Roll No': 'Y25CS002', 'Full Name': 'Bob', Section: 'B' },           // missing Year -> 2, Branch -> CSE
-      { 'Roll No': 'Y24CM001', 'Full Name': 'Alice Updated', Section: 'A' }, // deduped
+      { 'Roll No': 'Y24CM001', 'Full Name': 'Alice', Section: 'A', Year: 1, CGPA: '8.745' }, // stale Year=1 overridden -> 3, CGPA rounded -> 8.75
+      { 'Roll No': 'Y25CS002', 'Full Name': 'Bob', Section: 'B', GPA: '12.5' },            // out-of-range CGPA ignored -> null
+      { 'Roll No': 'Y24CM001', 'Full Name': 'Alice Updated', Section: 'A' },              // blank CGPA keeps 8.75
     ],
     { referenceDate: DEC_2026 }
   );
@@ -148,12 +148,14 @@ test('upsertStudents uses bulk Postgres queries and derives academic year from r
   assert.equal(result.totalRows, 2);
   assert.equal(result.created, 2);
   assert.equal(result.updated, 0);
+  assert.equal(result.cgpaCount, 1);
 
   // Only 2 SELECTs + 1 bulk users INSERT + 1 bulk profiles INSERT = 4 queries total!
   assert.equal(queries.length, 4);
   const profileInsert = queries[3].params;
-  // $5=branch, $7=year, $8=semester
+  // $5=branch, $7=year, $8=semester, $9=cgpa
   assert.deepEqual(profileInsert[4], ['CSM', 'CSE']);
   assert.deepEqual(profileInsert[6], [3, 2]);
   assert.deepEqual(profileInsert[7], [5, 3]);
+  assert.deepEqual(profileInsert[8], [8.75, null]);
 });
