@@ -518,18 +518,54 @@ export default function RoleLeaderboardPage({ role }) {
 
         <div className="sb-lb-row sb-lb-row-split">
           <div className="sb-filter-controls">
-            {isAdmin && (
-              <select
-                className="input sb-lb-select"
-                aria-label="Filter by branch"
-                value={branchFilter}
-                onChange={e => selectBranch(e.target.value)}
-              >
-                <option value="">All Branches</option>
-                {branchChoices.filter(b => availableBranches.includes(b) || b === branchFilter).map(b => (
-                  <option key={b} value={b}>{b}</option>
+            <div className="sb-lb-inline-group">
+              <span className="sb-lb-label">Year</span>
+              <div className="sb-segmented" role="tablist" aria-label="Filter by year">
+                <button type="button" role="tab" aria-pressed={yearFilter === ''} onClick={() => selectYear('')}>
+                  All
+                </button>
+                {YEARS.map(yr => (
+                  <button
+                    key={yr}
+                    type="button"
+                    role="tab"
+                    aria-pressed={yearFilter === String(yr)}
+                    onClick={() => selectYear(String(yr))}
+                  >
+                    Y{yr}
+                  </button>
                 ))}
-              </select>
+              </div>
+            </div>
+
+            <div className="sb-lb-inline-group">
+              <span className="sb-lb-label">CGPA</span>
+              <div className="sb-segmented" role="tablist" aria-label="Filter by minimum CGPA">
+                {MIN_CGPA_PRESETS.map(p => (
+                  <button
+                    key={p.value || 'all'}
+                    type="button"
+                    role="tab"
+                    aria-pressed={minCgpa === p.value}
+                    onClick={() => selectMinCgpa(p.value)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {isAdmin && (
+              <div className="sb-segmented" role="tablist" aria-label="Filter by branch">
+                <button type="button" role="tab" aria-pressed={branchFilter === ''} onClick={() => selectBranch('')}>
+                  All Branches
+                </button>
+                {branchChoices.filter(b => availableBranches.includes(b) || b === branchFilter).map(b => (
+                  <button key={b} type="button" role="tab" aria-pressed={branchFilter === b} onClick={() => selectBranch(b)}>
+                    {b}
+                  </button>
+                ))}
+              </div>
             )}
 
             <select
@@ -541,30 +577,6 @@ export default function RoleLeaderboardPage({ role }) {
               <option value="">All Sections</option>
               {sectionChoices.map(sec => (
                 <option key={sec} value={sec}>Section {sec}</option>
-              ))}
-            </select>
-
-            <select
-              className="input sb-lb-select"
-              aria-label="Filter by year"
-              value={yearFilter}
-              onChange={e => selectYear(e.target.value)}
-            >
-              <option value="">All Years</option>
-              {YEARS.map(yr => (
-                <option key={yr} value={String(yr)}>Year {yr}</option>
-              ))}
-            </select>
-
-            <select
-              className="input sb-lb-select"
-              aria-label="Filter by minimum CGPA"
-              value={minCgpa}
-              onChange={e => selectMinCgpa(e.target.value)}
-            >
-              <option value="">Any CGPA</option>
-              {MIN_CGPA_PRESETS.filter(p => p.value).map(p => (
-                <option key={p.value} value={p.value}>CGPA {p.label}</option>
               ))}
             </select>
 
