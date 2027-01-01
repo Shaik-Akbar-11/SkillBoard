@@ -11,8 +11,15 @@ export function Brand() {
 const HIGHLIGHTS = [
   ['12', 'Coding Platforms', 'LeetCode, CodeChef, Codeforces, GFG, HackerRank, GitHub, AtCoder & more'],
   ['Top 10 / 50', 'Smart Shortlists', 'Fair competition tie rankings, branch/section filters & one-click CSV export'],
-  ['PDF Verified', 'Achievements', 'Merit & Participation records with PDF certificate uploads and live scoring'],
-  ['Live Sync', 'Projects Hub', 'GitHub repo & live demo submissions reviewed directly by HODs and Admin'],
+  ['PDF Verified', 'Achievements', 'Merit, Participation & Certificate records with PDF uploads and live scoring'],
+  ['Per College', 'Custom Setup', 'Adapts to any institution’s branches, roll format, grading weights & placement rules'],
+];
+
+const STUDENT_BENEFITS = [
+  ['01', 'One Unified Coding Profile', 'Connect all your coding handles once and track problems solved, ratings, streaks, and contests in one live dashboard.'],
+  ['02', 'Fair Ranks & Head-to-Head', 'See where you stand across your section, branch, and campus with tie-aware rankings and peer-to-peer comparisons.'],
+  ['03', 'Verified Showcase Portfolio', 'Post your projects, hackathon wins, participations, and course certificates (PDF) — all adding to your Skill Score.'],
+  ['04', 'Placement-Ready PDF Report', 'Download a crisp, formatted coding & achievements report anytime to share with faculty, placement cells, or recruiters.'],
 ];
 
 const MODULES = [
@@ -21,7 +28,7 @@ const MODULES = [
     title: 'Student Module',
     accent: '#126597',
     points: [
-      'Track 12 coding platforms with live auto-sync & slide-over stats drawer',
+      'Track 12 coding platforms with live auto-sync & detailed stats view',
       'Leaderboards by College, Branch & Section with fair tie rankings',
       'Contest history logs, Head-to-Head comparisons & rating trend charts',
       'Post Achievements (with PDF certificates) and Projects for Skill Score points',
@@ -31,26 +38,26 @@ const MODULES = [
   },
   {
     tag: '02 · Department',
-    title: 'HOD Module',
+    title: 'HOD & Faculty Module',
     accent: '#086342',
     points: [
       'Branch-isolated overview of every student and section adoption rate',
-      'Coding-stats-first roster with full profile drawer & direct contact actions',
+      'Coding-stats-first roster, placement eligibility & weekly progress reports',
       'Shortlist Top 10, 25, 50, 100 or custom N coders with checkbox CSV export',
-      'Review verified student Achievements (PDFs) and Projects in your branch',
+      'Live notification bell for student requests and verified portfolio reviews',
     ],
-    cta: 'Open HOD Portal',
+    cta: 'Open HOD / Staff Portal',
     role: 'HOD',
   },
   {
-    tag: '03 · College',
+    tag: '03 · Institution',
     title: 'Admin Module',
     accent: '#3730a3',
     points: [
-      'College-wide dashboard across every department, section & coding metric',
-      'Bulk Excel student roster import & common default password controls',
-      'Create and manage branch HOD accounts with strict role separation',
-      'Inspect every student’s full stats, contact options, projects & certificates',
+      'College-wide analytics across every department, section & coding metric',
+      'Smart multi-sheet Excel roster import with auto year & branch detection',
+      'Configurable grading weights, placement thresholds & semester promotions',
+      'Create and manage HOD, Deputy HOD & Faculty accounts with strict isolation',
     ],
     cta: 'Open Admin Portal',
     role: 'ADMIN',
@@ -74,12 +81,12 @@ export default function Home() {
           </div>
         </header>
         <div className="pitch">
-          <span className="sb-eyebrow" style={{ marginBottom: 12 }}>RVR &amp; JC College of Engineering</span>
+          <span className="sb-eyebrow" style={{ marginBottom: 12 }}>Built for Every College &amp; University</span>
           <h1>Your campus<br />coding hub</h1>
           <p>
             {user
               ? `Signed in as ${user.fullName}. Return to your workspace anytime to track coding stats, leaderboards, achievements, and projects.`
-              : 'One unified platform for coding analytics, verified achievements, student projects, and placement shortlists.'}
+              : 'Tailored to each institution — one unified platform for coding analytics, verified achievements, student projects, and placement shortlists.'}
           </p>
           <div className="actions">
             <Link className="pill" to={ctaTo}>{ctaLabel} <span>→</span></Link>
@@ -100,9 +107,25 @@ export default function Home() {
         </div>
 
         <div className="sb-highlights-head">
-          <span className="sb-eyebrow">Built For RVR &amp; JC</span>
+          <span className="sb-eyebrow">For Students</span>
+          <h2>What Students Get</h2>
+          <p>Everything you need to stay consistent, stand out, and walk into placements with proof.</p>
+        </div>
+
+        <div className="sb-highlights-stats">
+          {STUDENT_BENEFITS.map(([num, title, desc]) => (
+            <article key={title} className="sb-highlight-stat">
+              <strong>{num}</strong>
+              <b>{title}</b>
+              <small>{desc}</small>
+            </article>
+          ))}
+        </div>
+
+        <div className="sb-highlights-head">
+          <span className="sb-eyebrow">Configured Per College</span>
           <h2>Three Dedicated Modules</h2>
-          <p>Purpose-built workspaces for students, department heads, and college administrators.</p>
+          <p>Purpose-built workspaces customized for any institution’s students, faculty, HODs, and administrators.</p>
         </div>
 
         <div className="sb-module-grid">

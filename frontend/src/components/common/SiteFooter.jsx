@@ -16,7 +16,7 @@ export default function SiteFooter({ compact = false }) {
     return (
       <footer className="sb-footer sb-footer-compact" aria-label="SkillKrama modules footer">
         <div className="sb-footer-compact-inner">
-          <span><strong>SkillKrama</strong> · RVR &amp; JC College of Engineering</span>
+          <span><strong>SkillKrama</strong> · For Colleges &amp; Universities</span>
           <div className="sb-footer-links">
             <Link to={linkFor('STUDENT')}>Student Module</Link>
             <span aria-hidden="true">·</span>
@@ -35,7 +35,7 @@ export default function SiteFooter({ compact = false }) {
       <div className="sb-footer-grid">
         <div className="sb-footer-brand">
           <strong>SkillKrama</strong>
-          <p>RVR &amp; JC College of Engineering — Unified coding analytics, projects, achievements &amp; placement shortlist hub.</p>
+          <p>Configurable for any college or university — unified coding analytics, projects, achievements &amp; placement shortlist hub.</p>
         </div>
 
         <div>
@@ -70,7 +70,7 @@ export default function SiteFooter({ compact = false }) {
       </div>
 
       <div className="sb-footer-bottom">
-        <span>© {year} RVR &amp; JC College of Engineering · SkillKrama</span>
+        <span>© {year} SkillKrama · Built for Engineering Colleges &amp; Universities</span>
         <span>Student · HOD · Admin</span>
       </div>
     </footer>
