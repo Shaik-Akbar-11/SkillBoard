@@ -97,7 +97,7 @@ export default function LeaderboardPage() {
         <section className="sb-empty-cta sb-empty-cta-compact" aria-label="Unranked notice">
           <div className="sb-empty-cta-copy">
             <h3>You are currently Unranked</h3>
-            <p>Connect at least one coding platform handle so SkillBoard can calculate your Skill Score and place you on the leaderboard.</p>
+            <p>Connect at least one coding platform handle so SkillKrama can calculate your Skill Score and place you on the leaderboard.</p>
           </div>
           <Link className="sb-cta-btn" to="/student/platforms">+ Connect Coding Platforms</Link>
         </section>

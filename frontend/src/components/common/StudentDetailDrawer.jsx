@@ -101,9 +101,9 @@ export default function StudentDetailDrawer({
   const email = student?.email || '';
   const isPlaceholderEmail = !email || email.endsWith('@students.skillboard.local');
   const roll = student?.rollNumber || '';
-  const mailSubject = encodeURIComponent(`SkillBoard — Coding Progress (${roll || student?.fullName || 'Student'})`);
+  const mailSubject = encodeURIComponent(`SkillKrama — Coding Progress (${roll || student?.fullName || 'Student'})`);
   const mailBody = encodeURIComponent(
-    `Hello ${student?.fullName || 'Student'},\n\nPlease review and update your SkillBoard coding profiles.\n\nRegards,\nRVR & JC College of Engineering`
+    `Hello ${student?.fullName || 'Student'},\n\nPlease review and update your SkillKrama coding profiles.\n\nRegards,\nRVR & JC College of Engineering`
   );
 
   const connectedPlatforms = student ? PLATFORMS.filter(p => Boolean(student[p.key + 'Handle'])) : [];

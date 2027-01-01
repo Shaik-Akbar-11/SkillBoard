@@ -49,7 +49,7 @@ export default function StudentContactPage() {
       <header className="sb-compact-head">
         <div>
           <h1>Contact Requests</h1>
-          <p>Reach your department HOD or SkillBoard Admin for infrastructure, subjects, placements, profile updates, or technical support.</p>
+          <p>Reach your department HOD or SkillKrama Admin for infrastructure, subjects, placements, profile updates, or technical support.</p>
         </div>
       </header>
 

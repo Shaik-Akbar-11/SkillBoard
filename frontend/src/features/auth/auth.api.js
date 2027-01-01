@@ -47,7 +47,7 @@ export async function request(path, { method = 'GET', body, token, fetcher = glo
     if (error?.name === 'AbortError') {
       throw new ApiError('Request timed out. Please try again.', 408);
     }
-    throw new ApiError('Cannot reach SkillBoard. Check your connection and try again.');
+    throw new ApiError('Cannot reach SkillKrama. Check your connection and try again.');
   } finally { clearTimeout(timer); }
 }
 const path = '/auth';

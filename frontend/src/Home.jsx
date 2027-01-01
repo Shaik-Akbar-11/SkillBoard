@@ -5,7 +5,7 @@ import SiteFooter from './components/common/SiteFooter.jsx';
 import ThemeToggle from './components/common/ThemeToggle.jsx';
 
 export function Brand() {
-  return <Link className="brand" to="/"><i aria-hidden="true" />SkillBoard</Link>;
+  return <Link className="brand" to="/"><i aria-hidden="true" />SkillKrama</Link>;
 }
 
 const HIGHLIGHTS = [
@@ -60,7 +60,7 @@ const MODULES = [
 export default function Home() {
   const { user } = useAuth();
   const ctaTo = user ? roleHome(user.role) : '/login';
-  const ctaLabel = user ? 'Go to Dashboard' : 'Sign in to SkillBoard';
+  const ctaLabel = user ? 'Go to Dashboard' : 'Sign in to SkillKrama';
   const topLabel = user ? 'Dashboard' : 'Sign in';
 
   return (
@@ -88,7 +88,7 @@ export default function Home() {
         </div>
       </main>
 
-      <section id="modules" className="sb-landing-highlights" aria-label="SkillBoard highlights">
+      <section id="modules" className="sb-landing-highlights" aria-label="SkillKrama highlights">
         <div className="sb-highlights-stats">
           {HIGHLIGHTS.map(([big, title, sub]) => (
             <article key={title} className="sb-highlight-stat">

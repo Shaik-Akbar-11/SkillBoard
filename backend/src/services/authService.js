@@ -112,7 +112,7 @@ export function createAuthService({ UserModel, RefreshTokenModel, jwtService, al
       }
       const exists = await UserModel.exists({ role: 'ADMIN' });
       if (exists) return false;
-      await createUser({ fullName: 'SkillBoard Admin', email, password }, 'ADMIN');
+      await createUser({ fullName: 'SkillKrama Admin', email, password }, 'ADMIN');
       return true;
     },
 

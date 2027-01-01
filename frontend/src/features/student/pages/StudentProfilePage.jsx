@@ -209,7 +209,7 @@ export default function StudentProfilePage() {
       {connectedCount === 0 ? (
         <section className="sb-empty-cta" aria-label="Connect coding handles call to action">
           <div className="sb-empty-cta-copy">
-            <span className="sb-eyebrow">Get Started on SkillBoard</span>
+            <span className="sb-eyebrow">Get Started on SkillKrama</span>
             <h2>Connect Your First Coding Profile</h2>
             <p>
               You currently have <b>0 coding profiles connected</b>, so you are marked <b>Unranked</b> on the leaderboards.
@@ -237,7 +237,7 @@ export default function StudentProfilePage() {
           <div className="spread">
             <div>
               <h2>Connected Coding Handles ({connectedCount})</h2>
-              <p className="sb-muted">Live handles linked to your SkillBoard account and their latest sync status.</p>
+              <p className="sb-muted">Live handles linked to your SkillKrama account and their latest sync status.</p>
             </div>
             <Link className="secondary" to="/student/platforms">Edit / Add Platforms</Link>
           </div>

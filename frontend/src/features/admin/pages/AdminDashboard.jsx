@@ -60,7 +60,7 @@ export default function AdminDashboard() {
           <div className="sb-hero-avatar">{initialsOf(user?.fullName || 'Admin')}</div>
           <div>
             <span className="sb-eyebrow">RVR &amp; JC · Administration</span>
-            <h1>{user?.fullName || 'SkillBoard Admin'}</h1>
+            <h1>{user?.fullName || 'SkillKrama Admin'}</h1>
             <p className="sb-hero-sub">
               <span>{user?.email}</span>
               <span>·</span>

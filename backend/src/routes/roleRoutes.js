@@ -199,7 +199,7 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
           section: req.query.section,
         });
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', `attachment; filename="SkillBoard-Weekly-${branch}-${weekStart}.xlsx"`);
+        res.setHeader('Content-Disposition', `attachment; filename="SkillKrama-Weekly-${branch}-${weekStart}.xlsx"`);
         res.send(buffer);
       })
     );
@@ -497,7 +497,7 @@ export function createAdminRouter({ authService, adminStudentService, authMiddle
           section: req.query.section,
         });
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', `attachment; filename="SkillBoard-Weekly-${weekStart}.xlsx"`);
+        res.setHeader('Content-Disposition', `attachment; filename="SkillKrama-Weekly-${weekStart}.xlsx"`);
         res.send(buffer);
       })
     );

@@ -113,7 +113,7 @@ export default function RolePlacementPage({ role }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `SkillBoard-Placement-${onlyEligible ? 'Eligible' : 'All'}.csv`;
+    a.download = `SkillKrama-Placement-${onlyEligible ? 'Eligible' : 'All'}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }

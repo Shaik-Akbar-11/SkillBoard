@@ -112,7 +112,7 @@ export default function RolePlatformStatsPage({ role }) {
       const { autoTable } = await import('jspdf-autotable');
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
       doc.setFillColor(6, 27, 61).rect(0, 0, 210, 28, 'F');
-      doc.setTextColor(255).setFontSize(16).text('SkillBoard - Platform Statistics Report', 14, 13);
+      doc.setTextColor(255).setFontSize(16).text('SkillKrama - Platform Statistics Report', 14, 13);
       doc.setFontSize(9).setTextColor(200, 225, 245)
         .text(`Scope: ${isAdmin ? (branch || 'All Departments') : (pData.branch || 'Department')}  |  Students: ${pData.totalStudents}`, 14, 21);
 
@@ -124,7 +124,7 @@ export default function RolePlatformStatsPage({ role }) {
         ]),
         headStyles: { fillColor: [6, 27, 61] },
       });
-      doc.save('SkillBoard-Platform-Statistics.pdf');
+      doc.save('SkillKrama-Platform-Statistics.pdf');
     } catch {
       setError('Could not export PDF.');
     }
@@ -144,7 +144,7 @@ export default function RolePlatformStatsPage({ role }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `SkillBoard-Weekly-Progress-${wData.thisWeek.start}.xlsx`;
+      a.download = `SkillKrama-Weekly-Progress-${wData.thisWeek.start}.xlsx`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

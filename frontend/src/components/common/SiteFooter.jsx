@@ -14,9 +14,9 @@ export default function SiteFooter({ compact = false }) {
 
   if (compact) {
     return (
-      <footer className="sb-footer sb-footer-compact" aria-label="SkillBoard modules footer">
+      <footer className="sb-footer sb-footer-compact" aria-label="SkillKrama modules footer">
         <div className="sb-footer-compact-inner">
-          <span><strong>SkillBoard</strong> · RVR &amp; JC College of Engineering</span>
+          <span><strong>SkillKrama</strong> · RVR &amp; JC College of Engineering</span>
           <div className="sb-footer-links">
             <Link to={linkFor('STUDENT')}>Student Module</Link>
             <span aria-hidden="true">·</span>
@@ -31,10 +31,10 @@ export default function SiteFooter({ compact = false }) {
   }
 
   return (
-    <footer className="sb-footer" aria-label="SkillBoard footer">
+    <footer className="sb-footer" aria-label="SkillKrama footer">
       <div className="sb-footer-grid">
         <div className="sb-footer-brand">
-          <strong>SkillBoard</strong>
+          <strong>SkillKrama</strong>
           <p>RVR &amp; JC College of Engineering — Unified coding analytics, projects, achievements &amp; placement shortlist hub.</p>
         </div>
 
@@ -70,7 +70,7 @@ export default function SiteFooter({ compact = false }) {
       </div>
 
       <div className="sb-footer-bottom">
-        <span>© {year} RVR &amp; JC College of Engineering · SkillBoard</span>
+        <span>© {year} RVR &amp; JC College of Engineering · SkillKrama</span>
         <span>Student · HOD · Admin</span>
       </div>
     </footer>

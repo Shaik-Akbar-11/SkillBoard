@@ -3,7 +3,7 @@ export const REQUEST_AREAS = [
   { value: 'SUBJECT', label: 'Subject / Academics', short: 'Subject', tone: 'subject' },
   { value: 'PLACEMENTS', label: 'Placements', short: 'Placements', tone: 'placements' },
   { value: 'PROFILE', label: 'Profile / Data', short: 'Profile', tone: 'profile' },
-  { value: 'TECHNICAL', label: 'Technical / SkillBoard', short: 'Technical', tone: 'technical' },
+  { value: 'TECHNICAL', label: 'Technical / SkillKrama', short: 'Technical', tone: 'technical' },
   { value: 'GENERAL', label: 'General', short: 'General', tone: 'general' },
 ];
 

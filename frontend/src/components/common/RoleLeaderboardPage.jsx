@@ -371,7 +371,7 @@ export default function RoleLeaderboardPage({ role }) {
     : (branchLabel ? `${branchLabel} Rankings` : 'Department Rankings');
 
   const mailtoHref = realSelectedEmails.length
-    ? `mailto:?bcc=${encodeURIComponent(realSelectedEmails.join(','))}&subject=${encodeURIComponent('SkillBoard — Selected Students Notice')}`
+    ? `mailto:?bcc=${encodeURIComponent(realSelectedEmails.join(','))}&subject=${encodeURIComponent('SkillKrama — Selected Students Notice')}`
     : '';
 
   return (
