@@ -8,9 +8,19 @@ import '../../features/student/pages/student.css';
 
 const PAGE_SIZE = 15;
 const TOP_PRESETS = [0, 10, 25, 50, 100]; // 0 = All
+const MIN_CGPA_PRESETS = [
+  { value: '', label: 'All' },
+  { value: '6.5', label: '6.5+' },
+  { value: '7', label: '7.0+' },
+  { value: '7.5', label: '7.5+' },
+  { value: '8', label: '8.0+' },
+  { value: '8.5', label: '8.5+' },
+  { value: '9', label: '9.0+' },
+];
 
 const METRICS = [
   { key: 'skillScore', label: 'Skill Score', short: 'Score' },
+  { key: 'cgpa', label: 'CGPA', short: 'CGPA' },
   { key: 'totalProblemsSolved', label: 'Problems Solved', short: 'Solved' },
   { key: 'totalContestsAttended', label: 'Contests', short: 'Contests' },
   { key: 'consistencyStreak', label: 'Streak', short: 'Streak', suffix: 'd' },
@@ -24,8 +34,20 @@ function isRealEmail(email) {
   return Boolean(email && !email.endsWith('@students.skillboard.local'));
 }
 
+function hasValidCgpa(student) {
+  return student?.cgpa !== null && student?.cgpa !== undefined && student?.cgpa !== '' && Number.isFinite(Number(student.cgpa));
+}
+
 function metricValue(student, key) {
+  if (key === 'cgpa') {
+    return hasValidCgpa(student) ? Math.round(Number(student.cgpa) * 100 + 1e-9) / 100 : 0;
+  }
   return Number(student?.[key] || 0);
+}
+
+function formatMetricValue(val, metricObj) {
+  if (metricObj.key === 'cgpa') return Number(val).toFixed(2);
+  return `${fmtNum(val)}${metricObj.suffix || ''}`;
 }
 
 function rankStudents(list, metricKey) {
@@ -33,7 +55,8 @@ function rankStudents(list, metricKey) {
   const unranked = [];
 
   for (const s of list) {
-    if ((s.connectedCount || 0) > 0) ranked.push(s);
+    const eligible = metricKey === 'cgpa' ? hasValidCgpa(s) : (s.connectedCount || 0) > 0;
+    if (eligible) ranked.push(s);
     else unranked.push(s);
   }
 
@@ -123,6 +146,7 @@ export default function RoleLeaderboardPage({ role }) {
   const [branchFilter, setBranchFilter] = useState(params.get('branch') || '');
   const [sectionFilter, setSectionFilter] = useState(params.get('section') || '');
   const [yearFilter, setYearFilter] = useState(params.get('year') || '');
+  const [minCgpa, setMinCgpa] = useState(params.get('minCgpa') || '');
   const [search, setSearch] = useState('');
   const [metric, setMetric] = useState(METRICS.some(m => m.key === params.get('metric')) ? params.get('metric') : 'skillScore');
   const [topN, setTopN] = useState(() => {
@@ -178,8 +202,12 @@ export default function RoleLeaderboardPage({ role }) {
 
   const { rankedAll, filteredEntries, displayedEntries, rankedCount, unrankedCount } = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const minCgpaNum = minCgpa !== '' && Number.isFinite(Number(minCgpa)) ? Number(minCgpa) : null;
     const scoped = students.filter(s => {
       if (yearFilter && String(s.year || '') !== yearFilter) return false;
+      if (minCgpaNum !== null) {
+        if (!hasValidCgpa(s) || Number(s.cgpa) < minCgpaNum) return false;
+      }
       return true;
     });
     const allRanked = rankStudents(scoped, metric);
@@ -202,11 +230,11 @@ export default function RoleLeaderboardPage({ role }) {
       rankedCount: rankedOnlyCount,
       unrankedCount: unrankedOnlyCount,
     };
-  }, [students, metric, linkedOnly, search, topN, yearFilter]);
+  }, [students, metric, linkedOnly, search, topN, yearFilter, minCgpa]);
 
   useEffect(() => {
     setPage(1);
-  }, [metric, linkedOnly, search, topN, yearFilter]);
+  }, [metric, linkedOnly, search, topN, yearFilter, minCgpa]);
 
   function applyTop(n) {
     setTopN(n);
@@ -249,6 +277,22 @@ export default function RoleLeaderboardPage({ role }) {
     next.delete('semester');
     if (yr) next.set('year', yr);
     else next.delete('year');
+    setParams(next);
+  }
+
+  function selectMetric(nextMetric) {
+    setMetric(nextMetric);
+    const next = new URLSearchParams(params);
+    if (nextMetric && nextMetric !== 'skillScore') next.set('metric', nextMetric);
+    else next.delete('metric');
+    setParams(next);
+  }
+
+  function selectMinCgpa(val) {
+    setMinCgpa(val);
+    const next = new URLSearchParams(params);
+    if (val) next.set('minCgpa', val);
+    else next.delete('minCgpa');
     setParams(next);
   }
 
@@ -380,7 +424,7 @@ export default function RoleLeaderboardPage({ role }) {
       <header className="sb-compact-head">
         <div>
           <h1>{heading}</h1>
-          <p>Shortlist Top 10, Top 25, Top 50, or Top 100 coders by any metric, select students, and export or contact them.</p>
+          <p>Shortlist Top 10, Top 25, Top 50, or Top 100 students by CGPA or any coding metric, select students, and export or contact them.</p>
         </div>
         <div className="sb-compact-right">
           <span className="sb-stat-badge">
@@ -454,7 +498,7 @@ export default function RoleLeaderboardPage({ role }) {
                 type="button"
                 role="tab"
                 aria-pressed={metric === m.key}
-                onClick={() => setMetric(m.key)}
+                onClick={() => selectMetric(m.key)}
               >
                 {m.label}
               </button>
@@ -478,6 +522,25 @@ export default function RoleLeaderboardPage({ role }) {
                   onClick={() => selectYear(String(yr))}
                 >
                   Year {yr}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="sb-lb-row">
+          <span className="sb-lb-label">Min CGPA</span>
+          <div className="sb-filter-controls">
+            <div className="sb-segmented" role="tablist" aria-label="Filter by minimum CGPA">
+              {MIN_CGPA_PRESETS.map(p => (
+                <button
+                  key={p.value || 'all'}
+                  type="button"
+                  role="tab"
+                  aria-pressed={minCgpa === p.value}
+                  onClick={() => selectMinCgpa(p.value)}
+                >
+                  {p.label}
                 </button>
               ))}
             </div>
@@ -512,7 +575,7 @@ export default function RoleLeaderboardPage({ role }) {
 
             <div className="sb-segmented" role="tablist" aria-label="Linked filter">
               <button type="button" role="tab" aria-pressed={linkedOnly} onClick={() => setLinkedOnly(true)}>
-                Linked Only ({rankedCount})
+                {metric === 'cgpa' ? `With CGPA (${rankedCount})` : `Linked Only (${rankedCount})`}
               </button>
               <button type="button" role="tab" aria-pressed={!linkedOnly} onClick={() => setLinkedOnly(false)}>
                 Include Unranked ({unrankedCount})
@@ -547,7 +610,7 @@ export default function RoleLeaderboardPage({ role }) {
                     #{entry.rank} {entry.isTied ? '· Tied' : ''}
                   </span>
                   <span className="sb-score-chip">
-                    {fmtNum(entry.value)}{activeMetric.suffix || ''} {activeMetric.short}
+                    {formatMetricValue(entry.value, activeMetric)} {activeMetric.short}
                   </span>
                 </div>
                 <div className="sb-podium-person">
@@ -557,6 +620,7 @@ export default function RoleLeaderboardPage({ role }) {
                     <small>
                       {s.rollNumber || '—'} · {s.branch || branchLabel}{s.section ? ` / ${s.section}` : ''}
                       {s.year ? ` · Year ${s.year}` : ''}
+                      {hasValidCgpa(s) ? ` · CGPA ${Number(s.cgpa).toFixed(2)}` : ''}
                     </small>
                   </div>
                 </div>
@@ -614,8 +678,10 @@ export default function RoleLeaderboardPage({ role }) {
             <h3>No students match this shortlist</h3>
             <p className="sb-muted">
               {linkedOnly && unrankedCount > 0
-                ? 'No linked students match yet. Switch to "Include Unranked" to view pending accounts.'
-                : 'Adjust your search query or branch/section filters above.'}
+                ? (metric === 'cgpa'
+                    ? 'No students with CGPA match this filter yet. Switch to "Include Unranked" to view missing CGPA rows.'
+                    : 'No linked students match yet. Switch to "Include Unranked" to view pending accounts.')
+                : 'Adjust your search query or branch/section/CGPA filters above.'}
             </p>
             {linkedOnly && unrankedCount > 0 && (
               <button type="button" className="secondary sb-inline-btn" onClick={() => setLinkedOnly(false)}>
@@ -642,7 +708,7 @@ export default function RoleLeaderboardPage({ role }) {
                     <th>Student Name</th>
                     <th>{isAdmin ? 'Branch / Sec' : 'Sec'}</th>
                     <th>Year</th>
-                    <th>CGPA</th>
+                    <th className={metric === 'cgpa' ? 'sb-th-active' : ''}>CGPA</th>
                     <th className={metric === 'skillScore' ? 'sb-th-active' : ''}>Score</th>
                     <th className={metric === 'totalProblemsSolved' ? 'sb-th-active' : ''}>Solved</th>
                     <th className={metric === 'totalContestsAttended' ? 'sb-th-active' : ''}>Contests</th>
@@ -658,6 +724,7 @@ export default function RoleLeaderboardPage({ role }) {
                   {visible.map(entry => {
                     const s = entry.student;
                     const checked = selectedIds.has(s.userId);
+                    const hasHandles = (s.connectedCount || 0) > 0;
                     return (
                       <tr
                         key={s.userId}
@@ -688,28 +755,30 @@ export default function RoleLeaderboardPage({ role }) {
                         <td className="sb-nowrap">
                           {s.year ? `Y${s.year}` : '—'}
                         </td>
-                        <td className="sb-nowrap">
-                          {s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '—'}
+                        <td className={`sb-nowrap${metric === 'cgpa' ? ' sb-td-active' : ''}`}>
+                          {hasValidCgpa(s)
+                            ? (metric === 'cgpa' ? <strong>{Number(s.cgpa).toFixed(2)}</strong> : Number(s.cgpa).toFixed(2))
+                            : '—'}
                         </td>
                         <td className={metric === 'skillScore' ? 'sb-td-active' : ''}>
-                          <strong>{entry.isRanked || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong>
+                          <strong>{hasHandles || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong>
                         </td>
                         <td className={metric === 'totalProblemsSolved' ? 'sb-td-active' : ''}>
-                          {entry.isRanked ? fmtNum(s.totalProblemsSolved) : '—'}
+                          {hasHandles ? fmtNum(s.totalProblemsSolved) : '—'}
                         </td>
                         <td className={metric === 'totalContestsAttended' ? 'sb-td-active' : ''}>
-                          {entry.isRanked ? fmtNum(s.totalContestsAttended) : '—'}
+                          {hasHandles ? fmtNum(s.totalContestsAttended) : '—'}
                         </td>
                         <td className={metric === 'consistencyStreak' ? 'sb-td-active' : ''}>
-                          {entry.isRanked ? `${fmtNum(s.consistencyStreak)}d` : '—'}
+                          {hasHandles ? `${fmtNum(s.consistencyStreak)}d` : '—'}
                         </td>
                         <td className={`sb-nowrap${['leetcodeRating', 'codechefRating', 'codeforcesRating'].includes(metric) ? ' sb-td-active' : ''}`}>
-                          {entry.isRanked
+                          {hasHandles
                             ? `${s.leetcodeRating || '—'} / ${s.codechefRating || '—'} / ${s.codeforcesRating || '—'}`
                             : '—'}
                         </td>
                         <td className={metric === 'githubContributions' ? 'sb-td-active' : ''}>
-                          {entry.isRanked ? fmtNum(s.githubContributions) : '—'}
+                          {hasHandles ? fmtNum(s.githubContributions) : '—'}
                         </td>
                         <td className="sb-nowrap">
                           {(s.achievementsCount || 0) + (s.certificatesCount || 0) + (s.projectsCount || 0) > 0 ? (
@@ -721,8 +790,8 @@ export default function RoleLeaderboardPage({ role }) {
                           ) : '—'}
                         </td>
                         <td>
-                          <span className={`sb-status ${entry.isRanked ? 'sb-status-synced' : 'sb-status-unranked'}`}>
-                            {entry.isRanked ? `${s.connectedCount} linked` : 'Unranked'}
+                          <span className={`sb-status ${hasHandles ? 'sb-status-synced' : 'sb-status-unranked'}`}>
+                            {hasHandles ? `${s.connectedCount} linked` : 'Unranked'}
                           </span>
                         </td>
                         <td>
@@ -755,7 +824,7 @@ export default function RoleLeaderboardPage({ role }) {
       </section>
 
       {(selectedStudent || detailLoading || detailError) && (() => {
-        const isCollegeScoreBoard = isAdmin && !branchFilter && !sectionFilter && !yearFilter && metric === 'skillScore';
+        const isCollegeScoreBoard = isAdmin && !branchFilter && !sectionFilter && !yearFilter && !minCgpa && metric === 'skillScore';
         const matchedEntry = isCollegeScoreBoard && selectedStudent
           ? rankedAll.find(e => String(e.student?.userId) === String(selectedStudent.userId))
           : null;
