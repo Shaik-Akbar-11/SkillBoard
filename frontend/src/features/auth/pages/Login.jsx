@@ -15,11 +15,11 @@ const ROLE_TABS = [
   },
   {
     key: 'HOD',
-    label: 'HOD',
-    fieldLabel: 'HOD Email Address',
+    label: 'HOD / Staff',
+    fieldLabel: 'HOD / Faculty Email',
     inputType: 'email',
     placeholder: 'e.g. csm.hod@rvrjc.edu',
-    hint: 'Sign in with the department HOD email created by Admin.',
+    hint: 'Sign in with your department HOD, Deputy HOD, or Faculty email created by Admin.',
   },
   {
     key: 'ADMIN',

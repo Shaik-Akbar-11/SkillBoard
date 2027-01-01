@@ -645,4 +645,56 @@ test('login enforces strict role tab separation without leaking roles on wrong p
     .send({ identifier: 'admin@rvrjc.edu', password: 'Password@123', role: 'ADMIN' });
   assert.equal(adminOk.status, 200);
   assert.equal(adminOk.body.user.role, 'ADMIN');
+
+  // FACULTY & DEPUTY_HOD accounts can sign in on the HOD tab and access branch-scoped /hod endpoints only
+  const hodAccount = await UserModel.findOne({ email: 'hod@rvrjc.edu' });
+  const facUser = await UserModel.create({
+    fullName: 'CSM Faculty',
+    email: 'faculty@rvrjc.edu',
+    branch: 'CSM',
+    passwordHash: hodAccount.passwordHash,
+    role: 'FACULTY',
+    status: 'ACTIVE',
+    credentialVersion: 'v-fac',
+  });
+  assert.ok(facUser._id);
+
+  const facOnStudent = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ identifier: 'faculty@rvrjc.edu', password: 'Password@123', role: 'STUDENT' });
+  assert.equal(facOnStudent.status, 403);
+  assert.match(facOnStudent.body.message, /HOD tab/i);
+
+  const facOnHod = await request(app)
+    .post('/api/v1/auth/login')
+    .set('X-SkillBoard-Request', '1')
+    .send({ identifier: 'faculty@rvrjc.edu', password: 'Password@123', role: 'HOD' });
+  assert.equal(facOnHod.status, 200);
+  assert.equal(facOnHod.body.user.role, 'FACULTY');
+
+  const facDash = await request(app)
+    .get('/api/v1/hod/dashboard')
+    .set('Authorization', `Bearer ${facOnHod.body.accessToken}`);
+  assert.equal(facDash.status, 200);
+  assert.equal(facDash.body.branch, 'CSM');
+
+  const facAdminBlocked = await request(app)
+    .get('/api/v1/admin/dashboard')
+    .set('Authorization', `Bearer ${facOnHod.body.accessToken}`);
+  assert.equal(facAdminBlocked.status, 403);
+});
+
+test('errorHandler maps MulterError LIMIT_FILE_SIZE to HTTP 413', async () => {
+  const { errorHandler } = await import('../src/middleware/auth.js');
+  let statusCode = 0;
+  let payload = null;
+  const res = {
+    status(code) { statusCode = code; return this; },
+    json(body) { payload = body; return this; },
+  };
+  const multerErr = Object.assign(new Error('File too large'), { name: 'MulterError', code: 'LIMIT_FILE_SIZE' });
+  errorHandler(multerErr, {}, res, () => {});
+  assert.equal(statusCode, 413);
+  assert.match(payload?.message || '', /too large/i);
 });

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 const ToastContext = createContext(null);
 
@@ -99,13 +99,13 @@ export function ToastProvider({ children }) {
     };
   }, [push]);
 
-  const api = {
+  const api = useMemo(() => ({
     push,
     success: msg => push(msg, 'success'),
     error: msg => push(msg, 'error'),
     info: msg => push(msg, 'info'),
     dismiss,
-  };
+  }), [push, dismiss]);
 
   return (
     <ToastContext.Provider value={api}>

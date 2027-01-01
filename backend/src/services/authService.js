@@ -133,9 +133,15 @@ export function createAuthService({ UserModel, RefreshTokenModel, jwtService, al
       if (!matches || !user || user.status !== 'ACTIVE') {
         throw unauthorized();
       }
-      if (expectedRole && user.role !== expectedRole) {
-        const label = { STUDENT: 'Student', HOD: 'HOD', ADMIN: 'Admin' }[user.role] || user.role;
-        throw new AppError(403, `Use the ${label} tab to sign in with this account.`);
+      if (expectedRole) {
+        const deptRoles = ['HOD', 'DEPUTY_HOD', 'FACULTY'];
+        const roleMatches = expectedRole === 'HOD'
+          ? deptRoles.includes(user.role)
+          : user.role === expectedRole;
+        if (!roleMatches) {
+          const label = { STUDENT: 'Student', HOD: 'HOD', DEPUTY_HOD: 'HOD', FACULTY: 'HOD', ADMIN: 'Admin' }[user.role] || user.role;
+          throw new AppError(403, `Use the ${label} tab to sign in with this account.`);
+        }
       }
       const sessionId = crypto.randomUUID();
       const secret = randomSecret();

@@ -22,6 +22,11 @@ export function createRateLimiter() {
   return {
     check(key, limit) {
       const now = Date.now();
+      if (buckets.size > 500) {
+        for (const [k, v] of buckets.entries()) {
+          if (now >= v.resetAt) buckets.delete(k);
+        }
+      }
       const entry = buckets.get(key);
       if (!entry || now >= entry.resetAt) {
         buckets.set(key, { count: 1, resetAt: now + WINDOW_MS });
@@ -132,6 +137,12 @@ export function errorHandler(err, _req, res, _next) {
   }
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ message: 'Invalid JSON request body.' });
+  }
+  if (err?.name === 'MulterError') {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ message: 'Uploaded file is too large. Please upload a smaller file.' });
+    }
+    return res.status(400).json({ message: err.message || 'Invalid file upload.' });
   }
   const msg = String(err?.message || '');
   if (

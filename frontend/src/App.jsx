@@ -6,7 +6,7 @@ import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import ProtectedRoute, { SessionGate } from './routes/ProtectedRoute.jsx';
-import { roleHome } from './features/auth/auth.validation.js';
+import { isDeptStaffRole, roleHome } from './features/auth/auth.validation.js';
 import Login from './features/auth/pages/Login.jsx';
 import AccountSettings from './features/auth/pages/AccountSettings.jsx';
 import Dashboard from './features/student/pages/Dashboard.jsx';
@@ -60,7 +60,7 @@ function Shell() {
   if (path === '/') return <SessionGate><Home /></SessionGate>;
 
   const isStudentShell = user?.role === 'STUDENT' && path.startsWith('/student');
-  const isHodShell = user?.role === 'HOD' && path.startsWith('/hod');
+  const isHodShell = isDeptStaffRole(user?.role) && path.startsWith('/hod');
   const isAdminShell = user?.role === 'ADMIN' && path.startsWith('/admin');
 
   return (
@@ -106,7 +106,7 @@ function Shell() {
           <Route path="/student/settings" element={<AccountSettings />} />
         </Route>
 
-        <Route element={<ProtectedRoute role="HOD" />}>
+        <Route element={<ProtectedRoute roles={['HOD', 'DEPUTY_HOD', 'FACULTY']} />}>
           <Route path="/hod" element={<HODDashboard />} />
           <Route path="/hod/students" element={<HodStudentsPage />} />
           <Route path="/hod/leaderboard" element={<RoleLeaderboardPage role="HOD" />} />

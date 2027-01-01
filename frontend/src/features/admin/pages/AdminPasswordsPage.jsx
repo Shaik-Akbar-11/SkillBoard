@@ -45,7 +45,7 @@ export default function AdminPasswordsPage() {
       <header className="sb-compact-head">
         <div>
           <h1>Default Student Password</h1>
-          <p>Control the common password assigned to newly imported RVR &amp; JC students (initially <b>SkillBoard@11</b>).</p>
+          <p>Control the common default password assigned to newly imported RVR &amp; JC student accounts.</p>
         </div>
       </header>
 

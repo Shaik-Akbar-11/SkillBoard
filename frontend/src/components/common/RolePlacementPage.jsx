@@ -19,6 +19,7 @@ export default function RolePlacementPage({ role }) {
   const [statusFilter, setStatusFilter] = useState('all'); // all | eligible | ineligible
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
+  const [availableBranches, setAvailableBranches] = useState([]);
   const [criteriaForm, setCriteriaForm] = useState(null);
   const [showCriteria, setShowCriteria] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -41,8 +42,11 @@ export default function RolePlacementPage({ role }) {
       if (year) qs.set('year', year);
       if (section) qs.set('section', section);
       if (search.trim()) qs.set('q', search.trim());
-      const res = await authorized(`${prefix}/placement?${qs.toString()}`);
+      const reqs = [authorized(`${prefix}/placement?${qs.toString()}`)];
+      if (isAdmin) reqs.push(authorized('/admin/departments').catch(() => ({ departments: [] })));
+      const [res, deptRes] = await Promise.all(reqs);
       setData(res);
+      if (deptRes?.departments) setAvailableBranches(deptRes.departments.map(d => d.code));
       setCriteriaForm(res.criteria);
       setPage(1);
     } catch (err) {
@@ -114,6 +118,7 @@ export default function RolePlacementPage({ role }) {
     URL.revokeObjectURL(url);
   }
 
+  const branchChoices = Array.from(new Set([...availableBranches, ...BRANCHES])).sort();
   const allStudents = data?.students || [];
   const filtered = statusFilter === 'eligible'
     ? allStudents.filter(s => s.eligible)
@@ -236,7 +241,7 @@ export default function RolePlacementPage({ role }) {
             {isAdmin && (
               <select className="input" value={branch} onChange={e => setBranch(e.target.value)} style={{ maxWidth: 160 }}>
                 <option value="">All Branches</option>
-                {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
+                {branchChoices.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
             )}
             <select className="input" value={year} onChange={e => setYear(e.target.value)} style={{ maxWidth: 130 }}>

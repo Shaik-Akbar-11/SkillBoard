@@ -12,6 +12,8 @@ export default function NotificationBell({ role }) {
   const prefix = isAdmin ? '/admin' : '/hod';
   const { authorized } = useAuth();
   const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
 
   const [open, setOpen] = useState(false);
   const [activeRequests, setActiveRequests] = useState([]);
@@ -35,9 +37,9 @@ export default function NotificationBell({ role }) {
         if (fresh.length === 1) {
           const item = fresh[0];
           const area = getRequestArea(item.category);
-          toast.info(`New ${area.short} request from ${item.fullName || 'a student'}: ${item.subject}`);
+          toastRef.current.info(`New ${area.short} request from ${item.fullName || 'a student'}: ${item.subject}`);
         } else if (fresh.length > 1) {
-          toast.info(`${fresh.length} new student requests received.`);
+          toastRef.current.info(`${fresh.length} new student requests received.`);
         }
         seenIdsRef.current = currentIds;
       }
@@ -46,7 +48,7 @@ export default function NotificationBell({ role }) {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [authorized, prefix, toast]);
+  }, [authorized, prefix]);
 
   useEffect(() => {
     fetchRequests({ silent: true });

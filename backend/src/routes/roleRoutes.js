@@ -63,10 +63,10 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
   const router = Router();
   const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-  router.use(authMiddleware.requireAuth, authMiddleware.requireRole('HOD'));
+  router.use(authMiddleware.requireAuth, authMiddleware.requireRole('HOD', 'DEPUTY_HOD', 'FACULTY'));
 
   router.get('/dashboard', (req, res) => {
-    res.json({ user: req.user.toSafeJSON(), role: 'HOD', branch: req.user.branch || null });
+    res.json({ user: req.user.toSafeJSON(), role: req.user.role, branch: req.user.branch || null });
   });
 
   if (ProfileModel) {

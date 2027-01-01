@@ -7,6 +7,7 @@ import '../../student/pages/student.css';
 export default function AdminHodsPage() {
   const { authorized } = useAuth();
   const [hods, setHods] = useState([]);
+  const [availableBranches, setAvailableBranches] = useState([]);
   const [form, setForm] = useState({ fullName: '', email: '', branch: 'CSM', password: '' });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -18,8 +19,12 @@ export default function AdminHodsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await authorized('/admin/overview');
+      const [res, deptRes] = await Promise.all([
+        authorized('/admin/overview'),
+        authorized('/admin/departments').catch(() => ({ departments: [] })),
+      ]);
       setHods(res.hods || []);
+      if (deptRes?.departments) setAvailableBranches(deptRes.departments.map(d => d.code));
     } catch (err) {
       setError(err.message || 'Could not load HOD accounts.');
     } finally {
@@ -67,6 +72,8 @@ export default function AdminHodsPage() {
     }
   }
 
+  const branchChoices = Array.from(new Set([...availableBranches, ...BRANCHES])).sort();
+
   return (
     <main className="sb-page">
       <header className="sb-compact-head">
@@ -95,7 +102,7 @@ export default function AdminHodsPage() {
             <label className="field">
               Assigned Branch
               <select className="input" value={form.branch} onChange={e => setForm({ ...form, branch: e.target.value })}>
-                {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
+                {branchChoices.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
             </label>
             <label className="field">
@@ -142,7 +149,7 @@ export default function AdminHodsPage() {
                           onChange={e => reassignBranch(h.id, e.target.value)}
                         >
                           <option value="">Unassigned</option>
-                          {BRANCHES.map(b => <option key={b} value={b}>{b}</option>)}
+                          {branchChoices.map(b => <option key={b} value={b}>{b}</option>)}
                         </select>
                       </td>
                     </tr>

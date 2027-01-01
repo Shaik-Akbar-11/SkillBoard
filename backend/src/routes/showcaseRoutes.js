@@ -73,7 +73,7 @@ export function createHodShowcaseRouter({ authMiddleware, showcaseService }) {
   const router = Router();
   const asyncHandler = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-  router.use(authMiddleware.requireAuth, authMiddleware.requireRole('HOD'));
+  router.use(authMiddleware.requireAuth, authMiddleware.requireRole('HOD', 'DEPUTY_HOD', 'FACULTY'));
 
   router.get('/showcase', asyncHandler(async (req, res) => {
     const branch = String(req.user.branch || '').trim().toUpperCase();

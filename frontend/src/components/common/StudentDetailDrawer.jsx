@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.js';
+import { isDeptStaffRole } from '../../features/auth/auth.validation.js';
 import {
   PLATFORMS, classTag, fmtDate, fmtDateTime, fmtNum, initialsOf,
 } from '../../features/student/studentConstants.js';
@@ -85,7 +86,7 @@ export default function StudentDetailDrawer({
   async function openCertificatePdf(a) {
     setResetErr('');
     try {
-      const prefix = user?.role === 'ADMIN' ? '/admin' : user?.role === 'HOD' ? '/hod' : '/student';
+      const prefix = user?.role === 'ADMIN' ? '/admin' : isDeptStaffRole(user?.role) ? '/hod' : '/student';
       const res = await authorizedFetch(`${prefix}/achievements/${encodeURIComponent(a.id)}/certificate`);
       if (!res.ok) throw new Error('Could not open certificate PDF.');
       const blob = await res.blob();

@@ -1,12 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
-import { roleHome } from '../../features/auth/auth.validation.js';
+import { isDeptStaffRole, roleHome } from '../../features/auth/auth.validation.js';
 
 export default function SiteFooter({ compact = false }) {
   const { user } = useAuth();
   const year = new Date().getFullYear();
 
-  const linkFor = (role, fallback = '/login') => (user?.role === role ? roleHome(role) : fallback);
+  const isDept = isDeptStaffRole(user?.role);
+  const linkFor = (role, fallback = '/login') => {
+    if (role === 'HOD') return isDept ? roleHome(user?.role) : fallback;
+    return user?.role === role ? roleHome(role) : fallback;
+  };
 
   if (compact) {
     return (
@@ -48,9 +52,9 @@ export default function SiteFooter({ compact = false }) {
           <h4>HOD Module</h4>
           <ul>
             <li><Link to={linkFor('HOD')}>Department Overview</Link></li>
-            <li><Link to={user?.role === 'HOD' ? '/hod/students' : '/login'}>Branch Students</Link></li>
-            <li><Link to={user?.role === 'HOD' ? '/hod/leaderboard' : '/login'}>Top 10 / 50 Shortlist</Link></li>
-            <li><Link to={user?.role === 'HOD' ? '/hod/projects' : '/login'}>Projects &amp; Achievements</Link></li>
+            <li><Link to={isDept ? '/hod/students' : '/login'}>Branch Students</Link></li>
+            <li><Link to={isDept ? '/hod/leaderboard' : '/login'}>Top 10 / 50 Shortlist</Link></li>
+            <li><Link to={isDept ? '/hod/projects' : '/login'}>Projects &amp; Achievements</Link></li>
           </ul>
         </div>
 

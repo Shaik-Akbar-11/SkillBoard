@@ -101,7 +101,12 @@ export default function HodHeader() {
             <span className="sb-avatar">{initialsOf(user?.fullName || 'HOD')}</span>
             <span className="sb-account-meta">
               <b>{user?.fullName || 'HOD'}</b>
-              <small>{user?.branch ? `${user.branch} HOD` : 'HOD'}</small>
+              <small>
+                {(() => {
+                  const roleLabel = user?.role === 'DEPUTY_HOD' ? 'DEPUTY HOD' : user?.role === 'FACULTY' ? 'FACULTY' : 'HOD';
+                  return user?.branch ? `${user.branch} ${roleLabel}` : roleLabel;
+                })()}
+              </small>
             </span>
           </button>
           {menuOpen && (

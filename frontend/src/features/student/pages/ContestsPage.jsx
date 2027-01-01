@@ -149,7 +149,7 @@ export default function ContestsPage() {
             <div className="sb-empty-state">
               <h3>No contest history synced yet</h3>
               <p className="sb-muted">Connect your LeetCode, CodeChef, or Codeforces handles and click Sync Profiles.</p>
-              <Link className="primary sb-inline-btn" to="/student">Connect Handles</Link>
+              <Link className="primary sb-inline-btn" to="/student/platforms">Connect Handles</Link>
             </div>
           ) : (
             <>
