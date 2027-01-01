@@ -10,7 +10,12 @@ const parseOrigins = raw => {
     .split(',')
     .map(s => s.trim().replace(/\/+$/, ''))
     .filter(Boolean);
-  for (const host of [process.env.VERCEL_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]) {
+  for (const host of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    'skill-krama.vercel.app',
+    'skillboard-snowy.vercel.app',
+  ]) {
     if (host) {
       const origin = `https://${host.replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
       if (!list.includes(origin)) list.push(origin);

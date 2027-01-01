@@ -3,7 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { getPostgresHealth } from './db/postgres.js';
-import { createAuthMiddleware, createRateLimiter, errorHandler, requestGuard } from './middleware/auth.js';
+import { AppError, createAuthMiddleware, createRateLimiter, errorHandler, requestGuard } from './middleware/auth.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createAdminRouter, createHodRouter } from './routes/roleRoutes.js';
 import { createAdminShowcaseRouter, createHodShowcaseRouter, createStudentShowcaseRouter } from './routes/showcaseRoutes.js';
@@ -31,17 +31,26 @@ export function createApp({
   const authMiddleware = createAuthMiddleware({ jwtService, UserModel, RefreshTokenModel });
 
   app.use(helmet({ crossOriginResourcePolicy: false }));
-  app.use(
-    cors({
+  app.use((req, res, next) => {
+    const reqHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+    return cors({
       origin(origin, callback) {
-        if (!origin || frontendOrigins.includes(origin)) return callback(null, true);
-        return callback(new Error('Origin not allowed by CORS'));
+        if (!origin) return callback(null, true);
+        if (frontendOrigins.includes(origin)) return callback(null, true);
+        try {
+          if (reqHost && new URL(origin).host.toLowerCase() === reqHost) {
+            return callback(null, true);
+          }
+        } catch {
+          // Malformed Origin header — reject below
+        }
+        return callback(new AppError(403, 'Origin not allowed by CORS'));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-SkillBoard-Request'],
-    })
-  );
+    })(req, res, next);
+  });
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
