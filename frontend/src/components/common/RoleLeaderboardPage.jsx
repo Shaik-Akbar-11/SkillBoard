@@ -19,15 +19,15 @@ const MIN_CGPA_PRESETS = [
 ];
 
 const METRICS = [
-  { key: 'skillScore', label: 'Skill Score', short: 'Score' },
-  { key: 'cgpa', label: 'CGPA', short: 'CGPA' },
-  { key: 'totalProblemsSolved', label: 'Problems Solved', short: 'Solved' },
-  { key: 'totalContestsAttended', label: 'Contests', short: 'Contests' },
-  { key: 'consistencyStreak', label: 'Streak', short: 'Streak', suffix: 'd' },
-  { key: 'leetcodeRating', label: 'LeetCode Rating', short: 'LC Rating' },
-  { key: 'codechefRating', label: 'CodeChef Rating', short: 'CC Rating' },
-  { key: 'codeforcesRating', label: 'Codeforces Rating', short: 'CF Rating' },
-  { key: 'githubContributions', label: 'GitHub Contribs', short: 'GitHub' },
+  { key: 'skillScore', label: 'Skill Score', short: 'Score', pill: 'Score' },
+  { key: 'cgpa', label: 'CGPA', short: 'CGPA', pill: 'CGPA' },
+  { key: 'totalProblemsSolved', label: 'Problems Solved', short: 'Solved', pill: 'Solved' },
+  { key: 'totalContestsAttended', label: 'Contests', short: 'Contests', pill: 'Contests' },
+  { key: 'consistencyStreak', label: 'Streak', short: 'Streak', pill: 'Streak', suffix: 'd' },
+  { key: 'leetcodeRating', label: 'LeetCode Rating', short: 'LC Rating', pill: 'LC' },
+  { key: 'codechefRating', label: 'CodeChef Rating', short: 'CC Rating', pill: 'CC' },
+  { key: 'codeforcesRating', label: 'Codeforces Rating', short: 'CF Rating', pill: 'CF' },
+  { key: 'githubContributions', label: 'GitHub Contribs', short: 'GitHub', pill: 'GitHub' },
 ];
 
 function isRealEmail(email) {
@@ -459,88 +459,50 @@ export default function RoleLeaderboardPage({ role }) {
 
       {/* Controls Card */}
       <section className="sb-card sb-lb-controls">
-        <div className="sb-lb-row">
-          <span className="sb-lb-label">Shortlist</span>
-          <div className="sb-segmented" role="tablist" aria-label="Select top N students">
-            {TOP_PRESETS.map(n => (
-              <button
-                key={n}
-                type="button"
-                role="tab"
-                aria-pressed={topN === n}
-                onClick={() => applyTop(n)}
-              >
-                {n === 0 ? `All (${filteredEntries.length})` : `Top ${n}`}
-              </button>
-            ))}
-          </div>
-          <form className="sb-custom-top" onSubmit={applyCustomTop}>
-            <input
-              type="number"
-              min="1"
-              max="5000"
-              className="input"
-              placeholder="Custom N…"
-              aria-label="Custom top N count"
-              value={customTop}
-              onChange={e => setCustomTop(e.target.value)}
-            />
-            <button type="submit" className="sb-link-pill">Apply</button>
-          </form>
-        </div>
-
-        <div className="sb-lb-row">
-          <span className="sb-lb-label">Rank By</span>
-          <div className="sb-segmented" role="tablist" aria-label="Rank students by metric">
-            {METRICS.map(m => (
-              <button
-                key={m.key}
-                type="button"
-                role="tab"
-                aria-pressed={metric === m.key}
-                onClick={() => selectMetric(m.key)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="sb-lb-row">
-          <span className="sb-lb-label">Year</span>
-          <div className="sb-filter-controls">
-            <div className="sb-segmented" role="tablist" aria-label="Filter by year">
-              <button type="button" role="tab" aria-pressed={yearFilter === ''} onClick={() => selectYear('')}>
-                All Years
-              </button>
-              {YEARS.map(yr => (
+        <div className="sb-lb-row sb-lb-row-split">
+          <div className="sb-lb-inline-group">
+            <span className="sb-lb-label">Shortlist</span>
+            <div className="sb-segmented" role="tablist" aria-label="Select top N students">
+              {TOP_PRESETS.map(n => (
                 <button
-                  key={yr}
+                  key={n}
                   type="button"
                   role="tab"
-                  aria-pressed={yearFilter === String(yr)}
-                  onClick={() => selectYear(String(yr))}
+                  aria-pressed={topN === n}
+                  onClick={() => applyTop(n)}
                 >
-                  Year {yr}
+                  {n === 0 ? `All (${filteredEntries.length})` : `Top ${n}`}
                 </button>
               ))}
             </div>
+            <form className="sb-custom-top" onSubmit={applyCustomTop}>
+              <input
+                type="number"
+                min="1"
+                max="5000"
+                className="input"
+                placeholder="N…"
+                aria-label="Custom top N count"
+                value={customTop}
+                onChange={e => setCustomTop(e.target.value)}
+              />
+              <button type="submit" className="sb-link-pill">Apply</button>
+            </form>
           </div>
-        </div>
 
-        <div className="sb-lb-row">
-          <span className="sb-lb-label">Min CGPA</span>
-          <div className="sb-filter-controls">
-            <div className="sb-segmented" role="tablist" aria-label="Filter by minimum CGPA">
-              {MIN_CGPA_PRESETS.map(p => (
+          <div className="sb-lb-inline-group">
+            <span className="sb-lb-label">Rank By</span>
+            <div className="sb-segmented" role="tablist" aria-label="Rank students by metric">
+              {METRICS.map(m => (
                 <button
-                  key={p.value || 'all'}
+                  key={m.key}
                   type="button"
                   role="tab"
-                  aria-pressed={minCgpa === p.value}
-                  onClick={() => selectMinCgpa(p.value)}
+                  title={m.label}
+                  aria-pressed={metric === m.key}
+                  onClick={() => selectMetric(m.key)}
                 >
-                  {p.label}
+                  {m.pill || m.short}
                 </button>
               ))}
             </div>
@@ -549,6 +511,43 @@ export default function RoleLeaderboardPage({ role }) {
 
         <div className="sb-lb-row sb-lb-row-split">
           <div className="sb-filter-controls">
+            <div className="sb-lb-inline-group">
+              <span className="sb-lb-label">Year</span>
+              <div className="sb-segmented" role="tablist" aria-label="Filter by year">
+                <button type="button" role="tab" aria-pressed={yearFilter === ''} onClick={() => selectYear('')}>
+                  All
+                </button>
+                {YEARS.map(yr => (
+                  <button
+                    key={yr}
+                    type="button"
+                    role="tab"
+                    aria-pressed={yearFilter === String(yr)}
+                    onClick={() => selectYear(String(yr))}
+                  >
+                    Y{yr}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="sb-lb-inline-group">
+              <span className="sb-lb-label">CGPA</span>
+              <div className="sb-segmented" role="tablist" aria-label="Filter by minimum CGPA">
+                {MIN_CGPA_PRESETS.map(p => (
+                  <button
+                    key={p.value || 'all'}
+                    type="button"
+                    role="tab"
+                    aria-pressed={minCgpa === p.value}
+                    onClick={() => selectMinCgpa(p.value)}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {isAdmin && (
               <div className="sb-segmented" role="tablist" aria-label="Filter by branch">
                 <button type="button" role="tab" aria-pressed={branchFilter === ''} onClick={() => selectBranch('')}>
@@ -575,10 +574,10 @@ export default function RoleLeaderboardPage({ role }) {
 
             <div className="sb-segmented" role="tablist" aria-label="Linked filter">
               <button type="button" role="tab" aria-pressed={linkedOnly} onClick={() => setLinkedOnly(true)}>
-                {metric === 'cgpa' ? `With CGPA (${rankedCount})` : `Linked Only (${rankedCount})`}
+                {metric === 'cgpa' ? `CGPA (${rankedCount})` : `Linked (${rankedCount})`}
               </button>
               <button type="button" role="tab" aria-pressed={!linkedOnly} onClick={() => setLinkedOnly(false)}>
-                Include Unranked ({unrankedCount})
+                + Unranked ({unrankedCount})
               </button>
             </div>
           </div>
@@ -679,8 +678,8 @@ export default function RoleLeaderboardPage({ role }) {
             <p className="sb-muted">
               {linkedOnly && unrankedCount > 0
                 ? (metric === 'cgpa'
-                    ? 'No students with CGPA match this filter yet. Switch to "Include Unranked" to view missing CGPA rows.'
-                    : 'No linked students match yet. Switch to "Include Unranked" to view pending accounts.')
+                    ? 'No students with CGPA match this filter yet. Switch to "+ Unranked" to view missing CGPA rows.'
+                    : 'No linked students match yet. Switch to "+ Unranked" to view pending accounts.')
                 : 'Adjust your search query or branch/section/CGPA filters above.'}
             </p>
             {linkedOnly && unrankedCount > 0 && (
