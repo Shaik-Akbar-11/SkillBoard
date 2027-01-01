@@ -178,6 +178,11 @@ export default function RoleLeaderboardPage({ role }) {
         ]);
         setStudents(res.students || []);
         setAvailableBranches((ov.branches || []).map(b => b.branch));
+        const loadedSections = res.sections?.length
+          ? res.sections
+          : Array.from(new Set((res.students || []).map(s => s.section).filter(Boolean))).sort();
+        if (!sectionFilter) setSections(loadedSections);
+        else setSections(prev => Array.from(new Set([...prev, ...loadedSections])).sort());
       } else {
         const qs = new URLSearchParams();
         if (sectionFilter) qs.set('section', sectionFilter);
@@ -407,6 +412,8 @@ export default function RoleLeaderboardPage({ role }) {
     }
   }
 
+  const sectionChoices = Array.from(new Set([...sections, sectionFilter].filter(Boolean))).sort();
+
   const branchChoices = Array.from(new Set([...availableBranches, ...BRANCHES])).sort();
   const visible = displayedEntries.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const podium = rankedAll.filter(e => e.isRanked).slice(0, 3);
@@ -511,66 +518,55 @@ export default function RoleLeaderboardPage({ role }) {
 
         <div className="sb-lb-row sb-lb-row-split">
           <div className="sb-filter-controls">
-            <div className="sb-lb-inline-group">
-              <span className="sb-lb-label">Year</span>
-              <div className="sb-segmented" role="tablist" aria-label="Filter by year">
-                <button type="button" role="tab" aria-pressed={yearFilter === ''} onClick={() => selectYear('')}>
-                  All
-                </button>
-                {YEARS.map(yr => (
-                  <button
-                    key={yr}
-                    type="button"
-                    role="tab"
-                    aria-pressed={yearFilter === String(yr)}
-                    onClick={() => selectYear(String(yr))}
-                  >
-                    Y{yr}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="sb-lb-inline-group">
-              <span className="sb-lb-label">CGPA</span>
-              <div className="sb-segmented" role="tablist" aria-label="Filter by minimum CGPA">
-                {MIN_CGPA_PRESETS.map(p => (
-                  <button
-                    key={p.value || 'all'}
-                    type="button"
-                    role="tab"
-                    aria-pressed={minCgpa === p.value}
-                    onClick={() => selectMinCgpa(p.value)}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {isAdmin && (
-              <div className="sb-segmented" role="tablist" aria-label="Filter by branch">
-                <button type="button" role="tab" aria-pressed={branchFilter === ''} onClick={() => selectBranch('')}>
-                  All Branches
-                </button>
+              <select
+                className="input sb-lb-select"
+                aria-label="Filter by branch"
+                value={branchFilter}
+                onChange={e => selectBranch(e.target.value)}
+              >
+                <option value="">All Branches</option>
                 {branchChoices.filter(b => availableBranches.includes(b) || b === branchFilter).map(b => (
-                  <button key={b} type="button" role="tab" aria-pressed={branchFilter === b} onClick={() => selectBranch(b)}>
-                    {b}
-                  </button>
+                  <option key={b} value={b}>{b}</option>
                 ))}
-              </div>
+              </select>
             )}
 
-            <div className="sb-segmented" role="tablist" aria-label="Filter by section">
-              <button type="button" role="tab" aria-pressed={sectionFilter === ''} onClick={() => selectSection('')}>
-                All Sec
-              </button>
-              {(isAdmin ? ['A', 'B', 'C', 'D'] : sections).map(sec => (
-                <button key={sec} type="button" role="tab" aria-pressed={sectionFilter === sec} onClick={() => selectSection(sec)}>
-                  {sec}
-                </button>
+            <select
+              className="input sb-lb-select"
+              aria-label="Filter by section"
+              value={sectionFilter}
+              onChange={e => selectSection(e.target.value)}
+            >
+              <option value="">All Sections</option>
+              {sectionChoices.map(sec => (
+                <option key={sec} value={sec}>Section {sec}</option>
               ))}
-            </div>
+            </select>
+
+            <select
+              className="input sb-lb-select"
+              aria-label="Filter by year"
+              value={yearFilter}
+              onChange={e => selectYear(e.target.value)}
+            >
+              <option value="">All Years</option>
+              {YEARS.map(yr => (
+                <option key={yr} value={String(yr)}>Year {yr}</option>
+              ))}
+            </select>
+
+            <select
+              className="input sb-lb-select"
+              aria-label="Filter by minimum CGPA"
+              value={minCgpa}
+              onChange={e => selectMinCgpa(e.target.value)}
+            >
+              <option value="">Any CGPA</option>
+              {MIN_CGPA_PRESETS.filter(p => p.value).map(p => (
+                <option key={p.value} value={p.value}>CGPA {p.label}</option>
+              ))}
+            </select>
 
             <div className="sb-segmented" role="tablist" aria-label="Linked filter">
               <button type="button" role="tab" aria-pressed={linkedOnly} onClick={() => setLinkedOnly(true)}>
