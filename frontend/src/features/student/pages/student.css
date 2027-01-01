@@ -76,11 +76,18 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  height: auto;
+  min-height: 0;
+  flex-shrink: 0;
   padding: 14px 22px;
   background: #ffffff;
   border-radius: 18px;
   box-shadow: 0 6px 20px rgba(6, 27, 61, 0.055);
   border-left: 5px solid #061b3d;
+}
+.sb-compact-head > div:first-child {
+  min-width: 0;
+  flex: 1 1 280px;
 }
 .sb-compact-head h1 {
   font-family: Manrope, sans-serif !important;

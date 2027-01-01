@@ -424,7 +424,7 @@ export default function RoleLeaderboardPage({ role }) {
       <header className="sb-compact-head">
         <div>
           <h1>{heading}</h1>
-          <p>Shortlist Top 10, Top 25, Top 50, or Top 100 students by CGPA or any coding metric, select students, and export or contact them.</p>
+          <p>Shortlist Top 10, Top 25, Top 50, or Top 100 by CGPA or coding metric.</p>
         </div>
         <div className="sb-compact-right">
           <span className="sb-stat-badge">

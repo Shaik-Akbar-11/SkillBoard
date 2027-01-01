@@ -1,5 +1,5 @@
 .workspace {background:#eff7ff}
-.workspace header {background:white; border-bottom:1px solid #dbeaf7}
+.workspace > header {background:white; border-bottom:1px solid #dbeaf7}
 .workspace nav .active {text-decoration:underline 3px #74b9ed;text-underline-offset:7px}
 .workspace .secondary {background:var(--ink);color:white}
 .board {padding:clamp(16px,4vw,54px)}
@@ -32,7 +32,7 @@
  .welcome>div {width:60%}
  .board .pill {gap:8px;padding:10px 14px}
  .workspace nav {gap:14px}
- .workspace header {height:auto;padding-block:16px}
+ .workspace > header {height:auto;padding-block:16px}
 }
 @media(max-width:540px){
  .board .welcome {background-size:100% 100%,100% auto;background-position:center,bottom;background-image:linear-gradient(var(--ice) 54%,transparent 72%),url('/campus-lab.png');padding:24px 24px 42%}
