@@ -255,9 +255,17 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     return { config: cfg, defaults: DEFAULT_GRADING_CONFIG, recalculated };
   }
 
-  async function getPlacementCriteria() {
+  async function getPlacementCriteria(branch = '') {
     const row = await getSettingsRow();
-    return normalizeCriteria(row?.placement_criteria);
+    const collegeDefaults = normalizeCriteria(row?.placement_criteria);
+    const branchKey = cleanStr(branch, 32).toUpperCase();
+    const rawMap = row?.branch_placement_criteria && typeof row.branch_placement_criteria === 'object'
+      ? row.branch_placement_criteria
+      : {};
+    if (branchKey && rawMap[branchKey]) {
+      return normalizeCriteria(rawMap[branchKey]);
+    }
+    return collegeDefaults;
   }
 
   async function savePlacementCriteria(adminUser, body = {}) {
@@ -271,18 +279,65 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     return criteria;
   }
 
+  async function saveBranchPlacementCriteria(user, branch, body = {}) {
+    const branchKey = cleanStr(branch, 32).toUpperCase();
+    if (!branchKey) throw new AppError(400, 'Branch is required for department placement criteria.');
+    const criteria = normalizeCriteria(body);
+    await pool.query(
+      `update public.system_settings
+          set branch_placement_criteria = coalesce(branch_placement_criteria, '{}'::jsonb) || jsonb_build_object($1::text, $2::jsonb),
+              updated_by = $3,
+              updated_at = now()
+        where id = $4`,
+      [branchKey, JSON.stringify(criteria), user?.email || 'hod', SETTINGS_ID]
+    );
+    return criteria;
+  }
+
+  async function resetBranchPlacementCriteria(user, branch) {
+    const branchKey = cleanStr(branch, 32).toUpperCase();
+    if (!branchKey) throw new AppError(400, 'Branch is required for department placement criteria.');
+    await pool.query(
+      `update public.system_settings
+          set branch_placement_criteria = coalesce(branch_placement_criteria, '{}'::jsonb) - $1::text,
+              updated_by = $2,
+              updated_at = now()
+        where id = $3`,
+      [branchKey, user?.email || 'hod', SETTINGS_ID]
+    );
+    return getPlacementCriteria('');
+  }
+
   async function evaluatePlacement({ branch = '', year = '', semester = '', section = '', q = '', overrides = null } = {}) {
-    const baseCriteria = await getPlacementCriteria();
+    const row = await getSettingsRow();
+    const collegeDefaults = normalizeCriteria(row?.placement_criteria);
+    const rawMap = row?.branch_placement_criteria && typeof row.branch_placement_criteria === 'object'
+      ? row.branch_placement_criteria
+      : {};
+    const branchKey = cleanStr(branch, 32).toUpperCase();
+    const hasBranchCustom = Boolean(branchKey && rawMap[branchKey]);
+    const baseCriteria = hasBranchCustom ? normalizeCriteria(rawMap[branchKey]) : collegeDefaults;
     const merged = overrides ? { ...baseCriteria, ...overrides } : baseCriteria;
     if (overrides && Array.isArray(overrides.allowedYears) && !Array.isArray(overrides.allowedSemesters)) {
       delete merged.allowedSemesters;
     }
     const criteria = overrides ? normalizeCriteria(merged) : baseCriteria;
+    const branchCriteriaCache = new Map();
+    const criteriaForBranch = studentBranch => {
+      if (overrides || branchKey) return criteria;
+      const key = cleanStr(studentBranch, 32).toUpperCase();
+      if (!key || !rawMap[key]) return criteria;
+      if (!branchCriteriaCache.has(key)) {
+        branchCriteriaCache.set(key, normalizeCriteria(rawMap[key]));
+      }
+      return branchCriteriaCache.get(key);
+    };
     const allProfiles = await ProfileModel.find().sort({ skillScore: -1, rollNumber: 1 });
     const scoped = filterProfiles(allProfiles, { branch, year, semester, section });
     const query = cleanStr(q, 100).toLowerCase();
 
     const evaluated = scoped.map(p => {
+      const rule = criteriaForBranch(p.branch);
       const s = p.platformStats || {};
       const lcRating = safeNum(s.leetcode?.currentRating);
       const ccRating = safeNum(s.codechef?.currentRating);
@@ -292,42 +347,42 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       const yr = Number(p.year || 0);
       const reasons = [];
 
-      if (criteria.allowedYears?.length && yr > 0 && !criteria.allowedYears.includes(yr)) {
-        reasons.push(`Year ${yr} not in Y${criteria.allowedYears.join('/Y')}`);
+      if (rule.allowedYears?.length && yr > 0 && !rule.allowedYears.includes(yr)) {
+        reasons.push(`Year ${yr} not in Y${rule.allowedYears.join('/Y')}`);
       }
-      if (connectedCount < criteria.minConnectedPlatforms) {
-        reasons.push(`Linked ${connectedCount}/${criteria.minConnectedPlatforms}`);
+      if (connectedCount < rule.minConnectedPlatforms) {
+        reasons.push(`Linked ${connectedCount}/${rule.minConnectedPlatforms}`);
       }
-      if (safeNum(p.skillScore) < criteria.minSkillScore) {
-        reasons.push(`Score ${Math.round(safeNum(p.skillScore))}/${criteria.minSkillScore}`);
+      if (safeNum(p.skillScore) < rule.minSkillScore) {
+        reasons.push(`Score ${Math.round(safeNum(p.skillScore))}/${rule.minSkillScore}`);
       }
-      if (safeNum(p.totalProblemsSolved) < criteria.minProblemsSolved) {
-        reasons.push(`Solved ${safeNum(p.totalProblemsSolved)}/${criteria.minProblemsSolved}`);
+      if (safeNum(p.totalProblemsSolved) < rule.minProblemsSolved) {
+        reasons.push(`Solved ${safeNum(p.totalProblemsSolved)}/${rule.minProblemsSolved}`);
       }
-      if (safeNum(p.totalContestsAttended) < criteria.minContestsAttended) {
-        reasons.push(`Contests ${safeNum(p.totalContestsAttended)}/${criteria.minContestsAttended}`);
+      if (safeNum(p.totalContestsAttended) < rule.minContestsAttended) {
+        reasons.push(`Contests ${safeNum(p.totalContestsAttended)}/${rule.minContestsAttended}`);
       }
-      if (lcRating < criteria.minLeetCodeRating) {
-        reasons.push(`LC ${lcRating}/${criteria.minLeetCodeRating}`);
+      if (lcRating < rule.minLeetCodeRating) {
+        reasons.push(`LC ${lcRating}/${rule.minLeetCodeRating}`);
       }
-      if (ccRating < criteria.minCodeChefRating) {
-        reasons.push(`CC ${ccRating}/${criteria.minCodeChefRating}`);
+      if (ccRating < rule.minCodeChefRating) {
+        reasons.push(`CC ${ccRating}/${rule.minCodeChefRating}`);
       }
-      if (cfRating < criteria.minCodeforcesRating) {
-        reasons.push(`CF ${cfRating}/${criteria.minCodeforcesRating}`);
+      if (cfRating < rule.minCodeforcesRating) {
+        reasons.push(`CF ${cfRating}/${rule.minCodeforcesRating}`);
       }
-      if (ghContribs < criteria.minGithubContributions) {
-        reasons.push(`GH ${ghContribs}/${criteria.minGithubContributions}`);
+      if (ghContribs < rule.minGithubContributions) {
+        reasons.push(`GH ${ghContribs}/${rule.minGithubContributions}`);
       }
-      if (safeNum(p.consistencyStreak) < criteria.minStreak) {
-        reasons.push(`Streak ${safeNum(p.consistencyStreak)}/${criteria.minStreak}d`);
+      if (safeNum(p.consistencyStreak) < rule.minStreak) {
+        reasons.push(`Streak ${safeNum(p.consistencyStreak)}/${rule.minStreak}d`);
       }
       const cgpaVal = p.cgpa !== null && p.cgpa !== undefined ? Number(p.cgpa) : null;
-      if (criteria.minCgpa > 0) {
+      if (rule.minCgpa > 0) {
         if (cgpaVal === null || !Number.isFinite(cgpaVal)) {
-          reasons.push(`CGPA —/${criteria.minCgpa}`);
-        } else if (cgpaVal < criteria.minCgpa) {
-          reasons.push(`CGPA ${cgpaVal.toFixed(2)}/${criteria.minCgpa}`);
+          reasons.push(`CGPA —/${rule.minCgpa}`);
+        } else if (cgpaVal < rule.minCgpa) {
+          reasons.push(`CGPA ${cgpaVal.toFixed(2)}/${rule.minCgpa}`);
         }
       }
 
@@ -364,6 +419,8 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     const eligibleCount = searched.filter(e => e.eligible).length;
     return {
       criteria,
+      isCustomCriteria: hasBranchCustom,
+      collegeDefaults,
       totalInScope: searched.length,
       eligibleCount,
       notEligibleCount: searched.length - eligibleCount,
@@ -1119,6 +1176,8 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
     saveGradingConfig,
     getPlacementCriteria,
     savePlacementCriteria,
+    saveBranchPlacementCriteria,
+    resetBranchPlacementCriteria,
     evaluatePlacement,
     captureWeeklySnapshot,
     syncAllConnectedStudents,

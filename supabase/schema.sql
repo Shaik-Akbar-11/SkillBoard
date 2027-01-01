@@ -81,6 +81,7 @@ create table if not exists public.system_settings (
   default_student_password_hash text not null,
   grading_config jsonb,
   placement_criteria jsonb,
+  branch_placement_criteria jsonb,
   updated_by text not null default 'system',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -90,6 +91,7 @@ alter table public.student_profiles add column if not exists semester integer;
 alter table public.student_profiles add column if not exists cgpa double precision;
 alter table public.system_settings add column if not exists grading_config jsonb;
 alter table public.system_settings add column if not exists placement_criteria jsonb;
+alter table public.system_settings add column if not exists branch_placement_criteria jsonb;
 
 create table if not exists public.departments (
   code text primary key,

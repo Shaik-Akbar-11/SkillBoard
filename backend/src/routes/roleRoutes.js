@@ -221,6 +221,32 @@ export function createHodRouter({ authMiddleware, ProfileModel, showcaseService,
       })
     );
 
+    router.put(
+      '/placement/criteria',
+      asyncHandler(async (req, res) => {
+        if (!['HOD', 'DEPUTY_HOD'].includes(req.user.role)) {
+          throw new AppError(403, 'Only HOD or Deputy HOD can update placement criteria.');
+        }
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const criteria = await managementService.saveBranchPlacementCriteria(req.user, branch, req.body);
+        res.json({ branch, criteria, isCustomCriteria: true });
+      })
+    );
+
+    router.delete(
+      '/placement/criteria',
+      asyncHandler(async (req, res) => {
+        if (!['HOD', 'DEPUTY_HOD'].includes(req.user.role)) {
+          throw new AppError(403, 'Only HOD or Deputy HOD can reset placement criteria.');
+        }
+        const branch = String(req.user.branch || '').trim().toUpperCase();
+        if (!branch) throw new AppError(403, 'No branch is assigned to your HOD account.');
+        const criteria = await managementService.resetBranchPlacementCriteria(req.user, branch);
+        res.json({ branch, criteria, isCustomCriteria: false });
+      })
+    );
+
     router.get(
       '/contact-requests',
       asyncHandler(async (req, res) => {

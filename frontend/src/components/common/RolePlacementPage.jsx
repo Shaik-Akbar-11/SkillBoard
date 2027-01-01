@@ -9,7 +9,8 @@ const PAGE_SIZE = 15;
 
 export default function RolePlacementPage({ role }) {
   const isAdmin = role === 'ADMIN';
-  const { authorized } = useAuth();
+  const { user, authorized } = useAuth();
+  const canEditCriteria = isAdmin || ['HOD', 'DEPUTY_HOD'].includes(user?.role);
   const prefix = isAdmin ? '/admin' : '/hod';
 
   const [branch, setBranch] = useState('');
@@ -67,12 +68,29 @@ export default function RolePlacementPage({ role }) {
     setError('');
     setNotice('');
     try {
-      await authorized('/admin/placement/criteria', { method: 'PUT', body: criteriaForm });
-      setNotice('Placement eligibility criteria updated.');
+      const endpoint = isAdmin ? '/admin/placement/criteria' : '/hod/placement/criteria';
+      await authorized(endpoint, { method: 'PUT', body: criteriaForm });
+      setNotice(isAdmin ? 'College placement eligibility criteria updated.' : `${data?.branch || 'Department'} placement eligibility criteria updated.`);
       setShowCriteria(false);
       load();
     } catch (err) {
       setError(err.message || 'Could not save criteria.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function resetBranchCriteria() {
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      await authorized('/hod/placement/criteria', { method: 'DELETE' });
+      setNotice(`${data?.branch || 'Department'} placement criteria reset to college defaults.`);
+      setShowCriteria(false);
+      load();
+    } catch (err) {
+      setError(err.message || 'Could not reset criteria.');
     } finally {
       setSaving(false);
     }
@@ -133,10 +151,10 @@ export default function RolePlacementPage({ role }) {
       <header className="sb-compact-head">
         <div>
           <h1>Placement Eligibility</h1>
-          <p>{isAdmin ? 'Configure placement thresholds and shortlist eligible students across all branches.' : `Eligible students in ${data?.branch || 'your department'} based on admin placement criteria.`}</p>
+          <p>{isAdmin ? 'Configure placement thresholds and shortlist eligible students across all branches.' : `Configure criteria and shortlist eligible students in ${data?.branch || 'your department'}.`}</p>
         </div>
         <div className="sb-compact-right">
-          {isAdmin && (
+          {canEditCriteria && (
             <button type="button" className="secondary" onClick={() => setShowCriteria(v => !v)}>
               {showCriteria ? 'Close Criteria' : 'Edit Criteria'}
             </button>
@@ -150,9 +168,16 @@ export default function RolePlacementPage({ role }) {
       {error && <p role="alert" className="error sb-banner">{error}</p>}
       {notice && <p role="status" className="sb-notice sb-banner">{notice}</p>}
 
-      {isAdmin && showCriteria && criteriaForm && (
+      {canEditCriteria && showCriteria && criteriaForm && (
         <section className="sb-card">
-          <h2>Placement Criteria Settings</h2>
+          <h2>{isAdmin ? 'Placement Criteria Settings' : `${data?.branch || 'Department'} Placement Criteria Settings`}</h2>
+          {!isAdmin && (
+            <p className="sb-muted">
+              {data?.isCustomCriteria
+                ? `Custom thresholds active for ${data?.branch || 'your department'}. Other branches remain unaffected.`
+                : `Currently using college default thresholds. Saving creates custom criteria for ${data?.branch || 'your department'} only.`}
+            </p>
+          )}
           <form className="sb-form-grid sb-mt" onSubmit={saveCriteria}>
             {[
               ['minSkillScore', 'Min Skill Score'],
@@ -204,6 +229,11 @@ export default function RolePlacementPage({ role }) {
               </div>
             </div>
             <div className="sb-form-actions" style={{ gridColumn: '1 / -1' }}>
+              {!isAdmin && data?.isCustomCriteria && (
+                <button type="button" className="secondary" onClick={resetBranchCriteria} disabled={saving}>
+                  Reset to College Default
+                </button>
+              )}
               <button type="button" className="secondary" onClick={() => setShowCriteria(false)}>Cancel</button>
               <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save Criteria'}</button>
             </div>
@@ -230,7 +260,7 @@ export default function RolePlacementPage({ role }) {
         <article className="sb-kpi">
           <span>Min Score / Solved</span>
           <strong>{data?.criteria ? `${data.criteria.minSkillScore} / ${data.criteria.minProblemsSolved}` : '—'}</strong>
-          <small>Active thresholds</small>
+          <small>{data?.isCustomCriteria ? `Custom for ${data?.branch || 'branch'}` : 'College default'}</small>
         </article>
       </div>
 

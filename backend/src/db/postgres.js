@@ -98,6 +98,7 @@ create table if not exists public.system_settings (
   default_student_password_hash text not null,
   grading_config jsonb,
   placement_criteria jsonb,
+  branch_placement_criteria jsonb,
   updated_by text not null default 'system',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -105,6 +106,7 @@ create table if not exists public.system_settings (
 
 alter table public.system_settings add column if not exists grading_config jsonb;
 alter table public.system_settings add column if not exists placement_criteria jsonb;
+alter table public.system_settings add column if not exists branch_placement_criteria jsonb;
 
 create table if not exists public.departments (
   code text primary key,
@@ -253,13 +255,14 @@ async function isSchemaReady(pool) {
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_profiles' and column_name='codewars_handle') as has_cw,
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='contact_requests' and column_name='category') as has_cat,
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='system_settings' and column_name='grading_config') as has_gc,
+      exists (select 1 from information_schema.columns where table_schema='public' and table_name='system_settings' and column_name='branch_placement_criteria') as has_bpc,
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_achievements' and column_name='certificate_pdf') as has_pdf,
       exists (select 1 from information_schema.tables where table_schema='public' and table_name='departments') as has_dept,
       exists (select 1 from information_schema.tables where table_schema='public' and table_name='weekly_snapshots') as has_wk
   `);
   const row = res.rows[0] || {};
   return Boolean(
-    row.has_sem && row.has_cgpa && row.has_cw && row.has_cat && row.has_gc && row.has_pdf && row.has_dept && row.has_wk
+    row.has_sem && row.has_cgpa && row.has_cw && row.has_cat && row.has_gc && row.has_bpc && row.has_pdf && row.has_dept && row.has_wk
   );
 }
 
