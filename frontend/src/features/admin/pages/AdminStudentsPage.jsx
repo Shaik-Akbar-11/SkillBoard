@@ -215,9 +215,9 @@ export default function AdminStudentsPage() {
                       <tr key={s.userId} className="sb-row-clickable" onClick={() => openStudent(s.userId)}>
                         <td>{num}</td>
                         <td><strong>{s.rollNumber || '—'}</strong></td>
-                        <td>{s.fullName}</td>
+                        <td className="sb-col-name" title={s.fullName}>{s.fullName}</td>
                         <td>{s.branch || '—'}{s.section ? ` / ${s.section}` : ''}</td>
-                        <td className="sb-nowrap">{s.year ? `Year ${s.year}` : '—'}</td>
+                        <td className="sb-nowrap">{s.year ? `Y${s.year}` : '—'}</td>
                         <td className="sb-nowrap">{s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '—'}</td>
                         <td><strong>{s.connectedCount > 0 || s.skillScore > 0 ? fmtNum(s.skillScore) : '—'}</strong></td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.totalProblemsSolved) : '—'}</td>
@@ -226,7 +226,7 @@ export default function AdminStudentsPage() {
                         <td className="sb-nowrap">
                           {s.connectedCount > 0
                             ? `${s.leetcodeRating || '—'} / ${s.codechefRating || '—'} / ${s.codeforcesRating || '—'}`
-                            : 'No linked data'}
+                            : '—'}
                         </td>
                         <td>{s.connectedCount > 0 ? fmtNum(s.githubContributions) : '—'}</td>
                         <td className="sb-nowrap">
@@ -252,7 +252,7 @@ export default function AdminStudentsPage() {
                               openStudent(s.userId);
                             }}
                           >
-                            View Stats →
+                            View →
                           </button>
                         </td>
                       </tr>

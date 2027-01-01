@@ -683,10 +683,10 @@ export default function RoleLeaderboardPage({ role }) {
                           )}
                         </td>
                         <td><strong>{s.rollNumber || '—'}</strong></td>
-                        <td>{s.fullName}</td>
+                        <td className="sb-col-name" title={s.fullName}>{s.fullName}</td>
                         <td>{isAdmin ? `${s.branch || '—'}${s.section ? ` / ${s.section}` : ''}` : (s.section || '—')}</td>
                         <td className="sb-nowrap">
-                          {s.year ? `Year ${s.year}` : '—'}
+                          {s.year ? `Y${s.year}` : '—'}
                         </td>
                         <td className="sb-nowrap">
                           {s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '—'}
@@ -706,7 +706,7 @@ export default function RoleLeaderboardPage({ role }) {
                         <td className={`sb-nowrap${['leetcodeRating', 'codechefRating', 'codeforcesRating'].includes(metric) ? ' sb-td-active' : ''}`}>
                           {entry.isRanked
                             ? `${s.leetcodeRating || '—'} / ${s.codechefRating || '—'} / ${s.codeforcesRating || '—'}`
-                            : 'No linked data'}
+                            : '—'}
                         </td>
                         <td className={metric === 'githubContributions' ? 'sb-td-active' : ''}>
                           {entry.isRanked ? fmtNum(s.githubContributions) : '—'}
@@ -734,7 +734,7 @@ export default function RoleLeaderboardPage({ role }) {
                               openStudent(s.userId);
                             }}
                           >
-                            View Stats →
+                            View →
                           </button>
                         </td>
                       </tr>

@@ -280,9 +280,9 @@ export default function RolePlacementPage({ role }) {
                   {visible.map(s => (
                     <tr key={s.userId} className="sb-row-clickable" onClick={() => openStudent(s.userId)}>
                       <td><strong>{s.rollNumber || '—'}</strong></td>
-                      <td>{s.fullName}</td>
+                      <td className="sb-col-name" title={s.fullName}>{s.fullName}</td>
                       <td>{s.branch}{s.section ? ` / ${s.section}` : ''}</td>
-                      <td>{s.year ? `Year ${s.year}` : '—'}</td>
+                      <td>{s.year ? `Y${s.year}` : '—'}</td>
                       <td className="sb-nowrap">{s.cgpa !== null && s.cgpa !== undefined ? Number(s.cgpa).toFixed(2) : '—'}</td>
                       <td><strong>{fmtNum(s.skillScore)}</strong></td>
                       <td>{fmtNum(s.totalProblemsSolved)}</td>
