@@ -23,6 +23,7 @@ export default function RolePlacementPage({ role }) {
   const [availableBranches, setAvailableBranches] = useState([]);
   const [criteriaForm, setCriteriaForm] = useState(null);
   const [showCriteria, setShowCriteria] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
@@ -180,16 +181,10 @@ export default function RolePlacementPage({ role }) {
           )}
           <form className="sb-form-grid sb-mt" onSubmit={saveCriteria}>
             {[
+              ['minCgpa', 'Min CGPA (0–10)'],
               ['minSkillScore', 'Min Skill Score'],
               ['minProblemsSolved', 'Min Problems Solved'],
               ['minContestsAttended', 'Min Contests'],
-              ['minLeetCodeRating', 'Min LeetCode Rating'],
-              ['minCodeChefRating', 'Min CodeChef Rating'],
-              ['minCodeforcesRating', 'Min Codeforces Rating'],
-              ['minGithubContributions', 'Min GitHub Contribs'],
-              ['minStreak', 'Min Streak (days)'],
-              ['minConnectedPlatforms', 'Min Linked Platforms'],
-              ['minCgpa', 'Min CGPA (0–10)'],
             ].map(([key, label]) => (
               <label key={key} className="field">
                 {label}
@@ -228,6 +223,48 @@ export default function RolePlacementPage({ role }) {
                 })}
               </div>
             </div>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="sb-link-pill"
+                aria-expanded={showAdvanced}
+                onClick={() => setShowAdvanced(v => !v)}
+              >
+                {showAdvanced ? 'Hide Advanced Platform Thresholds' : 'Show Advanced Platform Thresholds'}
+              </button>
+              <span className="sb-muted">
+                {(() => {
+                  const parts = [];
+                  if (criteriaForm.minLeetCodeRating > 0) parts.push(`LC ${criteriaForm.minLeetCodeRating}`);
+                  if (criteriaForm.minCodeChefRating > 0) parts.push(`CC ${criteriaForm.minCodeChefRating}`);
+                  if (criteriaForm.minCodeforcesRating > 0) parts.push(`CF ${criteriaForm.minCodeforcesRating}`);
+                  if (criteriaForm.minGithubContributions > 0) parts.push(`GH ${criteriaForm.minGithubContributions}`);
+                  if (criteriaForm.minStreak > 0) parts.push(`Streak ${criteriaForm.minStreak}d`);
+                  if (criteriaForm.minConnectedPlatforms > 0) parts.push(`Linked ${criteriaForm.minConnectedPlatforms}`);
+                  return parts.length ? `Active: ${parts.join(' · ')}` : 'No extra platform limits';
+                })()}
+              </span>
+            </div>
+            {showAdvanced && [
+              ['minLeetCodeRating', 'Min LeetCode Rating'],
+              ['minCodeChefRating', 'Min CodeChef Rating'],
+              ['minCodeforcesRating', 'Min Codeforces Rating'],
+              ['minGithubContributions', 'Min GitHub Contribs'],
+              ['minStreak', 'Min Streak (days)'],
+              ['minConnectedPlatforms', 'Min Linked Platforms'],
+            ].map(([key, label]) => (
+              <label key={key} className="field">
+                {label}
+                <input
+                  className="input"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={criteriaForm[key] ?? 0}
+                  onChange={e => setCriteriaForm({ ...criteriaForm, [key]: Number(e.target.value) })}
+                />
+              </label>
+            ))}
             <div className="sb-form-actions" style={{ gridColumn: '1 / -1' }}>
               {!isAdmin && data?.isCustomCriteria && (
                 <button type="button" className="secondary" onClick={resetBranchCriteria} disabled={saving}>
@@ -258,8 +295,12 @@ export default function RolePlacementPage({ role }) {
           <small>Current filter scope</small>
         </article>
         <article className="sb-kpi">
-          <span>Min Score / Solved</span>
-          <strong>{data?.criteria ? `${data.criteria.minSkillScore} / ${data.criteria.minProblemsSolved}` : '—'}</strong>
+          <span>CGPA / Score / Solved</span>
+          <strong>
+            {data?.criteria
+              ? `${data.criteria.minCgpa > 0 ? Number(data.criteria.minCgpa).toFixed(2) : 'Any'} / ${data.criteria.minSkillScore} / ${data.criteria.minProblemsSolved}`
+              : '—'}
+          </strong>
           <small>{data?.isCustomCriteria ? `Custom for ${data?.branch || 'branch'}` : 'College default'}</small>
         </article>
       </div>
