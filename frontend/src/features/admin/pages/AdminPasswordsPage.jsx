@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { validatePassword } from '../../auth/auth.validation.js';
+import PasswordInput from '../../../components/common/PasswordInput.jsx';
 import '../../student/pages/student.css';
 
 export default function AdminPasswordsPage() {
@@ -61,8 +62,7 @@ export default function AdminPasswordsPage() {
           <div className="sb-form-grid">
             <label className="field">
               New Common Password (min 8 chars)
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={8}
                 maxLength={72}
@@ -74,8 +74,7 @@ export default function AdminPasswordsPage() {
             </label>
             <label className="field">
               Confirm New Password
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={8}
                 maxLength={72}

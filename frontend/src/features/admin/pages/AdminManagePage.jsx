@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { BRANCHES, YEARS, fmtNum } from '../../student/studentConstants.js';
+import PasswordInput from '../../../components/common/PasswordInput.jsx';
 import '../../student/pages/student.css';
 
 const TABS = [
@@ -312,7 +313,7 @@ export default function AdminManagePage() {
               <label className="field">Department<select className="input" value={staffForm.branch} onChange={e => setStaffForm({ ...staffForm, branch: e.target.value })}>{branchChoices.map(b => <option key={b} value={b}>{b}</option>)}</select></label>
               <label className="field">Full Name *<input className="input" required placeholder="Enter full name" value={staffForm.fullName} onChange={e => setStaffForm({ ...staffForm, fullName: e.target.value })} /></label>
               <label className="field">Email *<input className="input" type="email" required placeholder="staff@rvrjc.edu" value={staffForm.email} onChange={e => setStaffForm({ ...staffForm, email: e.target.value })} /></label>
-              <label className="field">Password (min 8 chars) *<input className="input" type="password" required minLength={8} maxLength={72} value={staffForm.password} onChange={e => setStaffForm({ ...staffForm, password: e.target.value })} /></label>
+              <label className="field">Password (min 8 chars) *<PasswordInput className="input" required minLength={8} maxLength={72} value={staffForm.password} onChange={e => setStaffForm({ ...staffForm, password: e.target.value })} /></label>
               <div className="sb-form-actions" style={{ gridColumn: '1 / -1' }}>
                 <button type="submit" className="primary" disabled={busy}>{busy ? 'Creating…' : '+ Create Account'}</button>
               </div>
@@ -401,7 +402,7 @@ export default function AdminManagePage() {
           <p className="sb-muted sb-mt">Reset the password for any student, faculty, Deputy HOD, or HOD account by roll number or email.</p>
           <form className="sb-form-grid sb-mt" onSubmit={submitReset}>
             <label className="field">Roll No or Email *<input className="input" required placeholder="e.g. Y24CM001 or staff@rvrjc.edu" value={resetForm.identifier} onChange={e => setResetForm({ ...resetForm, identifier: e.target.value })} /></label>
-            <label className="field">New Password (min 8 chars) *<input className="input" type="password" required minLength={8} maxLength={72} value={resetForm.newPassword} onChange={e => setResetForm({ ...resetForm, newPassword: e.target.value })} /></label>
+            <label className="field">New Password (min 8 chars) *<PasswordInput className="input" required minLength={8} maxLength={72} value={resetForm.newPassword} onChange={e => setResetForm({ ...resetForm, newPassword: e.target.value })} /></label>
             <div className="sb-form-actions" style={{ gridColumn: '1 / -1' }}>
               <button type="submit" className="primary" disabled={busy}>{busy ? 'Resetting…' : 'Reset Password'}</button>
               <Link to="/admin/passwords" className="secondary">Open Default Password Settings →</Link>

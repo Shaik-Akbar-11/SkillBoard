@@ -8,3 +8,36 @@
   .secondary { @apply rounded-lg border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50; }
   .error { @apply rounded-lg bg-rose-50 p-3 text-sm font-normal text-rose-800; }
 }
+.sb-password-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.sb-password-wrap .input {
+  padding-right: 44px;
+}
+.sb-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #4b627a;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.sb-password-toggle:hover {
+  background: rgba(6, 27, 61, 0.08);
+  color: #061b3d;
+}
+.sb-password-toggle:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}

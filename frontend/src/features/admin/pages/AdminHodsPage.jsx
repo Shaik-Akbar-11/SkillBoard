@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { validatePassword } from '../../auth/auth.validation.js';
 import { BRANCHES } from '../../student/studentConstants.js';
+import PasswordInput from '../../../components/common/PasswordInput.jsx';
 import '../../student/pages/student.css';
 
 export default function AdminHodsPage() {
@@ -107,7 +108,7 @@ export default function AdminHodsPage() {
             </label>
             <label className="field">
               Initial Password (min 8 chars)
-              <input className="input" type="password" minLength={8} maxLength={72} required autoComplete="new-password" {...field('password')} />
+              <PasswordInput className="input" minLength={8} maxLength={72} required autoComplete="new-password" {...field('password')} />
             </label>
             <div className="sb-form-actions" style={{ gridColumn: '1 / -1' }}>
               <button type="submit" className="primary" disabled={busy}>

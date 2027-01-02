@@ -717,3 +717,12 @@ html[data-theme='dark'] .sb-area-pill.sb-req-cat-placements.active { background:
 html[data-theme='dark'] .sb-area-pill.sb-req-cat-profile.active { background: #8152d9; border-color: #8152d9; color: #ffffff; }
 html[data-theme='dark'] .sb-area-pill.sb-req-cat-technical.active { background: #188fb0; border-color: #188fb0; color: #ffffff; }
 html[data-theme='dark'] .sb-area-pill.sb-req-cat-general.active { background: #7cc4fa; border-color: #7cc4fa; color: #061b3d; }
+
+/* Password visibility toggle (Dark) */
+html[data-theme='dark'] .sb-password-toggle {
+  color: #9cb8d6;
+}
+html[data-theme='dark'] .sb-password-toggle:hover {
+  background: rgba(124, 196, 250, 0.16);
+  color: #edf4ff;
+}

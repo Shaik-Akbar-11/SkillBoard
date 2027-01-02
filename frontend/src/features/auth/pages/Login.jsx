@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth.js';
 import { roleHome } from '../auth.validation.js';
 import { SessionGate } from '../../../routes/ProtectedRoute.jsx';
+import PasswordInput from '../../../components/common/PasswordInput.jsx';
 
 const ROLE_TABS = [
   {
@@ -120,8 +121,7 @@ export default function Login() {
               </label>
               <label className="field">
                 Password
-                <input
-                  type="password"
+                <PasswordInput
                   autoComplete="current-password"
                   required
                   maxLength={72}
