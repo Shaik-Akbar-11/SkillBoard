@@ -97,18 +97,6 @@ export const PLATFORMS = [
     urlPrefix: 'https://neetcode.io/profile#', signupUrl: 'https://neetcode.io/practice',
   },
   {
-    key: 'cses', name: 'CSES', short: 'CS', color: '#0e7490', mode: 'link', category: 'Competitive',
-    description: 'Classic CSES Problem Set for algorithms & CP mastery.',
-    placeholder: 'your cses user id',
-    urlPrefix: 'https://cses.fi/user/', signupUrl: 'https://cses.fi/problemset/',
-  },
-  {
-    key: 'exercism', name: 'Exercism', short: 'EX', color: '#604fcd', mode: 'link', category: 'Practice Tracks',
-    description: 'Mentored coding practice across 70+ programming languages.',
-    placeholder: 'your exercism username',
-    urlPrefix: 'https://exercism.org/profiles/', signupUrl: 'https://exercism.org',
-  },
-  {
     key: 'hackerearth', name: 'HackerEarth', short: 'HE', color: '#3730a3', mode: 'link', category: 'Competitive',
     description: 'Hiring challenges, practice tracks & rated competitions.',
     placeholder: 'your hackerearth handle',
