@@ -54,16 +54,12 @@ function PlatformLogo({ platform }) {
       );
     case 'atcoder':
       return <span className="sb-mono-logo" style={{ background: '#0f172a', color: '#fff' }}>AC</span>;
-    case 'codewars':
-      return <span className="sb-mono-logo" style={{ background: '#b1361e', color: '#fff' }}>CW</span>;
     case 'neetcode':
       return <span className="sb-mono-logo" style={{ background: '#4f46e5', color: '#fff' }}>NC</span>;
     case 'hackerearth':
       return <span className="sb-mono-logo" style={{ background: '#3730a3', color: '#fff' }}>HE</span>;
     case 'codingninjas':
       return <span className="sb-mono-logo" style={{ background: '#ea580c', color: '#fff' }}>CN</span>;
-    case 'interviewbit':
-      return <span className="sb-mono-logo" style={{ background: '#2563eb', color: '#fff' }}>IB</span>;
     default:
       return (
         <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
@@ -290,22 +286,6 @@ export function buildPlatformCardData(meta, profile, mode = 'profile') {
           ['Commits', fmtNum(s.recentCommits || 0)],
           ['Active Days', fmtNum(s.activeDays || 0)],
           ['Streak', `${fmtNum(s.currentStreak || 0)}d`],
-        ],
-      };
-    case 'codewars':
-      return {
-        platformKey: 'codewars',
-        name: 'Codewars',
-        subtitle: handle ? 'Kata Completed' : 'Connect to track kata & kyu rank',
-        primaryValue: handle ? fmtNum(s.totalSolved || 0) : 'Not Linked',
-        accentColor: '#b1361e',
-        badgeText: statusBadge,
-        notConnected,
-        statsPairs: [
-          ['Rank', s.rankLabel || '—'],
-          ['Honor', fmtNum(s.codingScore || 0)],
-          ['Score', s.currentRating > 0 ? fmtNum(s.currentRating) : '—'],
-          ['Authored', fmtNum(s.badgesCount || 0)],
         ],
       };
     case 'atcoder':
