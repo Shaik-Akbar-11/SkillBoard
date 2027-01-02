@@ -12,7 +12,6 @@ const PLATFORM_OPTIONS = [
   ['hackerrank', 'HackerRank'],
   ['github', 'GitHub'],
   ['atcoder', 'AtCoder'],
-  ['codewars', 'Codewars'],
 ];
 
 function DifficultyBars({ items }) {
