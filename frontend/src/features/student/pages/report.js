@@ -346,20 +346,6 @@ function buildPlatformCardContent(meta, profile) {
           ['Streak', `${fmtNum(s.currentStreak || 0)}d`],
         ],
       };
-    case 'codewars':
-      return {
-        ...base,
-        title: 'Codewars',
-        accent: [177, 54, 30],
-        subtitle: 'Kata Completed',
-        value: fmtNum(s.totalSolved || 0),
-        statsPairs: [
-          ['Rank', safePdfText(s.rankLabel || '-')],
-          ['Honor', fmtNum(s.codingScore || 0)],
-          ['Score', s.currentRating > 0 ? fmtNum(s.currentRating) : '-'],
-          ['Authored', fmtNum(s.badgesCount || 0)],
-        ],
-      };
     case 'atcoder':
       return {
         ...base,
