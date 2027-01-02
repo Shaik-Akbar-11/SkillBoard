@@ -704,7 +704,6 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       ['hackerrank', 'HackerRank'],
       ['github', 'GitHub'],
       ['atcoder', 'AtCoder'],
-      ['codewars', 'Codewars'],
     ];
 
     const allStats = defs.map(([k, n]) => buildPlatform(k, n));
