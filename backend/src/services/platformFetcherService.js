@@ -1006,8 +1006,6 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
         case 'atcoder': return fetchAtCoder(handle);
         case 'codewars': return fetchCodewars(handle);
         case 'neetcode':
-        case 'cses':
-        case 'exercism':
         case 'hackerearth':
         case 'codingninjas':
         case 'interviewbit':
