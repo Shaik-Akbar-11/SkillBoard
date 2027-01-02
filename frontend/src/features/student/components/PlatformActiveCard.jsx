@@ -58,10 +58,6 @@ function PlatformLogo({ platform }) {
       return <span className="sb-mono-logo" style={{ background: '#b1361e', color: '#fff' }}>CW</span>;
     case 'neetcode':
       return <span className="sb-mono-logo" style={{ background: '#4f46e5', color: '#fff' }}>NC</span>;
-    case 'cses':
-      return <span className="sb-mono-logo" style={{ background: '#0e7490', color: '#fff' }}>CS</span>;
-    case 'exercism':
-      return <span className="sb-mono-logo" style={{ background: '#604fcd', color: '#fff' }}>EX</span>;
     case 'hackerearth':
       return <span className="sb-mono-logo" style={{ background: '#3730a3', color: '#fff' }}>HE</span>;
     case 'codingninjas':
