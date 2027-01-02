@@ -67,10 +67,40 @@ export default function LeaderboardPage() {
         <div>
           <h1>Leaderboard</h1>
           <p>
-            Fair tie rankings (1, 1, 3) across Section, Branch &amp; College. Students with no linked profiles are listed as <b>Unranked</b>.
+            <b>{rankedCount}</b> ranked · <b>{unrankedCount}</b> unranked · {entries.length} shown
           </p>
         </div>
         <div className="sb-compact-right">
+          {scope !== 'college' && (
+            <select
+              className="input sb-compact-select"
+              aria-label="Filter by branch"
+              value={branch}
+              onChange={e => setBranch(e.target.value)}
+            >
+              <option value="">My Branch ({data?.branch || 'All'})</option>
+              {branchOptions.map(b => <option key={b} value={b}>{b}</option>)}
+            </select>
+          )}
+          {scope === 'section' && (
+            <select
+              className="input sb-compact-select"
+              aria-label="Filter by section"
+              value={section}
+              onChange={e => setSection(e.target.value)}
+            >
+              <option value="">My Section ({data?.section || 'All'})</option>
+              {sectionOptions.map(s => <option key={s} value={s}>Sec {s}</option>)}
+            </select>
+          )}
+          <input
+            className="input sb-compact-search"
+            type="search"
+            placeholder="Search name or roll no…"
+            aria-label="Search name or roll number"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+          />
           <div className="sb-segmented" role="tablist" aria-label="Leaderboard scope">
             {SCOPES.map(s => (
               <button
@@ -102,33 +132,6 @@ export default function LeaderboardPage() {
           <Link className="sb-cta-btn" to="/student/platforms">+ Connect Coding Platforms</Link>
         </section>
       )}
-
-      <section className="sb-card sb-filter-bar" style={{ padding: '14px 20px' }}>
-        <div className="sb-filter-controls">
-          {scope !== 'college' && (
-            <select className="input" aria-label="Filter by branch" value={branch} onChange={e => setBranch(e.target.value)}>
-              <option value="">My Branch ({data?.branch || 'All'})</option>
-              {branchOptions.map(b => <option key={b} value={b}>{b}</option>)}
-            </select>
-          )}
-          {scope === 'section' && (
-            <select className="input" aria-label="Filter by section" value={section} onChange={e => setSection(e.target.value)}>
-              <option value="">My Section ({data?.section || 'All'})</option>
-              {sectionOptions.map(s => <option key={s} value={s}>Sec {s}</option>)}
-            </select>
-          )}
-          <input
-            className="input"
-            type="search"
-            placeholder="Search name or roll no…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
-        </div>
-        <span className="sb-muted">
-          <b>{rankedCount}</b> ranked · <b>{unrankedCount}</b> unranked · {entries.length} shown
-        </span>
-      </section>
 
       {error && <p role="alert" className="error sb-banner">{error}</p>}
 
