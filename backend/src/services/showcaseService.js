@@ -15,7 +15,7 @@ export const MAX_CERT_PDF_BYTES = 2 * 1024 * 1024; // 2 MB
 
 const ACH_SELECT_COLS = `
   ac.id, ac.user_id, ac.title, ac.category, ac.organizer, ac.position,
-  ac.achieved_on, ac.description, ac.proof_url,
+  ac.achieved_on, ac.description, ac.proof_url, ac.external_key,
   ac.certificate_filename, ac.certificate_size,
   (ac.certificate_pdf is not null) as has_certificate_pdf,
   ac.created_at, ac.updated_at
@@ -136,6 +136,7 @@ function rowToAchievement(row) {
     achievedOn: achieved,
     description: row.description || null,
     proofUrl: row.proof_url || null,
+    externalKey: row.external_key || null,
     hasCertificatePdf: Boolean(row.has_certificate_pdf),
     certificateFilename: row.certificate_filename || null,
     certificateSize: row.certificate_size ? Number(row.certificate_size) : null,
@@ -358,6 +359,47 @@ export function createShowcaseService(pool, { ProfileModel = null } = {}) {
       );
       if (!res.rowCount) throw new AppError(404, 'Achievement not found.');
       await syncStudentScore(userId);
+    },
+
+    async syncPlatformCertificates(userId, certificates = [], { recalculate = true } = {}) {
+      if (!Array.isArray(certificates) || !certificates.length) {
+        return { insertedCount: 0 };
+      }
+      const seen = new Set();
+      let insertedCount = 0;
+      for (const raw of certificates.slice(0, 50)) {
+        const extKey = cleanStr(raw?.externalKey, 160);
+        const title = cleanStr(raw?.title, 140);
+        if (!extKey || !title || seen.has(extKey)) continue;
+        seen.add(extKey);
+
+        let proofUrl = null;
+        try {
+          proofUrl = normalizeUrl(raw?.proofUrl, 'Certificate');
+        } catch {
+          proofUrl = null;
+        }
+        let achievedOn = null;
+        if (raw?.achievedOn && /^\d{4}-\d{2}-\d{2}$/.test(String(raw.achievedOn))) {
+          achievedOn = String(raw.achievedOn);
+        }
+        const organizer = cleanStr(raw?.organizer, 120) || null;
+        const description = cleanStr(raw?.description, 1000) || null;
+        const id = crypto.randomUUID();
+
+        const res = await pool.query(
+          `insert into public.student_achievements
+             (id, user_id, title, category, organizer, position, achieved_on, description, proof_url, external_key)
+           values ($1, $2, $3, 'CERTIFICATION', $4, 'Certification', $5, $6, $7, $8)
+           on conflict (user_id, external_key) where external_key is not null do nothing`,
+          [id, String(userId), title, organizer, achievedOn, description, proofUrl, extKey]
+        );
+        if (res.rowCount > 0) insertedCount += 1;
+      }
+      if (insertedCount > 0 && recalculate) {
+        await syncStudentScore(userId);
+      }
+      return { insertedCount };
     },
 
     async getStudentShowcase(userId) {

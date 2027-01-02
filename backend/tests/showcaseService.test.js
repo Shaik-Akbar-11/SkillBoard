@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createShowcaseService, validateAchievementBody, validateCertificatePdf, validateProjectBody } from '../src/services/showcaseService.js';
+import { parseCodeChefCertificates, parseHackerRankCertificates } from '../src/services/platformFetcherService.js';
 import { recalculateSkillScore } from '../src/services/skillScoreCalculator.js';
 
 test('validateProjectBody enforces safe URLs and normalizes tech stack', () => {
@@ -139,4 +140,85 @@ test('recalculateSkillScore scores achievements and projects with caps and prese
   assert.equal(profile.scoreBreakdown.achievements, 500);
   assert.equal(profile.scoreBreakdown.projects, 400);
   assert.equal(profile.skillScore, 900);
+});
+
+test('parseHackerRankCertificates and parseCodeChefCertificates extract only completed verified certs', () => {
+  const hrCerts = parseHackerRankCertificates({
+    data: [
+      {
+        id: '1ada3aaf8a85',
+        attributes: {
+          status: 'test_passed',
+          certificates: ['Python (Basic)'],
+          certificate: { label: 'Python', level: 'Basic', description: 'Python basics.' },
+          alloted_at: '2020-09-10T17:08:58.000Z',
+        },
+      },
+      {
+        id: 'pending123',
+        attributes: { status: 'test_failed', certificates: ['Java (Basic)'] },
+      },
+    ],
+  });
+  assert.equal(hrCerts.length, 1);
+  assert.equal(hrCerts[0].externalKey, 'hackerrank:1ada3aaf8a85');
+  assert.equal(hrCerts[0].title, 'Python (Basic)');
+  assert.equal(hrCerts[0].organizer, 'HackerRank');
+  assert.equal(hrCerts[0].position, 'Certification');
+  assert.equal(hrCerts[0].achievedOn, '2020-09-10');
+  assert.equal(hrCerts[0].proofUrl, 'https://www.hackerrank.com/certificates/1ada3aaf8a85');
+
+  const ccHtml = `
+    <a href=/learn/course/java><div class='learning__card'><p class='card__title'>Learn Java</p><div class='fill' style='width: 100%'></div><span class='tooltiptext'>100%</span></div></a>
+    <a href=/learn/course/cpp><div class='learning__card'><p class='card__title'>Learn C++</p><div class='fill' style='width: 40%'></div><span class='tooltiptext'>40%</span></div></a>
+    <a href="https://www.codechef.com/certificates/public12345">DSA Certificate</a>
+    <a href="https://www.codechef.com/certificates/verify">Verify</a>
+  `;
+  const ccCerts = parseCodeChefCertificates(ccHtml);
+  assert.equal(ccCerts.length, 2);
+  assert.equal(ccCerts[0].externalKey, 'codechef:learn-course-java');
+  assert.equal(ccCerts[0].title, 'Learn Java');
+  assert.equal(ccCerts[0].proofUrl, 'https://www.codechef.com/learn/course/java');
+  assert.equal(ccCerts[1].externalKey, 'codechef:cert:public12345');
+  assert.equal(ccCerts[1].title, 'DSA Certificate');
+});
+
+test('syncPlatformCertificates deduplicates by external_key and recalculates score once', async () => {
+  const seenKeys = new Set();
+  let recalculated = 0;
+  const fakePool = {
+    async query(sql, params = []) {
+      if (/insert into public\.student_achievements/i.test(sql)) {
+        const key = `${params[1]}:${params[7]}`;
+        if (seenKeys.has(key)) return { rowCount: 0, rows: [] };
+        seenKeys.add(key);
+        return { rowCount: 1, rows: [] };
+      }
+      if (/from public\.student_achievements/i.test(sql)) {
+        return { rows: [{ merit_count: 0, participation_count: 0, certification_count: seenKeys.size }] };
+      }
+      return { rows: [{ projects_count: 0 }] };
+    },
+  };
+  const fakeProfile = {
+    userId: 'u-1',
+    platformStats: {},
+    scoreBreakdown: {},
+    async save() { recalculated += 1; },
+  };
+  const svc = createShowcaseService(fakePool, {
+    ProfileModel: { async findOne() { return fakeProfile; } },
+  });
+  const batch = [
+    { externalKey: 'hackerrank:abc', title: 'SQL (Basic)', organizer: 'HackerRank', proofUrl: 'https://www.hackerrank.com/certificates/abc' },
+    { externalKey: 'hackerrank:abc', title: 'SQL (Basic)', organizer: 'HackerRank', proofUrl: 'https://www.hackerrank.com/certificates/abc' },
+  ];
+  const first = await svc.syncPlatformCertificates('u-1', batch);
+  assert.equal(first.insertedCount, 1);
+  assert.equal(recalculated, 1);
+  assert.equal(fakeProfile.scoreBreakdown.achievements, 30);
+
+  const second = await svc.syncPlatformCertificates('u-1', batch);
+  assert.equal(second.insertedCount, 0);
+  assert.equal(recalculated, 1);
 });

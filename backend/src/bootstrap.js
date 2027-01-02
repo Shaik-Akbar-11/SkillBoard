@@ -41,8 +41,8 @@ async function buildApp() {
   await adminStudentService.getDefaultPasswordHash();
 
   const fetcher = createPlatformFetcherService({ githubToken: env.githubToken });
-  const studentService = createStudentService({ ProfileModel, fetcher });
   const showcaseService = createShowcaseService(pool, { ProfileModel });
+  const studentService = createStudentService({ ProfileModel, fetcher, showcaseService });
   const managementService = createManagementService({ pool, ProfileModel, UserModel, RefreshTokenModel, showcaseService, fetcher });
 
   return createApp({

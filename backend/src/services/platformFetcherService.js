@@ -55,6 +55,125 @@ function extractInt(regex, html) {
   return m ? Number.parseInt(m[1], 10) || 0 : 0;
 }
 
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .trim();
+}
+
+export function parseHackerRankCertificates(json) {
+  const rows = Array.isArray(json?.data) ? json.data : [];
+  const out = [];
+  const seen = new Set();
+  for (const item of rows) {
+    const id = String(item?.id || '').trim();
+    const attr = item?.attributes;
+    if (!id || !attr || attr.status !== 'test_passed') continue;
+    const externalKey = `hackerrank:${id}`;
+    if (seen.has(externalKey)) continue;
+    seen.add(externalKey);
+
+    const certMeta = attr.certificate || {};
+    const rawTitle = Array.isArray(attr.certificates) && attr.certificates[0]
+      ? String(attr.certificates[0]).trim()
+      : `${certMeta.label || 'Skill Certification'}${certMeta.level ? ` (${certMeta.level})` : ''}`.trim();
+    const title = rawTitle.slice(0, 140) || 'HackerRank Certification';
+
+    const rawDate = attr.completed_at || attr.alloted_at || '';
+    const dateMatch = String(rawDate).match(/^(\d{4}-\d{2}-\d{2})/);
+    const achievedOn = dateMatch ? dateMatch[1] : null;
+
+    out.push({
+      externalKey,
+      title,
+      category: 'CERTIFICATION',
+      organizer: 'HackerRank',
+      position: 'Certification',
+      achievedOn,
+      description: String(certMeta.description || 'Verified HackerRank skill certification.').trim().slice(0, 1000),
+      proofUrl: `https://www.hackerrank.com/certificates/${encodeURIComponent(id)}`,
+    });
+  }
+  return out;
+}
+
+export function parseCodeChefCertificates(html) {
+  if (!html || typeof html !== 'string') return [];
+  const out = [];
+  const seen = new Set();
+
+  // 1) Completed (100%) Learning Paths & Practice Paths cards on profile page
+  const cardRe = /<a\s+href=["']?(\/(?:learn\/course|practice)\/[^"'\s>]+)["']?[^>]*>([\s\S]*?)<\/a>/gi;
+  let match;
+  while ((match = cardRe.exec(html)) !== null) {
+    const relPath = match[1];
+    const body = match[2];
+    if (!body.includes('learning__card') && !body.includes('card__title')) continue;
+
+    const widthMatch = body.match(/width:\s*(\d+)\s*%/i);
+    const tipMatch = body.match(/tooltiptext[^>]*>\s*(\d+)\s*%/i);
+    const pct = widthMatch
+      ? Number.parseInt(widthMatch[1], 10)
+      : (tipMatch ? Number.parseInt(tipMatch[1], 10) : 0);
+    if (pct !== 100) continue;
+
+    const titleMatch = body.match(/class=["']?card__title["']?[^>]*>([\s\S]*?)<\/p>/i);
+    const title = decodeHtmlEntities(titleMatch ? titleMatch[1].replace(/<[^>]+>/g, '') : '').slice(0, 140);
+    if (!title) continue;
+
+    const slug = slugify(relPath);
+    if (!slug) continue;
+    const externalKey = `codechef:${slug}`;
+    if (seen.has(externalKey)) continue;
+    seen.add(externalKey);
+
+    const isPractice = relPath.startsWith('/practice/');
+    out.push({
+      externalKey,
+      title,
+      category: 'CERTIFICATION',
+      organizer: 'CodeChef',
+      position: 'Certification',
+      achievedOn: null,
+      description: isPractice
+        ? 'Completed 100% of this CodeChef Practice Path.'
+        : 'Completed 100% of this CodeChef Learning Path.',
+      proofUrl: `https://www.codechef.com${relPath}`,
+    });
+  }
+
+  // 2) Any explicit public CodeChef certificate links embedded in the profile HTML
+  const certLinkRe = /<a\s+[^>]*href=["']?(https?:\/\/(?:www\.)?codechef\.com\/certificates\/([A-Za-z0-9_-]{6,}))["']?[^>]*>([\s\S]*?)<\/a>/gi;
+  while ((match = certLinkRe.exec(html)) !== null) {
+    const url = match[1];
+    const certId = match[2];
+    if (/^(verify|public|login|signup)$/i.test(certId)) continue;
+    const externalKey = `codechef:cert:${certId.toLowerCase()}`;
+    if (seen.has(externalKey)) continue;
+    seen.add(externalKey);
+
+    const text = decodeHtmlEntities(match[3].replace(/<[^>]+>/g, ''));
+    const title = (text && text.length >= 3 && !/^view\s+certificate$/i.test(text) ? text : 'CodeChef Certificate').slice(0, 140);
+    out.push({
+      externalKey,
+      title,
+      category: 'CERTIFICATION',
+      organizer: 'CodeChef',
+      position: 'Certification',
+      achievedOn: null,
+      description: 'Verified CodeChef certificate.',
+      proofUrl: url,
+    });
+  }
+
+  return out;
+}
+
 export function createPlatformFetcherService({ githubToken = '', fetchImpl = globalThis.fetch } = {}) {
   async function getJson(url, isGithub = false) {
     const headers = {
@@ -543,9 +662,10 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
         } catch { /* ignore history parse error */ }
       }
       stats.contestsAttended = contests.length;
-      return { stats, contests };
+      const certificates = parseCodeChefCertificates(html);
+      return { stats, contests, certificates };
     } catch {
-      return { stats: createErrorStats('codechef', handle, 'Could not fetch CodeChef data right now.'), contests: [] };
+      return { stats: createErrorStats('codechef', handle, 'Could not fetch CodeChef data right now.'), contests: [], certificates: [] };
     }
   }
 
@@ -675,18 +795,32 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
   async function fetchHackerRank(handle) {
     try {
       const enc = encodeURIComponent(handle);
-      const res = await fetchImpl(`https://www.hackerrank.com/rest/hackers/${enc}/badges`, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SkillBoard/1.0',
-          Accept: 'application/json',
-        },
-        signal: AbortSignal.timeout(10_000),
-      });
+      const [badgeRes, certRes] = await Promise.allSettled([
+        fetchImpl(`https://www.hackerrank.com/rest/hackers/${enc}/badges`, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SkillBoard/1.0',
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(10_000),
+        }),
+        fetchImpl(`https://www.hackerrank.com/community/v1/test_results/hacker_certificate?username=${enc}`, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SkillBoard/1.0',
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(10_000),
+        }),
+      ]);
+
+      if (badgeRes.status !== 'fulfilled') {
+        return { stats: createErrorStats('hackerrank', handle, 'Could not fetch HackerRank data right now.'), contests: [], certificates: [] };
+      }
+      const res = badgeRes.value;
       if (res.status === 404) {
-        return { stats: createErrorStats('hackerrank', handle, 'HackerRank user not found.'), contests: [] };
+        return { stats: createErrorStats('hackerrank', handle, 'HackerRank user not found.'), contests: [], certificates: [] };
       }
       if (!res.ok) {
-        return { stats: createErrorStats('hackerrank', handle, `HackerRank returned HTTP ${res.status}`), contests: [] };
+        return { stats: createErrorStats('hackerrank', handle, `HackerRank returned HTTP ${res.status}`), contests: [], certificates: [] };
       }
       const json = await res.json();
       const models = Array.isArray(json?.models) ? json.models : [];
@@ -698,6 +832,14 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
           stars: Number(b.stars || 0),
           solved: Number(b.solved || 0),
         }));
+
+      let certificates = [];
+      if (certRes.status === 'fulfilled' && certRes.value.ok) {
+        try {
+          const certJson = await certRes.value.json();
+          certificates = parseHackerRankCertificates(certJson);
+        } catch { /* non-fatal: keep badges even if certs fail to parse */ }
+      }
 
       const totalStars = badges.reduce((sum, b) => sum + b.stars, 0);
       const totalSolved = badges.reduce((sum, b) => sum + b.solved, 0);
@@ -714,9 +856,9 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
         rankLabel: `${totalStars} stars`,
         badges,
       };
-      return { stats, contests: [] };
+      return { stats, contests: [], certificates };
     } catch {
-      return { stats: createErrorStats('hackerrank', handle, 'Could not fetch HackerRank data right now.'), contests: [] };
+      return { stats: createErrorStats('hackerrank', handle, 'Could not fetch HackerRank data right now.'), contests: [], certificates: [] };
     }
   }
 

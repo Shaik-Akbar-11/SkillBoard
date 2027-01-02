@@ -194,6 +194,7 @@ create table if not exists public.student_achievements (
   certificate_pdf bytea,
   certificate_filename text,
   certificate_size integer,
+  external_key text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -201,10 +202,12 @@ create table if not exists public.student_achievements (
 alter table public.student_achievements add column if not exists certificate_pdf bytea;
 alter table public.student_achievements add column if not exists certificate_filename text;
 alter table public.student_achievements add column if not exists certificate_size integer;
+alter table public.student_achievements add column if not exists external_key text;
 
 create index if not exists idx_student_achievements_user_id on public.student_achievements (user_id);
 create index if not exists idx_student_achievements_category on public.student_achievements (category);
 create index if not exists idx_student_achievements_date on public.student_achievements (achieved_on desc nulls last, created_at desc);
+create unique index if not exists idx_student_achievements_user_external_key on public.student_achievements (user_id, external_key) where external_key is not null;
 `;
 
 function resolveSsl(connectionString, sslOverride = '') {
@@ -257,12 +260,13 @@ async function isSchemaReady(pool) {
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='system_settings' and column_name='grading_config') as has_gc,
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='system_settings' and column_name='branch_placement_criteria') as has_bpc,
       exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_achievements' and column_name='certificate_pdf') as has_pdf,
+      exists (select 1 from information_schema.columns where table_schema='public' and table_name='student_achievements' and column_name='external_key') as has_ext_key,
       exists (select 1 from information_schema.tables where table_schema='public' and table_name='departments') as has_dept,
       exists (select 1 from information_schema.tables where table_schema='public' and table_name='weekly_snapshots') as has_wk
   `);
   const row = res.rows[0] || {};
   return Boolean(
-    row.has_sem && row.has_cgpa && row.has_cw && row.has_cat && row.has_gc && row.has_bpc && row.has_pdf && row.has_dept && row.has_wk
+    row.has_sem && row.has_cgpa && row.has_cw && row.has_cat && row.has_gc && row.has_bpc && row.has_pdf && row.has_ext_key && row.has_dept && row.has_wk
   );
 }
 

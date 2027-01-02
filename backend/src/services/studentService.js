@@ -98,7 +98,7 @@ function serializeProfile(doc) {
   return typeof doc?.toObject === 'function' ? doc.toObject() : doc;
 }
 
-export function createStudentService({ ProfileModel, fetcher }) {
+export function createStudentService({ ProfileModel, fetcher, showcaseService = null }) {
   const lastSyncAttempt = new Map();
 
   async function getOrCreateProfile(user) {
@@ -221,6 +221,7 @@ export function createStudentService({ ProfileModel, fetcher }) {
       const profile = await getOrCreateProfile(user);
       const nextStats = { ...(profile.platformStats || {}) };
       const allContests = [];
+      const allCertificates = [];
 
       for (const pl of ALL_PLATFORMS) {
         const handle = handleOf(profile, pl);
@@ -228,7 +229,7 @@ export function createStudentService({ ProfileModel, fetcher }) {
           nextStats[pl] = createNotConnectedStats(pl);
           continue;
         }
-        const { stats, contests } = await fetcher.fetch(pl, handle);
+        const { stats, contests, certificates = [] } = await fetcher.fetch(pl, handle);
         const existing = nextStats[pl];
         if (
           stats.status === 'ERROR' &&
@@ -242,6 +243,7 @@ export function createStudentService({ ProfileModel, fetcher }) {
         } else {
           nextStats[pl] = stats;
           allContests.push(...contests);
+          if (certificates.length) allCertificates.push(...certificates);
         }
       }
 
@@ -251,7 +253,16 @@ export function createStudentService({ ProfileModel, fetcher }) {
       profile.lastSyncedAt = new Date(now);
       recalculateSkillScore(profile);
 
-      const saved = await ProfileModel.findOneAndUpdate({ userId }, { $set: profile }, { new: true, upsert: true });
+      let saved = await ProfileModel.findOneAndUpdate({ userId }, { $set: profile }, { new: true, upsert: true });
+      if (allCertificates.length && showcaseService?.syncPlatformCertificates) {
+        try {
+          const { insertedCount } = await showcaseService.syncPlatformCertificates(userId, allCertificates);
+          if (insertedCount > 0) {
+            const refreshed = await ProfileModel.findOne({ userId });
+            if (refreshed) saved = refreshed;
+          }
+        } catch { /* non-fatal: keep platform stats synced even if cert insert fails */ }
+      }
       return serializeProfile(saved);
     },
 

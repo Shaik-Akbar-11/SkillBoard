@@ -1107,6 +1107,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
       for (const profile of batch) {
         const nextStats = { ...(profile.platformStats || {}) };
         const allContests = [];
+        const allCertificates = [];
         const linkedSyncPlatforms = AUTO_SYNC_PLATFORMS.filter(pl => Boolean(profile[`${pl}Handle`]));
 
         const settled = await Promise.allSettled(
@@ -1123,7 +1124,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
             continue;
           }
           const { pl, handle, res } = item.value;
-          const { stats, contests } = res;
+          const { stats, contests, certificates = [] } = res;
           const existing = nextStats[pl];
           if (stats.status === 'ERROR') warningCount += 1;
           if (
@@ -1138,6 +1139,7 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
           } else {
             nextStats[pl] = stats;
             allContests.push(...contests);
+            if (certificates.length) allCertificates.push(...certificates);
           }
         }
         allContests.sort((a, b) => new Date(b.contestDate || 0) - new Date(a.contestDate || 0));
@@ -1145,6 +1147,12 @@ export function createManagementService({ pool, ProfileModel, UserModel, Refresh
         profile.contests = allContests;
         profile.lastSyncedAt = new Date();
         const c = countsByUser.get(String(profile.userId)) || { meritCount: 0, participationCount: 0, certificationCount: 0, projectsCount: 0 };
+        if (allCertificates.length && showcaseService?.syncPlatformCertificates) {
+          try {
+            const { insertedCount } = await showcaseService.syncPlatformCertificates(profile.userId, allCertificates, { recalculate: false });
+            if (insertedCount > 0) c.certificationCount += insertedCount;
+          } catch { /* non-fatal: keep platform stats synced even if cert insert fails */ }
+        }
         recalculateSkillScore(profile, c, cfg);
         await profile.save();
         syncedStudents += 1;
