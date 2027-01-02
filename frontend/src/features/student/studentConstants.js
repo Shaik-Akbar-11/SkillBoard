@@ -85,12 +85,6 @@ export const PLATFORMS = [
     urlPrefix: 'https://atcoder.jp/users/', signupUrl: 'https://atcoder.jp',
   },
   {
-    key: 'codewars', name: 'Codewars', short: 'CW', color: '#b1361e', mode: 'sync', category: 'Kata & Coding',
-    description: 'Kata completed, Kyu/Dan rank, honor points & language mastery.',
-    placeholder: 'your codewars username',
-    urlPrefix: 'https://www.codewars.com/users/', signupUrl: 'https://www.codewars.com',
-  },
-  {
     key: 'neetcode', name: 'NeetCode', short: 'NC', color: '#4f46e5', mode: 'link', category: 'DSA Roadmap',
     description: 'NeetCode 150 / Blind 75 & structured interview prep progress.',
     placeholder: 'your neetcode display name',
@@ -107,12 +101,6 @@ export const PLATFORMS = [
     description: 'Guided interview paths, contests & streak showcase.',
     placeholder: 'your code360 username',
     urlPrefix: 'https://www.naukri.com/code360/profile/', signupUrl: 'https://www.naukri.com/code360',
-  },
-  {
-    key: 'interviewbit', name: 'InterviewBit', short: 'IB', color: '#2563eb', mode: 'link', category: 'Interview Prep',
-    description: 'Placement-focused coding topics & mock interview profile.',
-    placeholder: 'your interviewbit handle',
-    urlPrefix: 'https://www.interviewbit.com/profile/', signupUrl: 'https://www.interviewbit.com',
   },
 ];
 
