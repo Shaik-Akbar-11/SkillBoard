@@ -935,47 +935,6 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
     }
   }
 
-  async function fetchCodewars(handle) {
-    try {
-      const enc = encodeURIComponent(handle);
-      const res = await fetchImpl(`https://www.codewars.com/api/v1/users/${enc}`, {
-        headers: {
-          'User-Agent': 'SkillBoard/1.0',
-          Accept: 'application/json',
-        },
-        signal: AbortSignal.timeout(9_000),
-      });
-      if (res.status === 404) {
-        return { stats: createErrorStats('codewars', handle, `Codewars user "${handle}" not found.`), contests: [] };
-      }
-      if (!res.ok) {
-        return { stats: createErrorStats('codewars', handle, `Codewars returned HTTP ${res.status}`), contests: [] };
-      }
-      const json = await res.json();
-      const overall = json?.ranks?.overall || {};
-      const totalCompleted = Number(json?.codeChallenges?.totalCompleted || 0);
-      const score = Number(overall.score || 0);
-      return {
-        stats: {
-          ...createNotConnectedStats('codewars'),
-          handle,
-          connected: true,
-          status: 'SYNCED',
-          lastSyncedAt: new Date(),
-          totalSolved: totalCompleted,
-          codingScore: Number(json?.honor || 0),
-          currentRating: score,
-          maxRating: score,
-          rankLabel: overall.name || null,
-          badgesCount: Number(json?.codeChallenges?.totalAuthored || 0),
-        },
-        contests: [],
-      };
-    } catch {
-      return { stats: createErrorStats('codewars', handle, 'Could not fetch Codewars data right now.'), contests: [] };
-    }
-  }
-
   function linkOnlyStats(platform, handle) {
     return {
       ...createNotConnectedStats(platform),
@@ -1004,11 +963,9 @@ export function createPlatformFetcherService({ githubToken = '', fetchImpl = glo
         case 'gfg': return fetchGeeksForGeeks(handle);
         case 'hackerrank': return fetchHackerRank(handle);
         case 'atcoder': return fetchAtCoder(handle);
-        case 'codewars': return fetchCodewars(handle);
         case 'neetcode':
         case 'hackerearth':
         case 'codingninjas':
-        case 'interviewbit':
           return { stats: linkOnlyStats(platform, handle), contests: [] };
         default: return { stats: createNotConnectedStats(platform), contests: [] };
       }
