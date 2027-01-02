@@ -1,5 +1,5 @@
 export const AUTO_SYNC_PLATFORMS = ['leetcode', 'codechef', 'codeforces', 'github', 'gfg', 'hackerrank', 'atcoder', 'codewars'];
-export const LINK_ONLY_PLATFORMS = ['neetcode', 'cses', 'exercism', 'hackerearth', 'codingninjas', 'interviewbit'];
+export const LINK_ONLY_PLATFORMS = ['neetcode', 'hackerearth', 'codingninjas', 'interviewbit'];
 export const ALL_PLATFORMS = [...AUTO_SYNC_PLATFORMS, ...LINK_ONLY_PLATFORMS];
 export const CONTEST_PLATFORMS = ['leetcode', 'codechef', 'codeforces', 'atcoder'];
 
